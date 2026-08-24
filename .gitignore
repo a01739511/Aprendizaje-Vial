@@ -1,18 +1,35 @@
 ### Android / Gradle
-.gradle/
+**/.gradle/
 **/build/
-local.properties
-captures/
-.externalNativeBuild/
-.cxx/
+**/local.properties
+**/captures/
+**/.externalNativeBuild/
+**/.cxx/
+**/.kotlin/
 *.iml
 
 ### Android Studio / IntelliJ
-.idea/
-!.idea/codeStyles/
-!.idea/codeStyles/**
-!.idea/inspectionProfiles/
-!.idea/inspectionProfiles/**
+**/.idea/
+
+### iOS / Xcode
+**/DerivedData/
+**/.build/
+**/xcuserdata/
+*.xcuserstate
+*.xcscmblueprint
+*.xccheckout
+*.moved-aside
+*.pbxuser
+*.mode1v3
+*.mode2v3
+
+### Swift Package Manager and dependencies
+**/.swiftpm/
+**/Pods/
+**/Carthage/Build/
+
+### Node tooling
+**/node_modules/
 
 ### OS / editor files
 .DS_Store
@@ -20,6 +37,5 @@ Thumbs.db
 *.swp
 *.swo
 
-### Generated and local tooling output
-.kotlin/
+### Generated output
 *.log

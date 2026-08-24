@@ -1,7 +1,9 @@
 import fs from "node:fs";
 import path from "node:path";
+import { fileURLToPath } from "node:url";
 
-const resourceDir = path.resolve(process.argv[2] ?? "assets/source");
+const androidRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
+const resourceDir = path.resolve(process.argv[2] ?? path.join(androidRoot, "assets/source"));
 const inputPath = path.join(resourceDir, process.argv[3] ?? "logo.svg");
 const outputPath = path.join(resourceDir, process.argv[4] ?? "logo_limpio.svg");
 const minimumOpacity = 0.72;

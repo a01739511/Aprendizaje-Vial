@@ -7,3 +7,7 @@
 *.gif binary
 *.ico binary
 *.jar binary
+*.pbxproj text eol=lf
+*.xcconfig text eol=lf
+*.plist text eol=lf
+*.swift text eol=lf
