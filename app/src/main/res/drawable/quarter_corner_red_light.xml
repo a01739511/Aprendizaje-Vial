@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="252dp"
+    android:height="252dp"
+    android:viewportWidth="252"
+    android:viewportHeight="252">
+
+    <!-- Same source geometry, recolored with the lighter ADO red tones. -->
+    <path
+        android:fillColor="@color/ado_red_light"
+        android:pathData="M0,0h194A194,194 0,0 1,0 194Z" />
+    <path
+        android:fillColor="@color/ado_red_dark"
+        android:pathData="M194,0h16A210,210 0,0 1,0 210v-16A194,194 0,0 0,194 0" />
+    <path
+        android:fillColor="@color/ado_red_light"
+        android:pathData="M210,0h32A242,242 0,0 1,0 242v-32A210,210 0,0 0,210 0" />
+    <path
+        android:fillColor="@color/ado_white"
+        android:pathData="M242,0h10A252,252 0,0 1,0 252v-10A242,242 0,0 0,242 0" />
+</vector>

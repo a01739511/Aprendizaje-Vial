@@ -1,0 +1,25 @@
+### Android / Gradle
+.gradle/
+**/build/
+local.properties
+captures/
+.externalNativeBuild/
+.cxx/
+*.iml
+
+### Android Studio / IntelliJ
+.idea/
+!.idea/codeStyles/
+!.idea/codeStyles/**
+!.idea/inspectionProfiles/
+!.idea/inspectionProfiles/**
+
+### OS / editor files
+.DS_Store
+Thumbs.db
+*.swp
+*.swo
+
+### Generated and local tooling output
+.kotlin/
+*.log

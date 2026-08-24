@@ -1,0 +1,42 @@
+name: Android
+
+on:
+  push:
+    paths:
+      - '**.kt'
+      - '**.kts'
+      - '**.xml'
+      - '**.gradle*'
+      - 'gradle/**'
+      - 'gradlew'
+      - 'gradlew.bat'
+      - '.github/workflows/android.yml'
+  pull_request:
+    paths:
+      - '**.kt'
+      - '**.kts'
+      - '**.xml'
+      - '**.gradle*'
+      - 'gradle/**'
+      - 'gradlew'
+      - 'gradlew.bat'
+      - '.github/workflows/android.yml'
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '25'
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+
+      - name: Verify Android project
+        run: ./gradlew testDebugUnitTest lintDebug assembleDebug --no-daemon --stacktrace
