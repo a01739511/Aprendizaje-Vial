@@ -67,7 +67,8 @@ fun AprendizajeVialHome(
             if (showBackground) {
                 MobilityBackground(
                     modifier = Modifier.fillMaxSize(),
-                    animatePattern = animateHome
+                    animatePattern = animateHome,
+                    showFocusMask = true
                 )
             }
             if (showCorners) {
@@ -135,7 +136,7 @@ fun AprendizajeVialHome(
                     onClick = onStoreClick
                 )
                 UtilityButton(
-                    "ENTRAR",
+                    "GUARDAR",
                     MobilityIcon.Person,
                     iconRes = R.drawable.ado_icon_login,
                     modifier = Modifier.size(utilityButtonSize),
@@ -163,16 +164,11 @@ fun AprendizajeVialHome(
                     showBorder = false,
                     showLabel = false
                 )
-                UtilityButton(
-                    label = "MÚSICA",
-                    icon = if (musicEnabled) MobilityIcon.VolumeOn else MobilityIcon.VolumeOff,
-                    iconRes = if (musicEnabled) R.drawable.ado_icon_music_on else R.drawable.ado_icon_music_off,
+                MusicToggleButton(
+                    musicEnabled = musicEnabled,
+                    onMusicToggle = onMusicToggle,
                     modifier = Modifier.size(width = utilityButtonSize, height = utilityButtonSize * .82f),
                     iconSize = sideIconSize,
-                    labelSize = sideLabelSize,
-                    onClick = onMusicToggle,
-                    showBorder = false,
-                    showLabel = false
                 )
             }
         }
@@ -183,12 +179,14 @@ fun AprendizajeVialHome(
 fun AprendizajeVialBackground(
     modifier: Modifier = Modifier,
     animatePattern: Boolean = true,
+    showFocusMask: Boolean = false,
     showCorners: Boolean = true
 ) {
     BoxWithConstraints(modifier.fillMaxSize()) {
         MobilityBackground(
             modifier = Modifier.fillMaxSize(),
-            animatePattern = animatePattern
+            animatePattern = animatePattern,
+            showFocusMask = showFocusMask
         )
         if (showCorners) {
             val cornerExitProgress = rememberHomeCornerExitProgress(animatePattern)

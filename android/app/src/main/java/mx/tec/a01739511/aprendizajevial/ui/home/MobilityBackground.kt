@@ -38,7 +38,8 @@ import mx.tec.a01739511.aprendizajevial.ui.theme.AdoWhite
 @Composable
 fun MobilityBackground(
     modifier: Modifier = Modifier,
-    animatePattern: Boolean = true
+    animatePattern: Boolean = true,
+    showFocusMask: Boolean = false
 ) {
     val context = LocalContext.current
     val officialIcons = remember {
@@ -114,20 +115,22 @@ fun MobilityBackground(
             }
         }
 
-        // Pure radial focus veil: no rectangular panel or border. The center is
-        // readable while the animated pattern naturally returns toward the edges.
-        drawRect(
-            brush = Brush.radialGradient(
-                colors = listOf(
-                    AdoHomeMask.copy(alpha = .975f),
-                    AdoHomeMask.copy(alpha = .91f),
-                    AdoHomeMask.copy(alpha = .58f),
-                    Color.Transparent
-                ),
-                center = Offset(size.width * .50f, size.height * .48f),
-                radius = maxOf(size.width, size.height) * .374f
+        if (showFocusMask) {
+            // Pure radial focus veil: no rectangular panel or border. The center is
+            // readable while the animated pattern naturally returns toward the edges.
+            drawRect(
+                brush = Brush.radialGradient(
+                    colors = listOf(
+                        AdoHomeMask.copy(alpha = .975f),
+                        AdoHomeMask.copy(alpha = .91f),
+                        AdoHomeMask.copy(alpha = .58f),
+                        Color.Transparent
+                    ),
+                    center = Offset(size.width * .50f, size.height * .48f),
+                    radius = maxOf(size.width, size.height) * .374f
+                )
             )
-        )
+        }
 
     }
 }

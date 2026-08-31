@@ -1,6 +1,9 @@
 package mx.tec.a01739511.aprendizajevial.ui.home
 
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -9,14 +12,23 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.Canvas
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.Slider
+import androidx.compose.material3.SliderDefaults
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -24,31 +36,53 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ColorFilter
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import kotlin.math.abs
+import kotlinx.coroutines.delay
 import mx.tec.a01739511.aprendizajevial.R
 import mx.tec.a01739511.aprendizajevial.ui.theme.AdoInk
 import mx.tec.a01739511.aprendizajevial.ui.theme.AdoPurple
 import mx.tec.a01739511.aprendizajevial.ui.theme.AdoPurpleDeep
-import mx.tec.a01739511.aprendizajevial.ui.theme.AdoPurpleLight
 import mx.tec.a01739511.aprendizajevial.ui.theme.AdoRed
+import mx.tec.a01739511.aprendizajevial.ui.theme.AdoRedDark
+import mx.tec.a01739511.aprendizajevial.ui.theme.AdoRedLight
 import mx.tec.a01739511.aprendizajevial.ui.theme.AdoWhite
 
 private val SetupFont = FontFamily.SansSerif
+private val SetupGreenDark = Color(0xFF1F6E2B)
+private val SetupCardShape = RoundedCornerShape(20.dp)
 
 @Composable
 fun MultiplayerSetupScreen(
+    players: Int,
+    teams: Boolean,
+    rounds: Int,
     onBack: () -> Unit,
     onNext: (players: Int, teams: Boolean, rounds: Int) -> Unit,
+    onPlayersChange: (Int) -> Unit,
+    onTeamsChange: (Boolean) -> Unit,
+    onRoundsChange: (Int) -> Unit,
+    musicEnabled: Boolean,
+    onMusicToggle: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-    var players by rememberSaveable { mutableStateOf(2) }
-    var teams by rememberSaveable { mutableStateOf(false) }
-    var rounds by rememberSaveable { mutableStateOf(5) }
+    val availableRoundOptions = roundOptionsFor(MiniGameOptions.size)
+    val safeRounds = availableRoundOptions.minByOrNull { abs(it - rounds) } ?: 1
+    LaunchedEffect(rounds, safeRounds) {
+        if (rounds != safeRounds) onRoundsChange(safeRounds)
+    }
 
     Box(modifier.fillMaxSize()) {
         SetupHeader(
@@ -61,38 +95,59 @@ fun MultiplayerSetupScreen(
         )
 
         BoxWithConstraints(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(top = 96.dp),
+            modifier = Modifier.fillMaxSize(),
             contentAlignment = Alignment.Center
         ) {
-            val cardWidth = minOf(maxWidth * .27f, 520.dp)
-            val cardHeight = (maxHeight * .22f).coerceIn(112.dp, 146.dp)
+            val cardWidth = minOf(maxWidth * .27f, 500.dp)
+            val cardHeight = (maxHeight * .50f).coerceIn(390.dp, 540.dp)
 
             Row(
-                modifier = Modifier.fillMaxWidth(.88f),
-                horizontalArrangement = Arrangement.spacedBy(20.dp, Alignment.CenterHorizontally),
+                modifier = Modifier
+                    .fillMaxWidth(.89f)
+                    .offset(y = (-10).dp),
+                horizontalArrangement = Arrangement.spacedBy(36.dp, Alignment.CenterHorizontally),
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                SetupChoiceCard("JUGADORES", "¿Cuántos van a jugar?", MobilityIcon.Group, cardWidth, cardHeight) {
-                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                        listOf(2, 3, 4).forEach { count ->
-                            ChoicePill(count.toString(), players == count, { players = count }, Modifier.weight(1f))
-                        }
-                    }
+                SetupChoiceCard(
+                    title = "JUGADORES",
+                    subtitle = "¿Cuántos van a jugar?",
+                    iconRes = R.drawable.setup_icon_players,
+                    patternRes = R.drawable.setup_pattern_players,
+                    headerColor = AdoRed,
+                    patternTint = AdoRedDark,
+                    width = cardWidth,
+                    height = cardHeight
+                ) {
+                    PlayerSelector(value = players, onValueChange = onPlayersChange)
                 }
-                SetupChoiceCard("EQUIPOS", "¿Se juega por equipos?", MobilityIcon.Group, cardWidth, cardHeight) {
-                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                        ChoicePill("NO", !teams, { teams = false }, Modifier.weight(1f))
-                        ChoicePill("SÍ", teams, { teams = true }, Modifier.weight(1f))
-                    }
+                SetupChoiceCard(
+                    title = "EQUIPOS",
+                    subtitle = "¿Se juega por equipos?",
+                    iconRes = R.drawable.setup_icon_teams,
+                    patternRes = R.drawable.setup_pattern_teams,
+                    headerColor = AdoPurpleDeep,
+                    patternTint = AdoPurple,
+                    width = cardWidth,
+                    height = cardHeight
+                ) {
+                    TeamSelector(value = teams, onValueChange = onTeamsChange)
                 }
-                SetupChoiceCard("RONDAS", "¿Cuántas rondas?", MobilityIcon.Coin, cardWidth, cardHeight) {
-                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                        listOf(3, 5, 10).forEach { count ->
-                            ChoicePill(count.toString(), rounds == count, { rounds = count }, Modifier.weight(1f))
-                        }
-                    }
+                SetupChoiceCard(
+                    title = "RONDAS",
+                    subtitle = "¿Cuántas rondas?",
+                    iconRes = R.drawable.setup_icon_rounds,
+                    patternRes = R.drawable.setup_pattern_rounds,
+                    headerColor = SetupGreenDark,
+                    patternTint = AdoWhite,
+                    patternAlpha = .14f,
+                    width = cardWidth,
+                    height = cardHeight
+                ) {
+                    RoundsSelector(
+                        value = safeRounds,
+                        availableValues = availableRoundOptions,
+                        onValueChange = onRoundsChange
+                    )
                 }
             }
         }
@@ -100,13 +155,47 @@ fun MultiplayerSetupScreen(
         ActionButton(
             label = "SIGUIENTE",
             background = AdoRed,
-            onClick = { onNext(players, teams, rounds) },
+            onClick = { onNext(players, teams, safeRounds) },
             modifier = Modifier
                 .align(Alignment.BottomCenter)
-                .padding(bottom = 36.dp)
+                .padding(bottom = 48.dp)
+                .fillMaxWidth(.28f)
+                .height(82.dp)
+        )
+
+        MusicToggleButton(
+            musicEnabled = musicEnabled,
+            onMusicToggle = onMusicToggle,
+            modifier = Modifier
+                .align(Alignment.BottomEnd)
+                .padding(end = 28.dp, bottom = 22.dp)
+                .size(84.dp),
+            iconSize = 42.dp
         )
     }
 }
+
+private data class MiniGameOption(
+    val id: String,
+    val title: String,
+    val color: Color
+)
+
+private val MiniGameOptions = listOf(
+    MiniGameOption("pulso-rapido", "Pulso rápido", Color(0xFF16A9CF)),
+    MiniGameOption("memoria-expres", "Memoria exprés", Color(0xFF7A45A7)),
+    MiniGameOption("reto-ritmo", "Reto de ritmo", Color(0xFFFFBE16)),
+    MiniGameOption("carrera-relampago", "Carrera relámpago", Color(0xFFE72D45)),
+    MiniGameOption("punto-exacto", "Punto exacto", Color(0xFF76C835)),
+    MiniGameOption("orden-sorpresa", "Orden sorpresa", Color(0xFFFF8816)),
+    MiniGameOption("sincronia", "Sincronía", Color(0xFF1BB6BC)),
+    MiniGameOption("adivina-primero", "Adivina primero", Color(0xFF8249AD))
+)
+
+private val SupportedRoundOptions = listOf(1, 3, 5)
+
+private fun roundOptionsFor(miniGameCount: Int): List<Int> =
+    SupportedRoundOptions.filter { it <= miniGameCount }.ifEmpty { listOf(1) }
 
 @Composable
 fun MiniGameListScreen(
@@ -114,8 +203,54 @@ fun MiniGameListScreen(
     teams: Boolean,
     rounds: Int,
     onBack: () -> Unit,
+    musicEnabled: Boolean,
+    onMusicToggle: () -> Unit,
+    selectedMiniGameIds: List<String>,
+    onSelectedMiniGameIdsChange: (List<String>) -> Unit,
+    onPlay: () -> Unit = {},
     modifier: Modifier = Modifier
 ) {
+    val availableMiniGames = MiniGameOptions
+    val validRoundOptions = roundOptionsFor(availableMiniGames.size)
+    val selectionLimit = if (availableMiniGames.isEmpty()) {
+        0
+    } else {
+        validRoundOptions.minByOrNull { abs(it - rounds) } ?: validRoundOptions.first()
+    }
+    var showRandomScreen by rememberSaveable { mutableStateOf(false) }
+    val availableMiniGameIds = availableMiniGames.map { it.id }.toSet()
+    val selectedGameIds = selectedMiniGameIds
+        .asSequence()
+        .filter { it in availableMiniGameIds }
+        .distinct()
+        .take(selectionLimit)
+        .toList()
+    val selectedOrderByGame = selectedGameIds.withIndex().associate { (order, gameId) ->
+        gameId to order + 1
+    }
+    val selectMiniGame: (String) -> Unit = { gameId ->
+        val nextSelection = when {
+            gameId in selectedGameIds -> selectedGameIds - gameId
+            selectedGameIds.size < selectionLimit -> selectedGameIds + gameId
+            else -> selectedGameIds.drop(1) + gameId
+        }
+        onSelectedMiniGameIdsChange(nextSelection)
+    }
+
+    if (showRandomScreen) {
+        MiniGameRandomScreen(
+            miniGames = availableMiniGames,
+            rounds = selectionLimit,
+            onSelectionConfirmed = { randomSelection ->
+                onSelectedMiniGameIdsChange(randomSelection)
+                showRandomScreen = false
+                onPlay()
+            },
+            modifier = modifier
+        )
+        return
+    }
+
     Box(modifier.fillMaxSize()) {
         SetupHeader(
             title = "MINIJUEGOS",
@@ -126,38 +261,402 @@ fun MiniGameListScreen(
                 .padding(horizontal = 42.dp, vertical = 18.dp)
         )
 
-        Box(
+        BoxWithConstraints(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(top = 96.dp),
+                .padding(top = 92.dp, bottom = 16.dp),
             contentAlignment = Alignment.Center
         ) {
+            val settingsBarHeight = (maxHeight * .11f).coerceIn(62.dp, 78.dp)
+            val playButtonWidth = (maxWidth * .105f).coerceIn(148.dp, 196.dp)
+
             Column(
-                modifier = Modifier.fillMaxWidth(.72f),
+                modifier = Modifier
+                    .fillMaxWidth(.82f)
+                    .fillMaxHeight(.88f)
+                    .offset(y = (-34).dp),
+                verticalArrangement = Arrangement.spacedBy(20.dp),
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
-                Text(
-                    text = "$players jugadores  ·  ${if (teams) "Por equipos" else "Sin equipos"}  ·  $rounds rondas",
-                    color = AdoRed,
-                    fontFamily = SetupFont,
-                    fontWeight = FontWeight.Bold,
-                    fontSize = 16.sp,
-                    textAlign = TextAlign.Center
+                MiniGameGridPanel(
+                    miniGames = availableMiniGames,
+                    selectedOrderByGame = selectedOrderByGame,
+                    onMiniGameClick = selectMiniGame,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .weight(1f)
                 )
-                Surface(
-                    modifier = Modifier.padding(top = 18.dp).fillMaxWidth().height(150.dp),
-                    shape = RoundedCornerShape(16.dp),
-                    color = AdoPurpleDeep.copy(alpha = .74f),
-                    border = BorderStroke(1.dp, AdoWhite.copy(alpha = .72f))
+                Row(
+                    modifier = Modifier.fillMaxWidth(.84f),
+                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                    verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Box(contentAlignment = Alignment.Center) {
-                        Text(
-                            text = "Aquí aparecerá la lista de minijuegos.",
-                            color = AdoWhite,
-                            fontFamily = SetupFont,
-                            fontSize = 20.sp,
-                            fontWeight = FontWeight.Bold,
-                            textAlign = TextAlign.Center
+                    MiniGameSettingsBar(
+                        players = players,
+                        teams = teams,
+                        rounds = rounds,
+                        modifier = Modifier
+                            .weight(1f)
+                            .height(settingsBarHeight)
+                    )
+                    MiniGameRandomButton(
+                        onClick = { showRandomScreen = true },
+                        modifier = Modifier
+                            .width(playButtonWidth)
+                            .height(settingsBarHeight)
+                    )
+                    MiniGamePlayButton(
+                        enabled = selectedGameIds.size == selectionLimit,
+                        onClick = onPlay,
+                        modifier = Modifier
+                            .width(playButtonWidth)
+                            .height(settingsBarHeight)
+                    )
+                }
+            }
+        }
+
+        MusicToggleButton(
+            musicEnabled = musicEnabled,
+            onMusicToggle = onMusicToggle,
+            modifier = Modifier
+                .align(Alignment.BottomEnd)
+                .padding(end = 28.dp, bottom = 22.dp)
+                .size(84.dp),
+            iconSize = 42.dp
+        )
+    }
+}
+
+@Composable
+private fun MiniGameGridPanel(
+    miniGames: List<MiniGameOption>,
+    selectedOrderByGame: Map<String, Int>,
+    onMiniGameClick: (String) -> Unit,
+    modifier: Modifier = Modifier
+) {
+    Surface(
+        modifier = modifier,
+        shape = RoundedCornerShape(20.dp),
+        color = AdoPurpleDeep.copy(alpha = .76f),
+        border = BorderStroke(1.dp, AdoWhite.copy(alpha = .72f))
+    ) {
+        BoxWithConstraints(Modifier.fillMaxSize()) {
+            val horizontalInset = (maxWidth * .09f).coerceIn(24.dp, 92.dp)
+            val verticalInset = (maxHeight * .085f).coerceIn(24.dp, 46.dp)
+            val gridHorizontalSpacing = 22.dp
+            val gridVerticalSpacing = 20.dp
+            Column(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .padding(horizontal = horizontalInset, vertical = verticalInset),
+                verticalArrangement = Arrangement.spacedBy(gridVerticalSpacing)
+            ) {
+                miniGames.chunked(4).forEach { gamesInRow ->
+                    MiniGameRow(
+                        games = gamesInRow,
+                        selectedOrderByGame = selectedOrderByGame,
+                        onMiniGameClick = onMiniGameClick,
+                        horizontalSpacing = gridHorizontalSpacing,
+                        modifier = Modifier.weight(1f)
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun MiniGameRow(
+    games: List<MiniGameOption>,
+    selectedOrderByGame: Map<String, Int>,
+    onMiniGameClick: (String) -> Unit,
+    horizontalSpacing: Dp,
+    modifier: Modifier = Modifier
+) {
+    Row(
+        modifier = modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.spacedBy(horizontalSpacing),
+        verticalAlignment = Alignment.Top
+    ) {
+        games.forEach { game ->
+            MiniGameCard(
+                game = game,
+                selectedOrder = selectedOrderByGame[game.id],
+                onClick = { onMiniGameClick(game.id) },
+                modifier = Modifier
+                    .weight(1f)
+            )
+        }
+    }
+}
+
+@Composable
+private fun MiniGameCard(
+    game: MiniGameOption,
+    selectedOrder: Int?,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val selected = selectedOrder != null
+    BoxWithConstraints(
+        modifier = modifier.clickable(onClick = onClick),
+    ) {
+        val squareSize = minOf(maxWidth, (maxHeight - 42.dp).coerceAtLeast(1.dp))
+        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+        Surface(
+            modifier = Modifier
+                .size(squareSize),
+            shape = RoundedCornerShape(14.dp),
+            color = game.color,
+            border = BorderStroke(
+                width = if (selected) 3.dp else 1.dp,
+                color = if (selected) AdoRedLight else AdoWhite.copy(alpha = .92f)
+            )
+        ) {
+            Box(
+                modifier = Modifier.fillMaxSize()
+            ) {
+                if (selectedOrder != null) {
+                    Surface(
+                        modifier = Modifier
+                            .align(Alignment.TopStart)
+                            .padding(6.dp)
+                            .size(32.dp),
+                        shape = CircleShape,
+                        color = AdoRed,
+                        border = BorderStroke(2.dp, AdoWhite)
+                    ) {
+                        Box(contentAlignment = Alignment.Center) {
+                            Text(
+                                text = selectedOrder.toString(),
+                                color = AdoWhite,
+                                fontFamily = SetupFont,
+                                fontWeight = FontWeight.ExtraBold,
+                                fontSize = 18.sp
+                            )
+                        }
+                    }
+                }
+            }
+        }
+        Spacer(Modifier.height(8.dp))
+        Text(
+            text = game.title,
+            modifier = Modifier.width(squareSize),
+            color = AdoWhite,
+            fontFamily = SetupFont,
+            fontWeight = FontWeight.ExtraBold,
+            fontSize = 13.sp,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            textAlign = TextAlign.Center
+        )
+        }
+    }
+}
+
+@Composable
+private fun MiniGameSettingsBar(
+    players: Int,
+    teams: Boolean,
+    rounds: Int,
+    modifier: Modifier = Modifier
+) {
+    Surface(
+        modifier = modifier,
+        shape = RoundedCornerShape(22.dp),
+        color = AdoPurpleDeep.copy(alpha = .78f),
+        border = BorderStroke(1.dp, AdoWhite.copy(alpha = .76f))
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(horizontal = 18.dp),
+            horizontalArrangement = Arrangement.SpaceEvenly,
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            MiniGameSettingLabel("$players JUGADORES", Modifier.weight(1f))
+            MiniGameSettingDivider()
+            MiniGameSettingLabel("$rounds RONDAS", Modifier.weight(1f))
+            MiniGameSettingDivider()
+            MiniGameSettingLabel(
+                if (teams) "POR EQUIPOS" else "SIN EQUIPOS",
+                Modifier.weight(1f)
+            )
+        }
+    }
+}
+
+@Composable
+private fun MiniGamePlayButton(
+    enabled: Boolean,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    Surface(
+        modifier = modifier.clickable(enabled = enabled, onClick = onClick),
+        shape = RoundedCornerShape(22.dp),
+        color = if (enabled) AdoRed else AdoPurpleDeep.copy(alpha = .42f),
+        border = BorderStroke(
+            1.dp,
+            if (enabled) AdoWhite.copy(alpha = .78f) else AdoWhite.copy(alpha = .34f)
+        )
+    ) {
+        Box(contentAlignment = Alignment.Center) {
+            Text(
+                text = "JUGAR",
+                color = if (enabled) AdoWhite else AdoWhite.copy(alpha = .42f),
+                fontFamily = SetupFont,
+                fontWeight = FontWeight.ExtraBold,
+                fontSize = 15.sp,
+                letterSpacing = .4.sp
+            )
+        }
+    }
+}
+
+@Composable
+private fun MiniGameRandomButton(
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    Surface(
+        modifier = modifier.clickable(onClick = onClick),
+        shape = RoundedCornerShape(22.dp),
+        color = AdoPurpleDeep.copy(alpha = .82f),
+        border = BorderStroke(1.dp, AdoWhite.copy(alpha = .78f))
+    ) {
+        Box(contentAlignment = Alignment.Center) {
+            Text(
+                text = "AL AZAR",
+                color = AdoRedLight,
+                fontFamily = SetupFont,
+                fontWeight = FontWeight.ExtraBold,
+                fontSize = 15.sp,
+                letterSpacing = .4.sp
+            )
+        }
+    }
+}
+
+@Composable
+private fun MiniGameRandomScreen(
+    miniGames: List<MiniGameOption>,
+    rounds: Int,
+    onSelectionConfirmed: (List<String>) -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val gameSignature = miniGames.joinToString(separator = "|") { it.id }
+    val reelCount = rounds.coerceAtLeast(1)
+    var reelIndexes by rememberSaveable(gameSignature, reelCount) {
+        mutableStateOf(List(reelCount) { index ->
+            if (miniGames.isEmpty()) 0 else index % miniGames.size
+        })
+    }
+    var isSpinning by rememberSaveable(gameSignature, reelCount) { mutableStateOf(false) }
+
+    LaunchedEffect(gameSignature, reelCount) {
+        if (miniGames.isEmpty()) {
+            onSelectionConfirmed(emptyList())
+            return@LaunchedEffect
+        }
+
+        isSpinning = true
+        val remainingIndexes = miniGames.indices.toMutableList()
+        val targetIndexes = mutableListOf<Int>()
+        val initialSpinFrames = 14
+        val initialSpinDelay = 150L
+        val initialSpinDelayStep = 8L
+
+        repeat(initialSpinFrames) { frame ->
+            reelIndexes = reelIndexes.map { currentIndex ->
+                (currentIndex + 1) % miniGames.size
+            }
+            delay(initialSpinDelay + frame * initialSpinDelayStep)
+        }
+
+        val stoppedReels = mutableSetOf<Int>()
+        repeat(reelCount) { reelIndex ->
+            val currentIndex = reelIndexes[reelIndex]
+            val decelerationFrames = 4
+            val soonVisibleIndexes = (1..decelerationFrames)
+                .map { step -> (currentIndex + step) % miniGames.size }
+                .toSet()
+            val safeRemainingIndexes = remainingIndexes.filter {
+                it != currentIndex && it !in soonVisibleIndexes
+            }
+            val fallbackRemainingIndexes = remainingIndexes.filter { it != currentIndex }
+            val candidates = when {
+                safeRemainingIndexes.isNotEmpty() -> safeRemainingIndexes
+                fallbackRemainingIndexes.isNotEmpty() -> fallbackRemainingIndexes
+                else -> listOf(currentIndex)
+            }
+            val targetIndex = candidates.random()
+            remainingIndexes.remove(targetIndex)
+            targetIndexes += targetIndex
+
+            repeat(decelerationFrames) { frame ->
+                reelIndexes = reelIndexes.mapIndexed { index, currentIndex ->
+                    when {
+                        index in stoppedReels -> currentIndex
+                        else -> (currentIndex + 1) % miniGames.size
+                    }
+                }
+                delay(58L + frame * 14L)
+            }
+            reelIndexes = reelIndexes.mapIndexed { index, currentIndex ->
+                if (index == reelIndex) targetIndex else currentIndex
+            }
+            stoppedReels += reelIndex
+            delay(86L)
+        }
+
+        isSpinning = false
+        delay(2000L)
+        onSelectionConfirmed(targetIndexes.map { miniGames[it].id })
+    }
+    BoxWithConstraints(
+        modifier = modifier.fillMaxSize(),
+        contentAlignment = Alignment.Center
+    ) {
+        val horizontalSpacing = 16.dp
+        val verticalSpacing = 16.dp
+        val reelRows = when {
+            reelCount <= 3 -> listOf(reelIndexes)
+            reelCount == 4 -> listOf(reelIndexes.take(2), reelIndexes.drop(2))
+            else -> reelIndexes.chunked(3)
+        }
+        val columnCount = reelRows.maxOfOrNull { it.size } ?: 1
+        val rowWidth = maxWidth * .86f
+        val squareWidth = ((rowWidth - horizontalSpacing * (columnCount - 1)) / columnCount)
+            .coerceAtLeast(1.dp)
+        val squareHeight = ((maxHeight * .78f - verticalSpacing * (reelRows.size - 1)) / reelRows.size)
+            .coerceAtLeast(1.dp)
+        val squareSize = minOf(squareWidth, squareHeight, 320.dp) * .8f
+
+        Column(
+            modifier = Modifier.fillMaxWidth(),
+            verticalArrangement = Arrangement.spacedBy(
+                verticalSpacing,
+                Alignment.CenterVertically
+            ),
+            horizontalAlignment = Alignment.CenterHorizontally
+        ) {
+            reelRows.forEach { row ->
+                Row(
+                    modifier = Modifier.width(rowWidth),
+                    horizontalArrangement = Arrangement.spacedBy(
+                        horizontalSpacing,
+                        Alignment.CenterHorizontally
+                    ),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    row.forEach { gameIndex ->
+                        MiniGameSlotSquare(
+                            game = miniGames.getOrNull(gameIndex),
+                            isSpinning = isSpinning,
+                            modifier = Modifier.size(squareSize)
                         )
                     }
                 }
@@ -167,13 +666,78 @@ fun MiniGameListScreen(
 }
 
 @Composable
+private fun MiniGameSlotSquare(
+    game: MiniGameOption?,
+    isSpinning: Boolean,
+    modifier: Modifier = Modifier
+) {
+    Surface(
+        modifier = modifier,
+        shape = RoundedCornerShape(18.dp),
+        color = game?.color ?: AdoPurpleDeep.copy(alpha = .75f),
+        border = BorderStroke(
+            width = if (isSpinning) 2.dp else 3.dp,
+            color = if (isSpinning) AdoWhite.copy(alpha = .72f) else AdoWhite
+        )
+    ) {
+        Box(
+            modifier = Modifier.padding(horizontal = 12.dp),
+            contentAlignment = Alignment.Center
+        ) {
+            Text(
+                text = game?.title.orEmpty(),
+                color = AdoWhite,
+                fontFamily = SetupFont,
+                fontWeight = FontWeight.ExtraBold,
+                fontSize = 19.sp,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
+                textAlign = TextAlign.Center
+            )
+        }
+    }
+}
+
+@Composable
+private fun MiniGameSettingLabel(label: String, modifier: Modifier = Modifier) {
+    Text(
+        text = label,
+        modifier = modifier,
+        color = AdoWhite,
+        fontFamily = SetupFont,
+        fontWeight = FontWeight.ExtraBold,
+        fontSize = 15.sp,
+        maxLines = 1,
+        overflow = TextOverflow.Ellipsis,
+        textAlign = TextAlign.Center
+    )
+}
+
+@Composable
+private fun MiniGameSettingDivider() {
+    Box(
+        modifier = Modifier
+            .width(1.dp)
+            .height(28.dp)
+            .background(AdoWhite.copy(alpha = .74f))
+    )
+}
+
+@Composable
 private fun SetupHeader(
     title: String,
     onBack: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     Box(modifier.height(56.dp)) {
-        SetupBackButton(onClick = onBack, modifier = Modifier.align(Alignment.CenterStart))
+        AdoBackButton(
+            onClick = onBack,
+            modifier = Modifier.align(Alignment.CenterStart),
+            buttonSize = 56.dp,
+            iconSize = 32.dp,
+            containerAlpha = .72f,
+            borderAlpha = .70f
+        )
         Text(
             text = title,
             modifier = Modifier.align(Alignment.Center),
@@ -187,70 +751,292 @@ private fun SetupHeader(
 }
 
 @Composable
-private fun SetupBackButton(onClick: () -> Unit, modifier: Modifier = Modifier) {
-    Surface(
-        modifier = modifier.size(56.dp).clickable(onClick = onClick),
-        shape = RoundedCornerShape(16.dp),
-        color = AdoPurpleDeep.copy(alpha = .72f),
-        border = BorderStroke(1.dp, AdoWhite.copy(alpha = .70f))
-    ) {
-        Box(contentAlignment = Alignment.Center) {
-            FinalSpriteIcon(R.drawable.ado_icon_back, Modifier.size(32.dp), "Regresar")
-        }
-    }
-}
-
-@Composable
 private fun SetupChoiceCard(
     title: String,
     subtitle: String,
-    icon: MobilityIcon,
+    iconRes: Int,
+    patternRes: Int,
+    headerColor: Color,
+    patternTint: Color,
+    patternAlpha: Float = .34f,
     width: Dp,
     height: Dp,
     content: @Composable () -> Unit
 ) {
     Surface(
         modifier = Modifier.size(width = width, height = height),
-        shape = RoundedCornerShape(14.dp),
+        shape = SetupCardShape,
         color = AdoWhite,
-        border = BorderStroke(1.dp, AdoWhite)
+        border = BorderStroke(2.dp, AdoWhite)
     ) {
-        Column(
-            modifier = Modifier.fillMaxSize().padding(horizontal = 18.dp, vertical = 10.dp),
-            verticalArrangement = Arrangement.Center
-        ) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                if (icon == MobilityIcon.Coin) {
-                    FinalSpriteIcon(R.drawable.ado_icon_coin, Modifier.size(21.dp), "Monedas")
-                } else {
-                    MobilityIconView(icon, AdoPurple, Modifier.size(21.dp))
+        Column(modifier = Modifier.fillMaxSize()) {
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .weight(.46f)
+                    .background(headerColor),
+                contentAlignment = Alignment.Center
+            ) {
+                Image(
+                    painter = painterResource(patternRes),
+                    contentDescription = null,
+                    modifier = Modifier.fillMaxSize().alpha(patternAlpha),
+                    contentScale = ContentScale.Crop,
+                    colorFilter = ColorFilter.tint(patternTint)
+                )
+                val iconModifier = when (iconRes) {
+                    R.drawable.setup_icon_rounds -> Modifier.size(width = 132.dp, height = 154.dp)
+                    R.drawable.setup_icon_teams -> Modifier.size(width = 166.dp, height = 112.dp)
+                    else -> Modifier.size(width = 166.dp, height = 120.dp)
                 }
-                Spacer(Modifier.size(11.dp))
-                Text(title, color = AdoInk, fontFamily = SetupFont, fontWeight = FontWeight.ExtraBold, fontSize = 15.sp, maxLines = 1)
+                FinalSpriteIcon(iconRes, iconModifier, title)
             }
-            Text(subtitle, color = AdoPurple, fontFamily = SetupFont, fontSize = 11.sp)
-            Spacer(Modifier.height(8.dp))
-            content()
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .weight(.54f)
+                    .padding(horizontal = 24.dp, vertical = 24.dp),
+                horizontalAlignment = Alignment.CenterHorizontally
+            ) {
+                Text(
+                    text = title,
+                    color = AdoInk,
+                    fontFamily = SetupFont,
+                    fontWeight = FontWeight.ExtraBold,
+                    fontSize = 24.sp,
+                    maxLines = 1,
+                    textAlign = TextAlign.Center
+                )
+                Spacer(Modifier.height(8.dp))
+                Text(
+                    text = subtitle,
+                    color = AdoInk,
+                    fontFamily = SetupFont,
+                    fontSize = 17.sp,
+                    maxLines = 1,
+                    textAlign = TextAlign.Center
+                )
+                Spacer(Modifier.height(20.dp))
+                content()
+            }
         }
     }
 }
 
 @Composable
-private fun ChoicePill(
+private fun PlayerSelector(
+    value: Int,
+    onValueChange: (Int) -> Unit
+) {
+    val options = listOf(2, 3, 4)
+    Box(
+        modifier = Modifier
+            .fillMaxWidth()
+            .height(70.dp)
+            .clip(SetupCardShape)
+            .background(AdoWhite)
+            .border(2.dp, AdoInk, SetupCardShape),
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(2.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            options.forEachIndexed { index, option ->
+                Surface(
+                    modifier = Modifier
+                        .weight(1f)
+                        .fillMaxSize()
+                        .clickable { onValueChange(option) },
+                    shape = SetupCardShape,
+                    color = if (value == option) AdoRed else AdoWhite,
+                    border = if (value == option) BorderStroke(2.dp, AdoWhite) else null
+                ) {
+                    Box(contentAlignment = Alignment.Center) {
+                        Text(
+                            text = option.toString(),
+                            color = if (value == option) AdoWhite else AdoInk,
+                            fontFamily = SetupFont,
+                            fontWeight = FontWeight.ExtraBold,
+                            fontSize = 25.sp
+                        )
+                    }
+                }
+                if (index < options.lastIndex) {
+                    Box(
+                        modifier = Modifier
+                            .width(2.dp)
+                            .height(44.dp)
+                            .background(AdoInk)
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun TeamSelector(
+    value: Boolean,
+    onValueChange: (Boolean) -> Unit
+) {
+    Box(modifier = Modifier.fillMaxWidth().height(86.dp)) {
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(70.dp)
+                .clip(SetupCardShape)
+                .background(AdoWhite)
+                .border(2.dp, AdoInk, SetupCardShape),
+        ) {
+            Row(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .padding(2.dp),
+                verticalAlignment = Alignment.CenterVertically
+    ) {
+                ToggleSegment(
+                    label = "NO",
+                    selected = !value,
+                    selectedColor = AdoPurpleDeep,
+                    onClick = { onValueChange(false) },
+                    modifier = Modifier.weight(1f)
+                )
+                Box(Modifier.width(2.dp).height(44.dp).background(AdoInk))
+                ToggleSegment(
+                    label = "SÍ",
+                    selected = value,
+                    selectedColor = AdoPurpleDeep,
+                    onClick = { onValueChange(true) },
+                    modifier = Modifier.weight(1f)
+                )
+            }
+        }
+
+        val pointerAlignment = if (value) Alignment.TopEnd else Alignment.TopStart
+        Box(
+            modifier = Modifier
+                .fillMaxWidth(.5f)
+                .height(86.dp)
+                .align(pointerAlignment)
+        ) {
+            Canvas(
+                modifier = Modifier
+                    .align(Alignment.BottomCenter)
+                    .offset(y = (-3).dp)
+                    .size(width = 30.dp, height = 18.dp)
+            ) {
+                val pointer = Path().apply {
+                    moveTo(0f, 0f)
+                    lineTo(size.width, 0f)
+                    lineTo(size.width / 2f, size.height)
+                    close()
+                }
+                drawPath(pointer, AdoPurpleDeep)
+            }
+        }
+    }
+}
+
+@Composable
+private fun ToggleSegment(
     label: String,
     selected: Boolean,
+    selectedColor: Color,
     onClick: () -> Unit,
-    modifier: Modifier = Modifier,
-    fontSize: androidx.compose.ui.unit.TextUnit = 15.sp
+    modifier: Modifier = Modifier
 ) {
     Surface(
-        modifier = modifier.height(34.dp).clickable(onClick = onClick),
-        shape = RoundedCornerShape(17.dp),
-        color = if (selected) AdoPurple else AdoWhite,
-        border = BorderStroke(2.dp, if (selected) AdoPurple else AdoPurpleLight)
+        modifier = modifier
+            .fillMaxHeight()
+            .clickable(onClick = onClick),
+        shape = SetupCardShape,
+        color = if (selected) selectedColor else AdoWhite,
+        border = if (selected) BorderStroke(2.dp, AdoWhite) else null
     ) {
         Box(contentAlignment = Alignment.Center) {
-            Text(label, color = if (selected) AdoWhite else AdoPurple, fontFamily = SetupFont, fontWeight = FontWeight.ExtraBold, fontSize = fontSize, maxLines = 1)
+            Text(
+                text = label,
+                color = if (selected) AdoWhite else AdoInk,
+                fontFamily = SetupFont,
+                fontWeight = FontWeight.ExtraBold,
+                fontSize = 25.sp,
+                maxLines = 1
+            )
+        }
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun RoundsSelector(
+    value: Int,
+    availableValues: List<Int>,
+    onValueChange: (Int) -> Unit
+) {
+    val currentValue = availableValues.minByOrNull { abs(it - value) } ?: availableValues.first()
+    val sliderColors = SliderDefaults.colors(
+        thumbColor = Color.Transparent,
+        activeTrackColor = SetupGreenDark,
+        inactiveTrackColor = Color(0xFFB7B7B7),
+        activeTickColor = SetupGreenDark,
+        inactiveTickColor = Color.Transparent
+    )
+    Column(modifier = Modifier.fillMaxWidth().padding(horizontal = 4.dp)) {
+        if (availableValues.size == 1) {
+            Box(
+                modifier = Modifier.fillMaxWidth().height(58.dp),
+                contentAlignment = Alignment.Center
+            ) {
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth(.78f)
+                        .height(8.dp)
+                        .background(SetupGreenDark, RoundedCornerShape(8.dp))
+                )
+                RoundsThumb(currentValue)
+            }
+        } else {
+            Slider(
+                value = currentValue.toFloat(),
+                onValueChange = { rawValue ->
+                    val snapped = availableValues.minByOrNull { abs(it - rawValue) } ?: currentValue
+                    onValueChange(snapped)
+                },
+                valueRange = availableValues.first().toFloat()..availableValues.last().toFloat(),
+                steps = (availableValues.size - 2).coerceAtLeast(0),
+                modifier = Modifier.fillMaxWidth().height(58.dp),
+                colors = sliderColors,
+                track = { sliderState ->
+                    SliderDefaults.Track(
+                        sliderState = sliderState,
+                        colors = sliderColors,
+                        thumbTrackGapSize = 0.dp,
+                        trackInsideCornerSize = 0.dp
+                    )
+                },
+                thumb = { RoundsThumb(currentValue) }
+            )
+        }
+    }
+}
+
+@Composable
+private fun RoundsThumb(value: Int) {
+    Surface(
+        modifier = Modifier.size(52.dp),
+        shape = CircleShape,
+        color = SetupGreenDark
+    ) {
+        Box(contentAlignment = Alignment.Center) {
+            Text(
+                text = value.toString(),
+                color = AdoWhite,
+                fontFamily = SetupFont,
+                fontWeight = FontWeight.ExtraBold,
+                fontSize = 22.sp
+            )
         }
     }
 }
@@ -262,14 +1048,32 @@ private fun ActionButton(
     onClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
+    val shape = RoundedCornerShape(22.dp)
     Surface(
-        modifier = modifier.fillMaxWidth(.52f).height(48.dp).clickable(onClick = onClick),
-        shape = RoundedCornerShape(24.dp),
+        modifier = modifier.clickable(onClick = onClick),
+        shape = shape,
         color = background,
-        border = BorderStroke(2.dp, AdoWhite.copy(alpha = .90f))
+        border = BorderStroke(2.dp, AdoWhite)
     ) {
-        Box(contentAlignment = Alignment.Center) {
-            Text(label, color = AdoWhite, fontFamily = SetupFont, fontWeight = FontWeight.ExtraBold, fontSize = 14.sp, textAlign = TextAlign.Center)
+        Row(
+            modifier = Modifier.fillMaxSize().padding(horizontal = 22.dp),
+            horizontalArrangement = Arrangement.Center,
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Text(
+                text = label,
+                color = AdoWhite,
+                fontFamily = SetupFont,
+                fontWeight = FontWeight.ExtraBold,
+                fontSize = 24.sp,
+                textAlign = TextAlign.Center
+            )
+            Spacer(Modifier.width(18.dp))
+            FinalSpriteIcon(
+                R.drawable.setup_icon_next,
+                Modifier.size(width = 44.dp, height = 38.dp),
+                "Siguiente"
+            )
         }
     }
 }

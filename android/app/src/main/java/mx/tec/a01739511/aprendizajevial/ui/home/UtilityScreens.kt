@@ -1,11 +1,13 @@
 package mx.tec.a01739511.aprendizajevial.ui.home
 
+import android.content.ActivityNotFoundException
 import android.content.Intent
 import android.net.Uri
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -38,6 +40,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.PathEffect
@@ -50,6 +53,11 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.foundation.Image
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import mx.tec.a01739511.aprendizajevial.R
@@ -62,90 +70,307 @@ import mx.tec.a01739511.aprendizajevial.ui.theme.AdoWhite
 
 private val UtilityFont = FontFamily.SansSerif
 
+private data class FundacionInfoMetrics(
+    val popupWidthFraction: Float,
+    val popupHeightFraction: Float,
+    val headerHeight: androidx.compose.ui.unit.Dp,
+    val contentHorizontalPadding: androidx.compose.ui.unit.Dp,
+    val contentVerticalPadding: androidx.compose.ui.unit.Dp,
+    val introFontSize: Float,
+    val introLineHeight: Float,
+    val introToSectionSpacing: androidx.compose.ui.unit.Dp,
+    val sectionRuleSpacing: androidx.compose.ui.unit.Dp,
+    val sectionFontSize: Float,
+    val sectionToCardsSpacing: androidx.compose.ui.unit.Dp,
+    val cardRowSpacing: androidx.compose.ui.unit.Dp,
+    val cardColumnSpacing: androidx.compose.ui.unit.Dp,
+    val cardHeight: androidx.compose.ui.unit.Dp,
+    val cardIconSize: androidx.compose.ui.unit.Dp,
+    val cardIconStartPadding: androidx.compose.ui.unit.Dp,
+    val cardTextStartPadding: androidx.compose.ui.unit.Dp,
+    val cardTextEndPadding: androidx.compose.ui.unit.Dp,
+    val cardTitleFontSize: Float,
+    val cardTitleLineHeight: Float,
+    val cardTitleToDescriptionSpacing: androidx.compose.ui.unit.Dp,
+    val cardDescriptionFontSize: Float,
+    val cardDescriptionLineHeight: Float,
+    val cardsToButtonSpacing: androidx.compose.ui.unit.Dp,
+    val buttonWidthFraction: Float,
+    val buttonHeight: androidx.compose.ui.unit.Dp,
+    val buttonFontSize: Float
+)
+
+private fun fundacionInfoMetrics(
+    maxWidth: androidx.compose.ui.unit.Dp,
+    maxHeight: androidx.compose.ui.unit.Dp
+): FundacionInfoMetrics {
+    // Pixel-sized phones in landscape are short in dp even when their width is large.
+    // Height is therefore the primary breakpoint for this popup.
+    val compact = maxHeight < 600.dp || maxWidth < 760.dp
+
+    return if (compact) {
+        FundacionInfoMetrics(
+            popupWidthFraction = .90f,
+            popupHeightFraction = .94f,
+            headerHeight = 68.dp,
+            contentHorizontalPadding = 18.dp,
+            contentVerticalPadding = 10.dp,
+            introFontSize = 13f,
+            introLineHeight = 17f,
+            introToSectionSpacing = 9.dp,
+            sectionRuleSpacing = 14.dp,
+            sectionFontSize = 17f,
+            sectionToCardsSpacing = 8.dp,
+            cardRowSpacing = 10.dp,
+            cardColumnSpacing = 12.dp,
+            cardHeight = 84.dp,
+            cardIconSize = 64.dp,
+            cardIconStartPadding = 10.dp,
+            cardTextStartPadding = 8.dp,
+            cardTextEndPadding = 12.dp,
+            cardTitleFontSize = 12f,
+            cardTitleLineHeight = 14f,
+            cardTitleToDescriptionSpacing = 5.dp,
+            cardDescriptionFontSize = 10.5f,
+            cardDescriptionLineHeight = 13f,
+            cardsToButtonSpacing = 10.dp,
+            buttonWidthFraction = .42f,
+            buttonHeight = 40.dp,
+            buttonFontSize = 12f
+        )
+    } else {
+        FundacionInfoMetrics(
+            popupWidthFraction = .82f,
+            popupHeightFraction = .90f,
+            headerHeight = 114.dp,
+            contentHorizontalPadding = 54.dp,
+            contentVerticalPadding = 32.dp,
+            introFontSize = 18f,
+            introLineHeight = 25f,
+            introToSectionSpacing = 24.dp,
+            sectionRuleSpacing = 22.dp,
+            sectionFontSize = 23f,
+            sectionToCardsSpacing = 20.dp,
+            cardRowSpacing = 16.dp,
+            cardColumnSpacing = 20.dp,
+            cardHeight = 156.dp,
+            cardIconSize = 116.dp,
+            cardIconStartPadding = 22.dp,
+            cardTextStartPadding = 20.dp,
+            cardTextEndPadding = 22.dp,
+            cardTitleFontSize = 17f,
+            cardTitleLineHeight = 21f,
+            cardTitleToDescriptionSpacing = 10.dp,
+            cardDescriptionFontSize = 15f,
+            cardDescriptionLineHeight = 20f,
+            cardsToButtonSpacing = 28.dp,
+            buttonWidthFraction = .36f,
+            buttonHeight = 58.dp,
+            buttonFontSize = 16f
+        )
+    }
+}
+
 @Composable
 fun FundacionAdoInfoPopup(
     onDismiss: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     val context = LocalContext.current
-    val programs = listOf(
-        Triple("Mujeres", "Impulsamos la autonomía económica y el liderazgo de las mujeres.", MobilityIcon.Woman),
-        Triple("Medio ambiente", "Promovemos la conservación de los ecosistemas y la acción climática.", MobilityIcon.Leaf),
-        Triple("Educación vial", "Fomentamos hábitos y decisiones responsables en la vía.", MobilityIcon.TrafficCone),
-        Triple("Voluntariado", "Conectamos a personas que transforman su entorno con compromiso.", MobilityIcon.Volunteer)
+    val routes = listOf(
+        FundacionRoute(
+            title = "DESARROLLO DE MUJERES",
+            description = "Impulsamos grupos de mujeres organizadas para consolidar emprendimientos productivos.",
+            iconRes = R.drawable.fundacion_route_women
+        ),
+        FundacionRoute(
+            title = "CUIDADO DEL MEDIO AMBIENTE",
+            description = "Fomentamos estrategias de manejo sostenible de los recursos naturales.",
+            iconRes = R.drawable.fundacion_route_environment
+        ),
+        FundacionRoute(
+            title = "EDUCACIÓN VIAL Y PROTECCIÓN CIVIL",
+            description = "Fortalecemos iniciativas de protección civil y promovemos opciones de movilidad.",
+            iconRes = R.drawable.fundacion_route_road_safety
+        ),
+        FundacionRoute(
+            title = "VOLUNTARIADO CORPORATIVO",
+            description = "Fortalecemos capacidades a través de los conocimientos de nuestros voluntarios.",
+            iconRes = R.drawable.fundacion_route_volunteering
+        )
     )
 
-    AdoPopupShell(
-        modifier = modifier,
-        onDismiss = onDismiss,
-        modalModifier = Modifier.fillMaxWidth(.76f).fillMaxHeight(.84f)
-    ) {
-                AdoModalHeader(
-                    title = "FUNDACIÓN ADO",
-                    subtitle = "La parte más humana de MOBILITY ADO",
-                    onDismiss = onDismiss
+    BoxWithConstraints(modifier = modifier.fillMaxSize()) {
+        val metrics = fundacionInfoMetrics(maxWidth, maxHeight)
+
+        AdoPopupShell(
+            modifier = Modifier.fillMaxSize(),
+            onDismiss = onDismiss,
+            modalModifier = Modifier
+                .fillMaxWidth(metrics.popupWidthFraction)
+                .fillMaxHeight(metrics.popupHeightFraction)
+        ) {
+            FundacionAdoInfoHeader(metrics = metrics, onDismiss = onDismiss)
+            Column(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .padding(
+                        horizontal = metrics.contentHorizontalPadding,
+                        vertical = metrics.contentVerticalPadding
+                    ),
+                horizontalAlignment = Alignment.CenterHorizontally
+            ) {
+                Text(
+                    text = "Trabajamos por comunidades sostenibles en el Sur, Golfo y Sureste de México.",
+                    modifier = Modifier.fillMaxWidth(),
+                    color = AdoInk,
+                    fontFamily = UtilityFont,
+                    fontSize = metrics.introFontSize.sp,
+                    lineHeight = metrics.introLineHeight.sp,
+                    textAlign = TextAlign.Center,
+                    maxLines = if (metrics.introFontSize < 16f) 2 else Int.MAX_VALUE
                 )
-                Column(
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .verticalScroll(rememberScrollState())
-                        .padding(horizontal = 38.dp, vertical = 22.dp),
-                    horizontalAlignment = Alignment.CenterHorizontally
+                Spacer(Modifier.height(metrics.introToSectionSpacing))
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(metrics.sectionRuleSpacing)
                 ) {
+                    Box(Modifier.weight(1f).height(2.dp).background(AdoPurple))
                     Text(
-                        text = "En Fundación ADO trabajamos junto a las comunidades para impulsar su bienestar y desarrollo a través de programas que promueven la movilidad responsable, la inclusión y el cuidado del entorno. Creemos en comunidades sostenibles donde todas las personas puedan prosperar y llegar más lejos.",
-                        color = AdoInk,
-                        fontFamily = UtilityFont,
-                        fontSize = 15.sp,
-                        lineHeight = 21.sp,
-                        textAlign = TextAlign.Center
-                    )
-                    Spacer(Modifier.height(16.dp))
-                    Text(
-                        text = "Sus cuatro programas principales",
+                        text = "NUESTRAS RUTAS",
                         color = AdoPurple,
                         fontFamily = UtilityFont,
                         fontWeight = FontWeight.ExtraBold,
-                        fontSize = 17.sp
+                        fontSize = metrics.sectionFontSize.sp,
+                        letterSpacing = .4.sp,
+                        maxLines = 1
                     )
-                    Spacer(Modifier.height(8.dp))
-                    programs.forEachIndexed { index, (title, description, icon) ->
-                        InfoProgramRow(title, description, icon)
-                        if (index != programs.lastIndex) {
-                            Box(Modifier.fillMaxWidth().height(1.dp).background(AdoPurpleLight.copy(alpha = .25f)))
-                        }
-                    }
-                    Spacer(Modifier.height(18.dp))
-                    Text(
-                        text = "Conoce su trabajo y sus proyectos en su sitio oficial.",
-                        color = AdoPurpleDeep,
-                        fontFamily = UtilityFont,
-                        fontSize = 14.sp,
-                        textAlign = TextAlign.Center
-                    )
-                    Spacer(Modifier.height(9.dp))
-                    Surface(
-                        modifier = Modifier.fillMaxWidth(.48f).height(48.dp).clickable {
-                            val intent = Intent(Intent.ACTION_VIEW, Uri.parse("https://fundacionado.org/"))
-                            if (intent.resolveActivity(context.packageManager) != null) {
-                                context.startActivity(intent)
+                    Box(Modifier.weight(1f).height(2.dp).background(AdoPurple))
+                }
+                Spacer(Modifier.height(metrics.sectionToCardsSpacing))
+                Column(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalArrangement = Arrangement.spacedBy(metrics.cardRowSpacing)
+                ) {
+                    routes.chunked(2).forEach { rowRoutes ->
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(metrics.cardColumnSpacing)
+                        ) {
+                            rowRoutes.forEach { route ->
+                                FundacionRouteCard(route, metrics, Modifier.weight(1f))
                             }
-                        },
-                        shape = RoundedCornerShape(24.dp),
-                        color = AdoRed,
-                        border = BorderStroke(1.dp, AdoWhite)
-                    ) {
-                        Box(contentAlignment = Alignment.Center) {
-                            Text(
-                                text = "CONOCE MÁS",
-                                color = AdoWhite,
-                                fontFamily = UtilityFont,
-                                fontWeight = FontWeight.ExtraBold,
-                                fontSize = 14.sp
-                            )
                         }
                     }
                 }
+                Spacer(Modifier.height(metrics.cardsToButtonSpacing))
+                Surface(
+                    modifier = Modifier
+                        .fillMaxWidth(metrics.buttonWidthFraction)
+                        .height(metrics.buttonHeight)
+                        .clickable {
+                            val intent = Intent(Intent.ACTION_VIEW, Uri.parse("https://fundacionado.org"))
+                            try {
+                                context.startActivity(intent)
+                            } catch (_: ActivityNotFoundException) {
+                                // No hay un navegador disponible en el dispositivo.
+                            }
+                        },
+                    shape = RoundedCornerShape(50),
+                    color = AdoRed
+                ) {
+                    Box(contentAlignment = Alignment.Center) {
+                        Text(
+                            text = "CONOCE MÁS",
+                            color = AdoWhite,
+                            fontFamily = UtilityFont,
+                            fontWeight = FontWeight.ExtraBold,
+                            fontSize = metrics.buttonFontSize.sp,
+                            letterSpacing = .25.sp
+                        )
+                    }
+                }
+            }
+        }
+    }
+}
+
+private data class FundacionRoute(
+    val title: String,
+    val description: String,
+    val iconRes: Int
+)
+
+@Composable
+private fun FundacionAdoInfoHeader(
+    metrics: FundacionInfoMetrics,
+    onDismiss: () -> Unit
+) {
+    Box(
+        modifier = Modifier
+            .fillMaxWidth()
+            .height(metrics.headerHeight)
+            .background(AdoPurple)
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(
+                    start = if (metrics.headerHeight < 100.dp) 18.dp else 28.dp,
+                    end = if (metrics.headerHeight < 100.dp) 12.dp else 16.dp
+                ),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Image(
+                painter = painterResource(R.drawable.fundacion_ado_symbol_header),
+                contentDescription = null,
+                modifier = Modifier.size(if (metrics.headerHeight < 100.dp) 42.dp else 58.dp),
+                contentScale = ContentScale.Fit
+            )
+            Spacer(Modifier.width(if (metrics.headerHeight < 100.dp) 8.dp else 10.dp))
+            Image(
+                painter = painterResource(R.drawable.fundacion_ado_wordmark_header),
+                contentDescription = "Fundación ADO",
+                modifier = Modifier.size(
+                    width = if (metrics.headerHeight < 100.dp) 160.dp else 222.dp,
+                    height = if (metrics.headerHeight < 100.dp) 28.dp else 38.dp
+                ),
+                contentScale = ContentScale.Fit
+            )
+            Spacer(Modifier.width(if (metrics.headerHeight < 100.dp) 12.dp else 24.dp))
+            Text(
+                text = "La parte más humana de MOBILITY ADO",
+                modifier = Modifier.weight(1f),
+                color = AdoWhite,
+                fontFamily = UtilityFont,
+                fontSize = if (metrics.headerHeight < 100.dp) 12.sp else 18.sp,
+                fontWeight = FontWeight.Medium,
+                textAlign = TextAlign.Center,
+                maxLines = 1,
+                softWrap = false,
+                overflow = TextOverflow.Ellipsis
+            )
+            Spacer(Modifier.width(if (metrics.headerHeight < 100.dp) 12.dp else 24.dp))
+            Surface(
+                modifier = Modifier
+                    .size(if (metrics.headerHeight < 100.dp) 36.dp else 44.dp)
+                    .clickable(onClick = onDismiss),
+                shape = CircleShape,
+                color = AdoPurpleDeep
+            ) {
+                Box(contentAlignment = Alignment.Center) {
+                    Text("×", color = AdoWhite, fontSize = 29.sp, fontWeight = FontWeight.Bold)
+                }
+            }
+        }
+        Box(
+            modifier = Modifier
+                .align(Alignment.BottomCenter)
+                .fillMaxWidth()
+                .height(5.dp)
+                .background(AdoRed)
+        )
     }
 }
 
@@ -164,7 +389,9 @@ fun AdoPopupShell(
         contentAlignment = Alignment.Center
     ) {
         Surface(
-            modifier = modalModifier.clickable { },
+            modifier = modalModifier.pointerInput(Unit) {
+                detectTapGestures(onTap = {})
+            },
             shape = RoundedCornerShape(8.dp),
             color = AdoWhite,
             border = BorderStroke(1.dp, AdoPurpleLight.copy(alpha = .70f))
@@ -241,7 +468,12 @@ private fun AdoModalHeader(
             )
         }
         Surface(
-            modifier = Modifier.align(Alignment.TopEnd).padding(14.dp).size(38.dp).clickable(onClick = onDismiss),
+            modifier = Modifier
+                .align(Alignment.TopEnd)
+                .padding(14.dp)
+                .size(38.dp)
+                .clip(CircleShape)
+                .clickable(onClick = onDismiss),
             shape = CircleShape,
             color = AdoPurpleDeep
         ) {
@@ -253,37 +485,51 @@ private fun AdoModalHeader(
 }
 
 @Composable
-private fun InfoProgramRow(title: String, description: String, icon: MobilityIcon) {
+private fun FundacionRouteCard(
+    route: FundacionRoute,
+    metrics: FundacionInfoMetrics,
+    modifier: Modifier = Modifier
+) {
     Row(
-        modifier = Modifier.fillMaxWidth().height(68.dp),
+        modifier = modifier
+            .height(metrics.cardHeight)
+            .background(Color(0xFFF6F4F6)),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        Box(
-            modifier = Modifier.size(52.dp).background(AdoPurple.copy(alpha = .10f), CircleShape),
-            contentAlignment = Alignment.Center
+        Image(
+            painter = painterResource(route.iconRes),
+            contentDescription = route.title,
+            modifier = Modifier
+                .padding(start = metrics.cardIconStartPadding)
+                .size(metrics.cardIconSize),
+            contentScale = ContentScale.Fit
+        )
+        Column(
+            modifier = Modifier
+                .weight(1f)
+                .padding(
+                    start = metrics.cardTextStartPadding,
+                    end = metrics.cardTextEndPadding
+                ),
+            verticalArrangement = Arrangement.Center
         ) {
-            MobilityIconView(icon, AdoPurple, Modifier.size(34.dp))
+            Text(
+                text = route.title,
+                color = AdoPurple,
+                fontFamily = UtilityFont,
+                fontWeight = FontWeight.ExtraBold,
+                fontSize = metrics.cardTitleFontSize.sp,
+                lineHeight = metrics.cardTitleLineHeight.sp
+            )
+            Spacer(Modifier.height(metrics.cardTitleToDescriptionSpacing))
+            Text(
+                text = route.description,
+                color = AdoInk,
+                fontFamily = UtilityFont,
+                fontSize = metrics.cardDescriptionFontSize.sp,
+                lineHeight = metrics.cardDescriptionLineHeight.sp
+            )
         }
-        Spacer(Modifier.width(16.dp))
-        Text(
-            text = title,
-            modifier = Modifier.width(145.dp),
-            color = AdoPurple,
-            fontFamily = UtilityFont,
-            fontWeight = FontWeight.ExtraBold,
-            fontSize = 15.sp
-        )
-        Spacer(Modifier.width(12.dp))
-        Text(
-            text = description,
-            modifier = Modifier.weight(1f),
-            color = AdoInk,
-            fontFamily = UtilityFont,
-            fontSize = 12.sp,
-            lineHeight = 16.sp,
-            maxLines = 2
-        )
-        Text("›", color = AdoRed, fontSize = 34.sp, fontWeight = FontWeight.Bold)
     }
 }
 
@@ -292,7 +538,7 @@ fun LoginPopup(
     onDismiss: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-    var email by rememberSaveable { mutableStateOf("") }
+    var username by rememberSaveable { mutableStateOf("") }
     var password by rememberSaveable { mutableStateOf("") }
     var message by rememberSaveable { mutableStateOf("") }
 
@@ -303,7 +549,7 @@ fun LoginPopup(
     ) {
                 AdoModalHeader(
                     title = "GUARDA TU PROGRESO",
-                    subtitle = "INICIA SESIÓN PARA CONTINUAR",
+                    subtitle = "GUARDA Y RECUPERA TU PROGRESO",
                     onDismiss = onDismiss,
                     showRouteMotif = false
                 )
@@ -315,21 +561,14 @@ fun LoginPopup(
                     horizontalAlignment = Alignment.CenterHorizontally,
                     verticalArrangement = Arrangement.Center
                 ) {
-                    Text(
-                        text = "Conserva tus avances y continúa en cualquier momento.",
-                        color = AdoInk,
-                        fontFamily = UtilityFont,
-                        fontSize = 16.sp,
-                        textAlign = TextAlign.Center
-                    )
-                    Spacer(Modifier.height(22.dp))
+                    Spacer(Modifier.height(8.dp))
                     OutlinedTextField(
-                        value = email,
-                        onValueChange = { email = it },
+                        value = username,
+                        onValueChange = { username = it },
                         modifier = Modifier.fillMaxWidth(),
                         singleLine = true,
-                        label = { Text("Correo electrónico") },
-                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email)
+                        label = { Text("Usuario") },
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Text)
                     )
                     Spacer(Modifier.height(12.dp))
                     OutlinedTextField(
@@ -344,19 +583,19 @@ fun LoginPopup(
                     Spacer(Modifier.height(18.dp))
                     Surface(
                         modifier = Modifier.fillMaxWidth().height(48.dp).clickable {
-                            message = "La conexión de cuenta estará disponible próximamente."
+                            message = "El guardado de progreso estará disponible próximamente."
                         },
                         shape = RoundedCornerShape(24.dp),
                         color = AdoRed
                     ) {
                         Box(contentAlignment = Alignment.Center) {
-                            Text("INICIAR SESIÓN", color = AdoWhite, fontFamily = UtilityFont, fontWeight = FontWeight.ExtraBold, fontSize = 14.sp)
+                            Text("GUARDAR", color = AdoWhite, fontFamily = UtilityFont, fontWeight = FontWeight.ExtraBold, fontSize = 14.sp)
                         }
                     }
                     Spacer(Modifier.height(16.dp))
                     Text(
-                        text = "CREAR CUENTA",
-                        modifier = Modifier.clickable { message = "La creación de cuenta estará disponible próximamente." },
+                        text = "RECUPERAR PROGRESO",
+                        modifier = Modifier.clickable { message = "La recuperación de progreso estará disponible próximamente." },
                         color = AdoPurple,
                         fontFamily = UtilityFont,
                         fontWeight = FontWeight.ExtraBold,
@@ -382,6 +621,8 @@ private data class StoreItem(
 @Composable
 fun StoreScreen(
     onBack: () -> Unit,
+    musicEnabled: Boolean,
+    onMusicToggle: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     val items = listOf(
@@ -402,7 +643,7 @@ fun StoreScreen(
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
             Box(Modifier.fillMaxWidth().height(64.dp)) {
-                StoreBackButton(onClick = onBack, modifier = Modifier.align(Alignment.CenterStart))
+                AdoBackButton(onClick = onBack, modifier = Modifier.align(Alignment.CenterStart))
                 Text(
                     text = "TIENDA",
                     modifier = Modifier.align(Alignment.Center),
@@ -441,20 +682,16 @@ fun StoreScreen(
                 }
             }
         }
-    }
-}
 
-@Composable
-private fun StoreBackButton(onClick: () -> Unit, modifier: Modifier = Modifier) {
-    Surface(
-        modifier = modifier.size(58.dp).clickable(onClick = onClick),
-        shape = RoundedCornerShape(16.dp),
-        color = AdoPurpleDeep.copy(alpha = .78f),
-        border = BorderStroke(1.dp, AdoWhite.copy(alpha = .82f))
-    ) {
-        Box(contentAlignment = Alignment.Center) {
-            FinalSpriteIcon(R.drawable.ado_icon_back, Modifier.size(34.dp), "Regresar")
-        }
+        MusicToggleButton(
+            musicEnabled = musicEnabled,
+            onMusicToggle = onMusicToggle,
+            modifier = Modifier
+                .align(Alignment.BottomEnd)
+                .padding(end = 28.dp, bottom = 22.dp)
+                .size(84.dp),
+            iconSize = 42.dp
+        )
     }
 }
 

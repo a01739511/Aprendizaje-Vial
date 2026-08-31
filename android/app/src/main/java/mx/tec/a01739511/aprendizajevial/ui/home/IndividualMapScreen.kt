@@ -2,7 +2,6 @@ package mx.tec.a01739511.aprendizajevial.ui.home
 
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectTransformGestures
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
@@ -37,7 +36,6 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import mx.tec.a01739511.aprendizajevial.R
 import mx.tec.a01739511.aprendizajevial.ui.theme.AdoPurple
 import mx.tec.a01739511.aprendizajevial.ui.theme.AdoPurpleDeep
 import mx.tec.a01739511.aprendizajevial.ui.theme.AdoPurpleLight
@@ -121,19 +119,10 @@ fun IndividualMapScreen(onBack: () -> Unit, modifier: Modifier = Modifier) {
                 .padding(horizontal = 42.dp, vertical = 18.dp)
                 .height(56.dp)
         ) {
-            Surface(
-                modifier = Modifier
-                    .align(Alignment.CenterStart)
-                    .size(58.dp)
-                    .clickable(onClick = onBack),
-                shape = RoundedCornerShape(16.dp),
-                color = AdoPurpleDeep.copy(alpha = .78f),
-                border = BorderStroke(1.dp, AdoWhite.copy(alpha = .82f))
-            ) {
-                Box(contentAlignment = Alignment.Center) {
-                    FinalSpriteIcon(R.drawable.ado_icon_back, Modifier.size(34.dp), "Regresar")
-                }
-            }
+            AdoBackButton(
+                onClick = onBack,
+                modifier = Modifier.align(Alignment.CenterStart)
+            )
             Surface(
                 modifier = Modifier
                     .align(Alignment.Center)

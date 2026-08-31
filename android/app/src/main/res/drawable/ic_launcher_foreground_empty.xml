@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    The complete four-panel logo is intentionally stored as one bitmap layer.
+    An empty foreground prevents the adaptive icon from duplicating only the
+    character cutouts over that complete composition.
+-->
+<shape xmlns:android="http://schemas.android.com/apk/res/android"
+    android:shape="rectangle">
+    <solid android:color="@android:color/transparent" />
+</shape>

@@ -37,6 +37,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
@@ -164,6 +165,25 @@ fun UtilityButton(
 }
 
 @Composable
+fun MusicToggleButton(
+    musicEnabled: Boolean,
+    onMusicToggle: () -> Unit,
+    modifier: Modifier = Modifier,
+    iconSize: Dp = 38.dp
+) {
+    UtilityButton(
+        label = "MÚSICA",
+        icon = if (musicEnabled) MobilityIcon.VolumeOn else MobilityIcon.VolumeOff,
+        iconRes = if (musicEnabled) R.drawable.ado_icon_music_on else R.drawable.ado_icon_music_off,
+        modifier = modifier,
+        iconSize = iconSize,
+        onClick = onMusicToggle,
+        showBorder = false,
+        showLabel = false
+    )
+}
+
+@Composable
 fun BrandHeader(
     modifier: Modifier = Modifier,
     logoWidth: Dp = 220.dp,
@@ -257,6 +277,31 @@ internal fun FinalSpriteIcon(resource: Int, modifier: Modifier, contentDescripti
         modifier = modifier,
         contentScale = ContentScale.Fit
     )
+}
+
+@Composable
+internal fun AdoBackButton(
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    buttonSize: Dp = 58.dp,
+    iconSize: Dp = 34.dp,
+    containerAlpha: Float = .78f,
+    borderAlpha: Float = .82f
+) {
+    val shape = RoundedCornerShape(16.dp)
+    Surface(
+        modifier = modifier
+            .size(buttonSize)
+            .clip(shape)
+            .clickable(onClick = onClick),
+        shape = shape,
+        color = AdoPurpleDeep.copy(alpha = containerAlpha),
+        border = BorderStroke(1.dp, AdoWhite.copy(alpha = borderAlpha))
+    ) {
+        Box(contentAlignment = Alignment.Center) {
+            FinalSpriteIcon(R.drawable.ado_icon_back, Modifier.size(iconSize), "Regresar")
+        }
+    }
 }
 
 @Composable

@@ -30,6 +30,7 @@ import mx.tec.a01739511.aprendizajevial.ui.home.IndividualMapScreen
 import mx.tec.a01739511.aprendizajevial.ui.home.LoginPopup
 import mx.tec.a01739511.aprendizajevial.ui.home.MiniGameListScreen
 import mx.tec.a01739511.aprendizajevial.ui.home.MultiplayerSetupScreen
+import mx.tec.a01739511.aprendizajevial.ui.home.PodiumScreen
 import mx.tec.a01739511.aprendizajevial.ui.home.StoreScreen
 import mx.tec.a01739511.aprendizajevial.ui.home.FundacionAdoInfoPopup
 import mx.tec.a01739511.aprendizajevial.ui.intro.FundacionAdoIntroCanvas
@@ -66,9 +67,16 @@ class MainActivity : ComponentActivity() {
                     var appScreen by rememberSaveable { mutableStateOf("home") }
                     var multiplayerPlayers by rememberSaveable { mutableStateOf(2) }
                     var multiplayerTeams by rememberSaveable { mutableStateOf(false) }
-                    var multiplayerRounds by rememberSaveable { mutableStateOf(5) }
+                    var multiplayerRounds by rememberSaveable { mutableStateOf(3) }
+                    var selectedMiniGameIds by rememberSaveable { mutableStateOf(emptyList<String>()) }
                     var musicEnabled by rememberSaveable { mutableStateOf(true) }
                     var overlay by rememberSaveable { mutableStateOf("none") }
+                    val resetMultiplayerSetup = {
+                        multiplayerPlayers = 2
+                        multiplayerTeams = false
+                        multiplayerRounds = 3
+                        selectedMiniGameIds = emptyList()
+                    }
                     val homeAlpha by animateFloatAsState(
                         targetValue = if (homeVisible) 1f else 0f,
                         animationSpec = tween(durationMillis = 420),
@@ -89,28 +97,56 @@ class MainActivity : ComponentActivity() {
                                 AprendizajeVialBackground(
                                     modifier = Modifier.fillMaxSize(),
                                     animatePattern = homeVisible,
+                                    showFocusMask = homeVisible && appScreen == "home",
                                     showCorners = homeVisible && appScreen == "home"
                                 )
                             }
                             Box(Modifier.fillMaxSize()) {
                                 when (appScreen) {
                                     "multiplayer_setup" -> MultiplayerSetupScreen(
-                                        onBack = { appScreen = "home" },
+                                        players = multiplayerPlayers,
+                                        teams = multiplayerTeams,
+                                        rounds = multiplayerRounds,
+                                        onBack = {
+                                            resetMultiplayerSetup()
+                                            appScreen = "home"
+                                        },
                                         onNext = { players, teams, rounds ->
                                             multiplayerPlayers = players
                                             multiplayerTeams = teams
                                             multiplayerRounds = rounds
                                             appScreen = "minigames"
-                                        }
+                                        },
+                                        onPlayersChange = { multiplayerPlayers = it },
+                                        onTeamsChange = { multiplayerTeams = it },
+                                        onRoundsChange = { multiplayerRounds = it },
+                                        musicEnabled = musicEnabled,
+                                        onMusicToggle = { musicEnabled = !musicEnabled }
                                     )
                                     "minigames" -> MiniGameListScreen(
                                         players = multiplayerPlayers,
                                         teams = multiplayerTeams,
                                         rounds = multiplayerRounds,
-                                        onBack = { appScreen = "multiplayer_setup" }
+                                        onBack = { appScreen = "multiplayer_setup" },
+                                        musicEnabled = musicEnabled,
+                                        onMusicToggle = { musicEnabled = !musicEnabled },
+                                        selectedMiniGameIds = selectedMiniGameIds,
+                                        onSelectedMiniGameIdsChange = { selectedMiniGameIds = it },
+                                        onPlay = { appScreen = "podium" }
+                                    )
+                                    "podium" -> PodiumScreen(
+                                        players = multiplayerPlayers,
+                                        teams = multiplayerTeams,
+                                        rounds = multiplayerRounds,
+                                        onHome = {
+                                            resetMultiplayerSetup()
+                                            appScreen = "home"
+                                        }
                                     )
                                     "store" -> StoreScreen(
-                                        onBack = { appScreen = "home" }
+                                        onBack = { appScreen = "home" },
+                                        musicEnabled = musicEnabled,
+                                        onMusicToggle = { musicEnabled = !musicEnabled }
                                     )
                                     "individual_map" -> IndividualMapScreen(
                                         onBack = { appScreen = "home" }
@@ -119,7 +155,10 @@ class MainActivity : ComponentActivity() {
                                         showBackground = false,
                                         showCorners = false,
                                         onIndividualClick = { appScreen = "individual_map" },
-                                        onMultiplayerClick = { appScreen = "multiplayer_setup" },
+                                        onMultiplayerClick = {
+                                            resetMultiplayerSetup()
+                                            appScreen = "multiplayer_setup"
+                                        },
                                         onStoreClick = { appScreen = "store" },
                                         onInfoClick = { overlay = "info" },
                                         onLoginClick = { overlay = "login" },
