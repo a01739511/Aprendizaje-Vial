@@ -39,6 +39,7 @@ fun AprendizajeVialHome(
     animateHome: Boolean = true,
     showBackground: Boolean = true,
     showCorners: Boolean = true,
+    showSideUtilities: Boolean = true,
     onIndividualClick: () -> Unit = {},
     onMultiplayerClick: () -> Unit = {},
     onStoreClick: () -> Unit = {},
@@ -119,31 +120,33 @@ fun AprendizajeVialHome(
                 }
             }
 
-            Column(
-                modifier = Modifier
-                    .align(Alignment.CenterEnd)
-                    .padding(end = screenWidth * .035f),
-                verticalArrangement = Arrangement.spacedBy(18.dp),
-                horizontalAlignment = Alignment.CenterHorizontally
-            ) {
-                UtilityButton(
-                    "TIENDA",
-                    MobilityIcon.Store,
-                    iconRes = R.drawable.icon_store,
-                    modifier = Modifier.size(utilityButtonSize),
-                    iconSize = sideIconSize,
-                    labelSize = sideLabelSize,
-                    onClick = onStoreClick
-                )
-                UtilityButton(
-                    "GUARDAR",
-                    MobilityIcon.Person,
-                    iconRes = R.drawable.ado_icon_login,
-                    modifier = Modifier.size(utilityButtonSize),
-                    iconSize = sideIconSize,
-                    labelSize = sideLabelSize,
-                    onClick = onLoginClick
-                )
+            if (showSideUtilities) {
+                Column(
+                    modifier = Modifier
+                        .align(Alignment.CenterEnd)
+                        .padding(end = screenWidth * .035f),
+                    verticalArrangement = Arrangement.spacedBy(18.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally
+                ) {
+                    UtilityButton(
+                        "TIENDA",
+                        MobilityIcon.Store,
+                        iconRes = R.drawable.icon_store,
+                        modifier = Modifier.size(utilityButtonSize),
+                        iconSize = sideIconSize,
+                        labelSize = sideLabelSize,
+                        onClick = onStoreClick
+                    )
+                    UtilityButton(
+                        "GUARDAR",
+                        MobilityIcon.Person,
+                        iconRes = R.drawable.ado_icon_login,
+                        modifier = Modifier.size(utilityButtonSize),
+                        iconSize = sideIconSize,
+                        labelSize = sideLabelSize,
+                        onClick = onLoginClick
+                    )
+                }
             }
 
             Row(

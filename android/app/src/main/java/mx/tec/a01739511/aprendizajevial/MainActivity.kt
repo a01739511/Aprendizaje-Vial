@@ -154,6 +154,7 @@ class MainActivity : ComponentActivity() {
                                     else -> AprendizajeVialHome(
                                         showBackground = false,
                                         showCorners = false,
+                                        showSideUtilities = false,
                                         onIndividualClick = { appScreen = "individual_map" },
                                         onMultiplayerClick = {
                                             resetMultiplayerSetup()
