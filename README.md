@@ -4,8 +4,8 @@ Producto educativo de Fundación ADO para promover una movilidad más segura y r
 
 Este repositorio contiene dos aplicaciones nativas independientes que evolucionan juntas como un solo producto:
 
-- Android: Android Studio, Kotlin, Jetpack Compose y, posteriormente, el motor gráfico.
-- iOS: Xcode, Swift, SwiftUI y, posteriormente, el motor gráfico.
+- Android: Android Studio, Kotlin, Jetpack Compose y Godot 4.
+- iOS: Xcode, Swift, SwiftUI y, posteriormente y Godot 4.
 
 ## Estructura del repositorio
 
