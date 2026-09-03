@@ -1,7 +1,22 @@
 # iOS
 
-La aplicación iOS de Aprendizaje Vial todavía no está implementada.
+Aplicación nativa de Aprendizaje Vial para iPhone y iPad, construida con Xcode, Swift y SwiftUI.
 
-Cuando comience su desarrollo, esta carpeta será la raíz exclusiva del proyecto Xcode en Swift y SwiftUI. El proyecto deberá incluir aquí su `.xcodeproj` o `.xcworkspace`, targets, código fuente, tests y paquetes locales de Swift.
+## Estado actual
 
-No añadir archivos Gradle, módulos Android ni código Kotlin en esta carpeta. Los cambios de esta plataforma deben usar ramas `ios/<tema>` y commits `ios: ...`.
+La primera vertical funcional ya incluye:
+
+- Intro animada de Fundación ADO.
+- Home responsive para iPhone/iPad, con formato vertical y horizontal.
+- Fondo de movilidad animado, accesos de Individual, Multijugador, Tienda, Guardar, Info y música.
+- Configuración multijugador, selección de minijuegos y podio.
+- Primera versión nativa del mapa del modo Individual.
+- Target mínimo iOS 15.0 y familia de dispositivos `1,2` (iPhone y iPad).
+
+Los minijuegos reales, persistencia, autenticación y el resto de la lógica de producto se incorporarán por etapas siguiendo la implementación Android.
+
+## Desarrollo
+
+Abrir `Aprendizaje Vial.xcodeproj` en Xcode. La raíz del proyecto está dentro de esta carpeta; no añadir archivos Gradle, módulos Android ni código Kotlin aquí.
+
+Los cambios de esta plataforma deben usar ramas `ios/<tema>` y commits `ios: ...`.

@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" preserveAspectRatio="xMidYMid meet">
+  <path d="M 50,17 A 33,33 0 1 0 50,83 A 33,33 0 1 0 50,17 Z M 50,34 A 16,16 0 1 0 50,66 A 16,16 0 1 0 50,34 Z" fill="#FFFFFF" fill-rule="evenodd"/>
+  <path d="M 44,7 H 56 V 20 H 44 Z" fill="#FFFFFF"/>
+  <path d="M 72,15 L 81,24 L 72,33 L 63,24 Z" fill="#FFFFFF"/>
+  <path d="M 80,44 H 93 V 56 H 80 Z" fill="#FFFFFF"/>
+  <path d="M 72,67 L 81,76 L 72,85 L 63,76 Z" fill="#FFFFFF"/>
+  <path d="M 44,80 H 56 V 93 H 44 Z" fill="#FFFFFF"/>
+  <path d="M 28,67 L 37,76 L 28,85 L 19,76 Z" fill="#FFFFFF"/>
+  <path d="M 7,44 H 20 V 56 H 7 Z" fill="#FFFFFF"/>
+  <path d="M 28,15 L 37,24 L 28,33 L 19,24 Z" fill="#FFFFFF"/>
+</svg>

@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 252 252" preserveAspectRatio="xMidYMid meet">
+  <path d="M0,0h194A194,194 0,0 1,0 194Z" fill="#621A66"/>
+  <path d="M194,0h16A210,210 0,0 1,0 210v-16A194,194 0,0 0,194 0" fill="#291531"/>
+  <path d="M210,0h32A242,242 0,0 1,0 242v-32A210,210 0,0 0,210 0" fill="#621A66"/>
+  <path d="M242,0h10A252,252 0,0 1,0 252v-10A242,242 0,0 0,242 0" fill="#FFFBFC"/>
+</svg>
