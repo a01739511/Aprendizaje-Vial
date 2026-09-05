@@ -50,6 +50,8 @@ class MainActivity : ComponentActivity() {
         val entryValidationMode = intent.getBooleanExtra("intro_entry_validation", false)
         val entryAnimationValidationMode = intent.getBooleanExtra("intro_entry_animation_validation", false)
         val entryMorphValidationMode = intent.getBooleanExtra("intro_entry_morph_validation", false)
+        val podiumValidationMode = intent.getBooleanExtra("podium_validation", false)
+        val podiumValidationPlayers = intent.getIntExtra("podium_players", 4).coerceIn(2, 4)
         setContent {
             AprendizajeVialTheme {
                 if (entryMorphValidationMode) {
@@ -60,6 +62,22 @@ class MainActivity : ComponentActivity() {
                     FundacionAdoEntryValidationScreen()
                 } else if (validationMode) {
                     FundacionAdoIntroValidationScreen()
+                } else if (podiumValidationMode) {
+                    Box(Modifier.fillMaxSize()) {
+                        AprendizajeVialBackground(
+                            modifier = Modifier.fillMaxSize(),
+                            animatePattern = true,
+                            showFocusMask = false,
+                            showCorners = false
+                        )
+                        PodiumScreen(
+                            players = podiumValidationPlayers,
+                            teams = false,
+                            rounds = 3,
+                            onHome = {},
+                            modifier = Modifier.fillMaxSize()
+                        )
+                    }
                 } else {
                     val introKey = rememberSaveable { UUID.randomUUID().toString() }
                     var homePrepared by remember { mutableStateOf(false) }
