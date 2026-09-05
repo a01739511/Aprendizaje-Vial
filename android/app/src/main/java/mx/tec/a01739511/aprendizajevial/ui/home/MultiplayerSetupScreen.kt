@@ -253,7 +253,7 @@ fun MiniGameListScreen(
 
     Box(modifier.fillMaxSize()) {
         SetupHeader(
-            title = "MINIJUEGOS",
+            title = "SELECTOR DE MINIJUEGOS",
             onBack = onBack,
             modifier = Modifier
                 .align(Alignment.TopCenter)
