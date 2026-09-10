@@ -17,18 +17,19 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.requiredSize
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.PointerEventType
 import androidx.compose.ui.input.pointer.pointerInput
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -41,6 +42,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
@@ -52,7 +54,9 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.PlatformTextStyle
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -66,43 +70,80 @@ import mx.tec.a01739511.aprendizajevial.R
 import mx.tec.a01739511.aprendizajevial.ui.theme.AdoGold
 import mx.tec.a01739511.aprendizajevial.ui.theme.AdoRed
 import mx.tec.a01739511.aprendizajevial.ui.theme.AdoWhite
+import mx.tec.a01739511.aprendizajevial.ui.theme.appResponsiveMetrics
 
 private val PodiumFont = FontFamily.SansSerif
 
 private const val FrameAspectRatio = 1243f / 627f
+// The phone uses the compact proportion of the supplied team artwork. Tablet keeps its existing
+// proportion so the layout that already works there is not disturbed.
+private const val CompactTeamFrameAspectRatio = .78f
+private const val TabletTeamFrameAspectRatio = 1.10f
 private const val PodiumOverlapRatio = .72f
-private const val PodiumContentScale = .58f
+private const val IndividualPodiumContentScale = .75f
+private const val TeamPodiumContentScale = .702f
+private const val CompactTeamPodiumContentScale = .68f
+// Keep the team slots available for layout, but make the actual frame/base artwork visibly
+// smaller on phone; characters stay prominent so the podium does not feel empty.
+private const val CompactTeamArtScale = .90f
 private const val CharacterHeightRatio = .50f
+private const val TeamCharacterHeightRatio = .62f
+private const val TeamCharacterPairHeightRatio = .60f
 private const val CharacterBaseAdjustment = 11f
-private const val RiseOvershootRatio = .10f
+// The compact team artwork uses a shorter curtain proportion, so its platform surface
+// sits higher relative to the character group than it does on the tablet composition.
+private const val CompactTeamCharacterAdjustment = -9f
+private const val TabletFirstPlaceTeamCharacterAdjustment = 21f
+private const val TabletSecondPlaceTeamCharacterAdjustment = 6f
+private const val RiseOvershootRatio = .05f
 private const val RiseStartRatio = 1.04f
-private const val PodiumRevealDurationMillis = 480
+private const val PodiumRevealDelayMillis = 800L
+private const val PodiumRevealDurationMillis = 1000
 private const val PodiumToFirstCardDelayMillis = 120L
-private const val CardRevealDurationMillis = 360
+private const val CurtainRevealDurationMillis = 520
 private const val CardToCharacterDelayMillis = 90L
 private const val CharacterRiseDurationMillis = 600
-private const val CharacterSettleDurationMillis = 120
+private const val CharacterSettleDurationMillis = 180
 private const val BetweenPlayersPauseMillis = 60L
 private const val ConfettiDelayMillis = 80L
-private const val ConfettiDurationMillis = 2400
+private const val ConfettiDurationMillis = 4800
 
 private data class PodiumParticipant(
     val playerNumber: Int
+)
+
+private data class PodiumEntry(
+    val members: List<PodiumParticipant>,
+    val rank: Int,
+    val label: String,
+    val isTeam: Boolean
 )
 
 private data class PodiumVisual(
     val rank: Int,
     val baseWidthUnits: Float,
     val baseHeightUnits: Float,
-    val baseResource: Int
+    val baseResource: Int,
+    val frameAspectRatio: Float,
+    val labelTopFraction: Float,
+    val labelHeightFraction: Float,
+    // Normalized distance from the top of the base drawable to the shared
+    // character baseline. This is independent of the frame's height.
+    val characterBaseFraction: Float = 0f
 )
 
 private enum class PodiumAnimationPhase {
     WAITING,
-    SHOWING_CARD,
     RISING_BEHIND_PODIUM,
     SETTLING_IN_FRONT,
     SETTLED
+}
+
+private enum class PodiumAdvanceStage {
+    PODIUM_REVEAL,
+    CURTAIN_REVEAL,
+    CHARACTERS,
+    COMPLETE
 }
 
 private data class ConfettiParticle(
@@ -122,17 +163,33 @@ private data class ConfettiParticle(
 
 private class PodiumAnimationController(slotCount: Int) {
     private val completionSignals = List(slotCount) { CompletableDeferred<Unit>() }
+    private val curtainReady = CompletableDeferred<Unit>()
+    private var podiumRevealAccelerated = false
+    private var curtainRevealAccelerated = false
     private var acceleratedAppearanceIndex = -1
+
+    private var advanceStage = PodiumAdvanceStage.PODIUM_REVEAL
 
     var activeAppearanceIndex by mutableStateOf(0)
         private set
 
     fun requestAdvance(maxSlots: Int) {
-        val activeIndex = activeAppearanceIndex
-        if (activeIndex in 0 until maxSlots && acceleratedAppearanceIndex != activeIndex) {
-            acceleratedAppearanceIndex = activeIndex
+        when (advanceStage) {
+            PodiumAdvanceStage.PODIUM_REVEAL -> podiumRevealAccelerated = true
+            PodiumAdvanceStage.CURTAIN_REVEAL -> curtainRevealAccelerated = true
+            PodiumAdvanceStage.CHARACTERS -> {
+                val activeIndex = activeAppearanceIndex
+                if (activeIndex in 0 until maxSlots && acceleratedAppearanceIndex != activeIndex) {
+                    acceleratedAppearanceIndex = activeIndex
+                }
+            }
+            PodiumAdvanceStage.COMPLETE -> Unit
         }
     }
+
+    fun isPodiumRevealAccelerated(): Boolean = podiumRevealAccelerated
+
+    fun isCurtainRevealAccelerated(): Boolean = curtainRevealAccelerated
 
     fun isAccelerated(appearanceIndex: Int): Boolean =
         acceleratedAppearanceIndex == appearanceIndex
@@ -143,15 +200,28 @@ private class PodiumAnimationController(slotCount: Int) {
 
     suspend fun awaitTurn(appearanceIndex: Int) {
         if (appearanceIndex == 0) {
-            delay(PodiumRevealDurationMillis.toLong() + PodiumToFirstCardDelayMillis)
+            curtainReady.await()
+            delay(CardToCharacterDelayMillis)
         } else {
             completionSignals[appearanceIndex - 1].await()
             delay(BetweenPlayersPauseMillis)
         }
     }
 
+    fun markCurtainReady() {
+        advanceStage = PodiumAdvanceStage.CHARACTERS
+        curtainReady.complete(Unit)
+    }
+
+    fun markPodiumRevealFinished() {
+        advanceStage = PodiumAdvanceStage.CURTAIN_REVEAL
+    }
+
     fun markFinished(appearanceIndex: Int) {
         activeAppearanceIndex = appearanceIndex + 1
+        if (appearanceIndex == completionSignals.lastIndex) {
+            advanceStage = PodiumAdvanceStage.COMPLETE
+        }
         completionSignals[appearanceIndex].complete(Unit)
     }
 
@@ -172,30 +242,46 @@ fun PodiumScreen(
     onHome: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-    val participants = remember(players, teams, rounds) {
-        buildParticipants(players)
+    val displayEntries = remember(players, teams, rounds) {
+        buildPodiumEntries(players, teams)
     }
-    val displayParticipants = remember(participants) {
-        displayOrderFor(participants.size).map { rank -> participants[rank - 1] to rank }
-    }
-    val animationController = remember(players, teams, rounds) {
-        PodiumAnimationController(displayParticipants.size)
+    val animationController = remember(displayEntries) {
+        PodiumAnimationController(displayEntries.size)
     }
     val podiumAlpha = remember { Animatable(0f) }
+    val curtainProgress = remember { Animatable(0f) }
     var showHomeAction by remember { mutableStateOf(false) }
     var showConfetti by remember { mutableStateOf(false) }
 
     LaunchedEffect(players, teams, rounds) {
         podiumAlpha.snapTo(0f)
+        curtainProgress.snapTo(0f)
         showHomeAction = false
         showConfetti = false
-        podiumAlpha.animateTo(
-            targetValue = 1f,
-            animationSpec = tween(
-                durationMillis = PodiumRevealDurationMillis,
-                easing = LinearOutSlowInEasing
-            )
+        delayWithSpeed(
+            durationMillis = PodiumRevealDelayMillis,
+            speedMultiplier = { if (animationController.isPodiumRevealAccelerated()) 3f else 1f }
         )
+        animatePodiumProgress(
+            progress = podiumAlpha,
+            durationMillis = PodiumRevealDurationMillis,
+            easing = LinearOutSlowInEasing,
+            animationController = animationController,
+            speedMultiplier = { if (animationController.isPodiumRevealAccelerated()) 3f else 1f }
+        )
+        animationController.markPodiumRevealFinished()
+        delayWithSpeed(
+            durationMillis = PodiumToFirstCardDelayMillis,
+            speedMultiplier = { if (animationController.isCurtainRevealAccelerated()) 3f else 1f }
+        )
+        animatePodiumProgress(
+            progress = curtainProgress,
+            durationMillis = CurtainRevealDurationMillis,
+            easing = FastOutSlowInEasing,
+            animationController = animationController,
+            speedMultiplier = { if (animationController.isCurtainRevealAccelerated()) 3f else 1f }
+        )
+        animationController.markCurtainReady()
         animationController.awaitAllFinished()
         delay(ConfettiDelayMillis)
         showConfetti = true
@@ -206,12 +292,12 @@ fun PodiumScreen(
     BoxWithConstraints(
         modifier = modifier
             .fillMaxSize()
-            .pointerInput(animationController, displayParticipants.size) {
+            .pointerInput(animationController, displayEntries.size) {
                 awaitPointerEventScope {
                     while (true) {
                         val event = awaitPointerEvent(PointerEventPass.Initial)
                         if (event.type == PointerEventType.Release) {
-                            animationController.requestAdvance(displayParticipants.size)
+                            animationController.requestAdvance(displayEntries.size)
                         }
                     }
                 }
@@ -220,20 +306,27 @@ fun PodiumScreen(
         val sidePadding = (maxWidth * .025f).coerceAtLeast(12.dp)
         val availableWidth = (maxWidth - sidePadding * 2).coerceAtLeast(1.dp)
         val gap = (maxWidth * .012f).coerceIn(8.dp, 20.dp)
-        val totalBaseWidth = displayParticipants.sumOf {
-            podiumVisualFor(it.second).baseWidthUnits.toDouble()
+        val responsive = appResponsiveMetrics(maxWidth, maxHeight)
+        val totalBaseWidth = displayEntries.sumOf {
+            podiumVisualFor(it.rank, it.isTeam, responsive.isCompact).baseWidthUnits.toDouble()
         }.dp
-        val widthScale = ((availableWidth - gap * displayParticipants.lastIndex) / totalBaseWidth)
+        val widthScale = ((availableWidth - gap * displayEntries.lastIndex) / totalBaseWidth)
             .coerceAtMost(1f)
-        val maxSlotHeight = displayParticipants.maxOf {
-            val visual = podiumVisualFor(it.second)
-            visual.baseWidthUnits * FrameAspectRatio +
-                visual.baseHeightUnits * (1f - PodiumOverlapRatio)
+        val maxSlotHeight = displayEntries.maxOf {
+            val visual = podiumVisualFor(it.rank, it.isTeam, responsive.isCompact)
+            visual.baseWidthUnits * visual.frameAspectRatio * curtainHeightScaleFor(it.rank) +
+                visual.baseHeightUnits * (1f - podiumOverlapRatioFor(it.isTeam))
         }.dp
         val heightScale = ((maxHeight - 92.dp).coerceAtLeast(1.dp) / maxSlotHeight)
             .coerceAtMost(1f)
-        val scale = (minOf(widthScale, heightScale) * PodiumContentScale)
-            .coerceAtLeast(.26f)
+        val contentScale = when {
+            teams && responsive.isCompact -> CompactTeamPodiumContentScale
+            teams -> TeamPodiumContentScale
+            else -> IndividualPodiumContentScale
+        }
+        val minimumScale = if (teams && responsive.isCompact) .20f else .26f
+        val scale = (minOf(widthScale, heightScale) * contentScale)
+            .coerceAtLeast(minimumScale)
 
         Column(
             modifier = Modifier
@@ -245,12 +338,12 @@ fun PodiumScreen(
                 modifier = Modifier
                     .fillMaxWidth()
                     .weight(1f),
-                contentAlignment = Alignment.Center
             ) {
                 Column(
+                    modifier = Modifier.fillMaxSize(),
                     horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.spacedBy(32.dp)
                 ) {
+                    Spacer(Modifier.weight(1f))
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
@@ -258,21 +351,22 @@ fun PodiumScreen(
                         horizontalArrangement = Arrangement.spacedBy(gap, Alignment.CenterHorizontally),
                         verticalAlignment = Alignment.Bottom
                     ) {
-                        displayParticipants.forEach { (participant, rank) ->
+                        displayEntries.forEach { entry ->
                             AnimatedPodiumSlot(
-                                participant = participant,
-                                rank = rank,
-                                appearanceIndex = displayParticipants.size - rank,
+                                entry = entry,
+                                appearanceIndex = displayEntries.size - entry.rank,
                                 podiumAlpha = podiumAlpha.value,
+                                curtainProgress = curtainProgress.value,
                                 animationController = animationController,
-                                scale = scale
+                                scale = scale,
+                                compact = responsive.isCompact
                             )
                         }
                     }
                     Box(
                         modifier = Modifier
-                            .height(60.dp)
-                            .offset(y = 100.dp),
+                            .fillMaxWidth()
+                            .height(88.dp),
                         contentAlignment = Alignment.Center
                     ) {
                         androidx.compose.animation.AnimatedVisibility(
@@ -295,67 +389,136 @@ fun PodiumScreen(
 private fun buildParticipants(players: Int): List<PodiumParticipant> =
     (1..players.coerceIn(2, 4)).map(::PodiumParticipant)
 
+private fun buildPodiumEntries(players: Int, teams: Boolean): List<PodiumEntry> {
+    val participants = buildParticipants(players)
+    if (!teams) {
+        return displayOrderFor(participants.size).map { rank ->
+            PodiumEntry(
+                members = listOf(participants[rank - 1]),
+                rank = rank,
+                label = "J${participants[rank - 1].playerNumber}",
+                isTeam = false
+            )
+        }
+    }
+
+    val firstTeamSize = (participants.size + 1) / 2
+    val teamMembers = listOf(
+        participants.take(firstTeamSize),
+        participants.drop(firstTeamSize)
+    )
+    return displayOrderFor(teamMembers.size).map { rank ->
+        PodiumEntry(
+            members = teamMembers[rank - 1],
+            rank = rank,
+            label = "EQUIPO ${('A'.code + rank - 1).toChar()}",
+            isTeam = true
+        )
+    }
+}
+
 private fun displayOrderFor(playerCount: Int): List<Int> = when (playerCount) {
     4 -> FourPlayerDisplayOrder
     3 -> ThreePlayerDisplayOrder
     else -> TwoPlayerDisplayOrder
 }
 
-private fun podiumVisualFor(rank: Int): PodiumVisual = when (rank) {
-    1 -> PodiumVisual(1, 338f, 278f, R.drawable.podium_base_1)
-    2 -> PodiumVisual(2, 294f, 218f, R.drawable.podium_base_2)
-    3 -> PodiumVisual(3, 304f, 181f, R.drawable.podium_base_3)
-    else -> PodiumVisual(4, 294f, 165f, R.drawable.podium_base_4)
+private fun podiumVisualFor(rank: Int, isTeam: Boolean, compact: Boolean): PodiumVisual {
+    if (isTeam) {
+        return when (rank) {
+            1 -> PodiumVisual(
+                rank = 1,
+                baseWidthUnits = 1484f,
+                baseHeightUnits = 697f,
+                baseResource = R.drawable.podium_team_base_1,
+                frameAspectRatio = if (compact) CompactTeamFrameAspectRatio else TabletTeamFrameAspectRatio,
+                labelTopFraction = .05f,
+                labelHeightFraction = .11f,
+                characterBaseFraction = .18f
+            )
+            else -> PodiumVisual(
+                rank = 2,
+                baseWidthUnits = 1303f,
+                baseHeightUnits = 638f,
+                baseResource = R.drawable.podium_team_base_2,
+                frameAspectRatio = if (compact) CompactTeamFrameAspectRatio else TabletTeamFrameAspectRatio,
+                labelTopFraction = .05f,
+                labelHeightFraction = .11f,
+                characterBaseFraction = .20f
+            )
+        }
+    }
+
+    return when (rank) {
+        1 -> PodiumVisual(1, 338f, 278f, R.drawable.podium_base_1, FrameAspectRatio, .04f, .11f)
+        2 -> PodiumVisual(2, 294f, 218f, R.drawable.podium_base_2, FrameAspectRatio, .04f, .11f)
+        3 -> PodiumVisual(3, 304f, 181f, R.drawable.podium_base_3, FrameAspectRatio, .04f, .11f)
+        else -> PodiumVisual(4, 294f, 165f, R.drawable.podium_base_4, FrameAspectRatio, .04f, .11f)
+    }
 }
+
+private fun curtainHeightScaleFor(rank: Int): Float = when (rank) {
+    1 -> 1.04f
+    2 -> 1.08f
+    3 -> 1.00f
+    else -> .90f
+}
+
+private fun podiumOverlapRatioFor(isTeam: Boolean): Float =
+    if (isTeam) .45f else PodiumOverlapRatio
 
 @Composable
 private fun AnimatedPodiumSlot(
-    participant: PodiumParticipant,
-    rank: Int,
+    entry: PodiumEntry,
     appearanceIndex: Int,
     podiumAlpha: Float,
+    curtainProgress: Float,
     animationController: PodiumAnimationController,
     scale: Float,
+    compact: Boolean,
     modifier: Modifier = Modifier
 ) {
-    val visual = podiumVisualFor(rank)
-    val baseWidth = (visual.baseWidthUnits * scale).dp
-    val baseHeight = (visual.baseHeightUnits * scale).dp
-    val frameHeight = baseWidth * FrameAspectRatio
-    val overlap = baseHeight * PodiumOverlapRatio
+    val rank = entry.rank
+    val visual = podiumVisualFor(rank, entry.isTeam, compact)
+    val artScale = if (entry.isTeam && compact) CompactTeamArtScale else 1f
+    val slotWidth = (visual.baseWidthUnits * scale * artScale).dp
+    val artWidth = slotWidth
+    val baseHeight = (visual.baseHeightUnits * scale * artScale).dp
+    val frameHeight = artWidth * visual.frameAspectRatio * curtainHeightScaleFor(rank)
+    val overlap = baseHeight * podiumOverlapRatioFor(entry.isTeam)
     val slotHeight = frameHeight + baseHeight - overlap
-    val characterAspectRatio = characterAspectRatioFor(participant.playerNumber)
-    val requestedCharacterHeight = frameHeight * CharacterHeightRatio
-    val requestedCharacterWidth = requestedCharacterHeight * characterAspectRatio
-    val characterWidth = minOf(requestedCharacterWidth, baseWidth * .88f)
-    val characterHeight = characterWidth / characterAspectRatio
-    val phase = remember(participant.playerNumber, rank) {
+    val characterBaseOffset = baseHeight * visual.characterBaseFraction + when {
+        !entry.isTeam -> CharacterBaseAdjustment.dp
+        compact -> CompactTeamCharacterAdjustment.dp
+        rank == 1 -> TabletFirstPlaceTeamCharacterAdjustment.dp
+        else -> TabletSecondPlaceTeamCharacterAdjustment.dp
+    }
+    val characterHeight = frameHeight * when {
+        entry.isTeam && entry.members.size > 1 -> TeamCharacterPairHeightRatio
+        entry.isTeam -> TeamCharacterHeightRatio
+        entry.members.size > 1 -> .38f
+        else -> CharacterHeightRatio
+    }
+    val characterWidths = entry.members.map { member ->
+        val characterAspectRatio = characterAspectRatioFor(member.playerNumber)
+        val requestedCharacterWidth = characterHeight * characterAspectRatio
+        minOf(
+            requestedCharacterWidth,
+            artWidth * if (entry.members.size > 1) .43f else .88f
+        )
+    }
+    val phase = remember(entry.label, rank) {
         mutableStateOf(PodiumAnimationPhase.WAITING)
     }
-    val cardAlpha = remember(participant.playerNumber, rank) { Animatable(0f) }
-    val riseProgress = remember(participant.playerNumber, rank) { Animatable(0f) }
-    val settleProgress = remember(participant.playerNumber, rank) { Animatable(0f) }
+    val riseProgress = remember(entry.label, rank) { Animatable(0f) }
+    val settleProgress = remember(entry.label, rank) { Animatable(0f) }
 
-    LaunchedEffect(participant.playerNumber, rank, appearanceIndex) {
+    LaunchedEffect(entry.label, rank, appearanceIndex) {
         phase.value = PodiumAnimationPhase.WAITING
-        cardAlpha.snapTo(0f)
         riseProgress.snapTo(0f)
         settleProgress.snapTo(0f)
         animationController.awaitTurn(appearanceIndex)
         animationController.markStarted(appearanceIndex)
-        phase.value = PodiumAnimationPhase.SHOWING_CARD
-        animatePodiumProgress(
-            progress = cardAlpha,
-            durationMillis = CardRevealDurationMillis,
-            easing = LinearOutSlowInEasing,
-            animationController = animationController,
-            appearanceIndex = appearanceIndex
-        )
-        delayWithAcceleration(
-            durationMillis = CardToCharacterDelayMillis,
-            animationController = animationController,
-            appearanceIndex = appearanceIndex
-        )
         phase.value = PodiumAnimationPhase.RISING_BEHIND_PODIUM
         animatePodiumProgress(
             progress = riseProgress,
@@ -368,7 +531,7 @@ private fun AnimatedPodiumSlot(
         animatePodiumProgress(
             progress = settleProgress,
             durationMillis = CharacterSettleDurationMillis,
-            easing = LinearOutSlowInEasing,
+            easing = FastOutSlowInEasing,
             animationController = animationController,
             appearanceIndex = appearanceIndex
         )
@@ -378,20 +541,64 @@ private fun AnimatedPodiumSlot(
 
     Box(
         modifier = modifier
-            .width(baseWidth)
+            .width(slotWidth)
             .height(slotHeight),
         contentAlignment = Alignment.TopCenter
     ) {
-        Image(
-            painter = painterResource(R.drawable.podium_frame),
-            contentDescription = "Marco del jugador J${participant.playerNumber}",
+        Box(
             modifier = Modifier
                 .align(Alignment.TopCenter)
-                .width(baseWidth)
+                .width(artWidth)
                 .height(frameHeight)
-                .graphicsLayer { alpha = cardAlpha.value },
-            contentScale = ContentScale.FillBounds
-        )
+                .clipToBounds()
+        ) {
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .offset(y = frameHeight * (1f - curtainProgress))
+            ) {
+                if (entry.isTeam) {
+                    TeamCurtain(
+                        modifier = Modifier.fillMaxSize()
+                    )
+                } else {
+                    Image(
+                        painter = painterResource(R.drawable.podium_frame),
+                        contentDescription = "Marco de ${entry.label}",
+                        modifier = Modifier.fillMaxSize(),
+                        contentScale = ContentScale.FillBounds
+                    )
+                }
+
+                val labelHeight = (frameHeight * visual.labelHeightFraction).coerceIn(18.dp, 48.dp)
+                val labelFontSize = (
+                    labelHeight.value * if (entry.members.size > 1) .42f else .52f
+                ).coerceIn(10f, 22f).sp
+                Box(
+                    modifier = Modifier
+                        .align(Alignment.TopCenter)
+                        .padding(top = frameHeight * visual.labelTopFraction)
+                        .fillMaxWidth(.68f)
+                        .height(labelHeight)
+                        .zIndex(2f),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Text(
+                        text = entry.label,
+                        color = AdoWhite,
+                        fontFamily = PodiumFont,
+                        fontWeight = FontWeight.ExtraBold,
+                        fontSize = labelFontSize,
+                        maxLines = 1,
+                        textAlign = TextAlign.Center,
+                        style = TextStyle(
+                            lineHeight = labelFontSize,
+                            platformStyle = PlatformTextStyle(includeFontPadding = false)
+                        )
+                    )
+                }
+            }
+        }
 
         val characterTranslation = rememberCharacterTranslation(
             characterHeight = characterHeight,
@@ -409,61 +616,138 @@ private fun AnimatedPodiumSlot(
             phase.value == PodiumAnimationPhase.SETTLED
 
         if (characterIsInFront) {
-            PodiumCharacterImage(
-                participant = participant,
-                characterWidth = characterWidth,
+            PodiumCharacterGroup(
+                members = entry.members,
+                characterWidths = characterWidths,
                 characterHeight = characterHeight,
                 characterTranslation = characterTranslation,
                 characterAlpha = characterAlpha,
                 modifier = Modifier
                     .align(Alignment.BottomCenter)
-                    .offset(y = -baseHeight + CharacterBaseAdjustment.dp)
+                    .offset(y = -baseHeight + characterBaseOffset)
                     .zIndex(1f)
             )
         } else {
             Box(
                 modifier = Modifier
                     .align(Alignment.TopCenter)
-                    .width(baseWidth)
+                    .width(slotWidth)
                     .height((slotHeight - baseHeight).coerceAtLeast(0.dp))
                     .clipToBounds()
             ) {
-                PodiumCharacterImage(
-                    participant = participant,
-                    characterWidth = characterWidth,
+                PodiumCharacterGroup(
+                    members = entry.members,
+                    characterWidths = characterWidths,
                     characterHeight = characterHeight,
-                    characterTranslation = characterTranslation,
-                    characterAlpha = characterAlpha,
-                    modifier = Modifier
-                        .align(Alignment.BottomCenter)
-                        .offset(y = CharacterBaseAdjustment.dp)
+                        characterTranslation = characterTranslation,
+                        characterAlpha = characterAlpha,
+                        modifier = Modifier
+                            .align(Alignment.BottomCenter)
+                            .offset(y = characterBaseOffset)
                 )
             }
         }
 
+        val podiumModifier = Modifier
+            .align(Alignment.BottomCenter)
+            .width(artWidth)
+            .height(baseHeight)
+            .then(
+                if (entry.isTeam) {
+                    Modifier
+                } else {
+                    Modifier.clip(
+                        RoundedCornerShape(
+                            bottomStart = (artWidth * .11f).coerceAtLeast(6.dp),
+                            bottomEnd = (artWidth * .11f).coerceAtLeast(6.dp)
+                        )
+                    )
+                }
+            )
+            .graphicsLayer { alpha = podiumAlpha }
+
         Image(
             painter = painterResource(visual.baseResource),
             contentDescription = "Podio del lugar $rank",
-            modifier = Modifier
-                .align(Alignment.BottomCenter)
-                .width(baseWidth)
-                .height(baseHeight)
-                .graphicsLayer { alpha = podiumAlpha },
+            modifier = podiumModifier,
             contentScale = ContentScale.FillBounds
         )
 
-        Text(
-            text = "J${participant.playerNumber}",
-            color = AdoWhite,
-            fontFamily = PodiumFont,
-            fontWeight = FontWeight.ExtraBold,
-            fontSize = (22f * scale).coerceAtLeast(14f).sp,
-            textAlign = TextAlign.Center,
-            modifier = Modifier
-                .align(Alignment.TopCenter)
-                .padding(top = frameHeight * .067f)
-                .graphicsLayer { alpha = cardAlpha.value }
+    }
+}
+
+@Composable
+private fun TeamCurtain(
+    modifier: Modifier
+) {
+    Canvas(modifier = modifier) {
+        val outerRadius = size.width * .075f
+        val border = 5.dp.toPx()
+        val innerBorder = 8.dp.toPx()
+
+        drawRoundRect(
+            color = Color(0xFF040805),
+            topLeft = Offset.Zero,
+            size = size,
+            cornerRadius = androidx.compose.ui.geometry.CornerRadius(outerRadius, outerRadius)
         )
+        drawRoundRect(
+            color = Color(0xFF784291),
+            topLeft = Offset(border, border),
+            size = Size(size.width - border * 2f, size.height - border * 2f),
+            cornerRadius = androidx.compose.ui.geometry.CornerRadius(
+                outerRadius - border,
+                outerRadius - border
+            )
+        )
+        drawRoundRect(
+            color = Color(0xFFFBF5EF),
+            topLeft = Offset(innerBorder, innerBorder),
+            size = Size(size.width - innerBorder * 2f, size.height - innerBorder * 2f),
+            cornerRadius = androidx.compose.ui.geometry.CornerRadius(
+                outerRadius - innerBorder,
+                outerRadius - innerBorder
+            )
+        )
+
+        val pillWidth = size.width * .62f
+        val pillHeight = size.height * .11f
+        drawRoundRect(
+            color = Color(0xFF342345),
+            topLeft = Offset((size.width - pillWidth) / 2f, size.height * .05f),
+            size = Size(pillWidth, pillHeight),
+            cornerRadius = androidx.compose.ui.geometry.CornerRadius(
+                pillHeight / 2f,
+                pillHeight / 2f
+            )
+        )
+    }
+}
+
+@Composable
+private fun PodiumCharacterGroup(
+    members: List<PodiumParticipant>,
+    characterWidths: List<Dp>,
+    characterHeight: Dp,
+    characterTranslation: Offset,
+    characterAlpha: Float,
+    modifier: Modifier
+) {
+    Row(
+        modifier = modifier,
+        horizontalArrangement = Arrangement.Center,
+        verticalAlignment = Alignment.Bottom
+    ) {
+        members.forEachIndexed { index, participant ->
+            PodiumCharacterImage(
+                participant = participant,
+                characterWidth = characterWidths[index],
+                characterHeight = characterHeight,
+                characterTranslation = characterTranslation,
+                characterAlpha = characterAlpha,
+                modifier = Modifier
+            )
+        }
     }
 }
 
@@ -500,8 +784,7 @@ private fun rememberCharacterTranslation(
     val density = androidx.compose.ui.platform.LocalDensity.current
     val characterHeightPx = with(density) { characterHeight.toPx() }
     return when (phase) {
-        PodiumAnimationPhase.WAITING,
-        PodiumAnimationPhase.SHOWING_CARD -> Offset(0f, characterHeightPx * RiseStartRatio)
+        PodiumAnimationPhase.WAITING -> Offset(0f, characterHeightPx * RiseStartRatio)
         PodiumAnimationPhase.RISING_BEHIND_PODIUM -> Offset(
             0f,
             lerp(
@@ -530,7 +813,10 @@ private suspend fun animatePodiumProgress(
     durationMillis: Int,
     easing: Easing,
     animationController: PodiumAnimationController,
-    appearanceIndex: Int
+    appearanceIndex: Int = -1,
+    speedMultiplier: () -> Float = {
+        if (animationController.isAccelerated(appearanceIndex)) 3f else 1f
+    }
 ) {
     var elapsedMillis = progress.value * durationMillis
     var previousFrameNanos = 0L
@@ -540,12 +826,7 @@ private suspend fun animatePodiumProgress(
         if (previousFrameNanos != 0L) {
             val frameDeltaMillis = ((frameNanos - previousFrameNanos) / 1_000_000L)
                 .coerceAtMost(50L)
-            val speedMultiplier = if (animationController.isAccelerated(appearanceIndex)) {
-                3f
-            } else {
-                1f
-            }
-            elapsedMillis += frameDeltaMillis * speedMultiplier
+            elapsedMillis += frameDeltaMillis * speedMultiplier().coerceAtLeast(1f)
             val fraction = (elapsedMillis / durationMillis.toFloat()).coerceIn(0f, 1f)
             progress.snapTo(easing.transform(fraction))
         }
@@ -554,17 +835,22 @@ private suspend fun animatePodiumProgress(
     progress.snapTo(1f)
 }
 
-private suspend fun delayWithAcceleration(
+private suspend fun delayWithSpeed(
     durationMillis: Long,
-    animationController: PodiumAnimationController,
-    appearanceIndex: Int
+    speedMultiplier: () -> Float
 ) {
-    val adjustedDuration = if (animationController.isAccelerated(appearanceIndex)) {
-        (durationMillis / 3L).coerceAtLeast(1L)
-    } else {
-        durationMillis
+    var elapsedMillis = 0L
+    var previousFrameNanos = 0L
+
+    while (elapsedMillis < durationMillis) {
+        val frameNanos = withFrameNanos { it }
+        if (previousFrameNanos != 0L) {
+            val frameDeltaMillis = ((frameNanos - previousFrameNanos) / 1_000_000L)
+                .coerceAtMost(50L)
+            elapsedMillis += (frameDeltaMillis * speedMultiplier().coerceAtLeast(1f)).toLong()
+        }
+        previousFrameNanos = frameNanos
     }
-    delay(adjustedDuration)
 }
 
 private fun characterResourceFor(playerNumber: Int): Int = when (playerNumber) {
@@ -663,7 +949,7 @@ private fun buildConfettiParticles(): List<ConfettiParticle> {
         Color(0xFF9B75C8),
         Color(0xFF79B9A8)
     )
-    return List(78) {
+    return List(156) {
         val source = random.nextInt(5)
         val sourcePosition = when (source) {
             0 -> ConfettiSource(
@@ -730,32 +1016,19 @@ private fun HomeActionButton(
     onClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-    Surface(
+    Box(
         modifier = modifier
-            .size(60.dp)
+            .requiredSize(64.dp)
             .clickable(onClick = onClick),
-        shape = RoundedCornerShape(17.dp),
-        color = AdoRed
+        contentAlignment = Alignment.Center
     ) {
-        Canvas(Modifier.fillMaxSize().padding(14.dp)) {
-            val stroke = androidx.compose.ui.graphics.drawscope.Stroke(
-                width = 5f,
-                cap = StrokeCap.Round,
-                join = StrokeJoin.Round
-            )
-            val roof = Path().apply {
-                moveTo(size.width * .12f, size.height * .48f)
-                lineTo(size.width * .50f, size.height * .12f)
-                lineTo(size.width * .88f, size.height * .48f)
-            }
-            drawPath(roof, AdoWhite, style = stroke)
-            drawRoundRect(
-                color = AdoWhite,
-                topLeft = Offset(size.width * .25f, size.height * .43f),
-                size = androidx.compose.ui.geometry.Size(size.width * .50f, size.height * .40f),
-                cornerRadius = androidx.compose.ui.geometry.CornerRadius(3f),
-                style = stroke
-            )
-        }
+        Image(
+            painter = painterResource(R.drawable.home_action_icon),
+            contentDescription = "Regresar al inicio",
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(1.dp),
+            contentScale = ContentScale.Fit
+        )
     }
 }

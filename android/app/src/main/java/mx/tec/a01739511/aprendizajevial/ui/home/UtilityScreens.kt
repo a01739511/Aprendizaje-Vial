@@ -67,6 +67,7 @@ import mx.tec.a01739511.aprendizajevial.ui.theme.AdoPurpleDeep
 import mx.tec.a01739511.aprendizajevial.ui.theme.AdoPurpleLight
 import mx.tec.a01739511.aprendizajevial.ui.theme.AdoRed
 import mx.tec.a01739511.aprendizajevial.ui.theme.AdoWhite
+import mx.tec.a01739511.aprendizajevial.ui.theme.appResponsiveMetrics
 
 private val UtilityFont = FontFamily.SansSerif
 
@@ -637,41 +638,55 @@ fun StoreScreen(
     val visibleItems = if (selectedTab == "TODOS") items else items.filter { it.category == selectedTab }
 
     BoxWithConstraints(modifier.fillMaxSize()) {
-        val horizontalPadding = (maxWidth * .07f).coerceIn(24.dp, 96.dp)
+        val responsive = appResponsiveMetrics(maxWidth, maxHeight)
+        val horizontalPadding = if (responsive.isCompact) 16.dp
+        else (maxWidth * .07f).coerceIn(24.dp, 96.dp)
         Column(
-            modifier = Modifier.fillMaxSize().padding(horizontal = horizontalPadding, vertical = 18.dp),
+            modifier = Modifier.fillMaxSize().padding(
+                horizontal = horizontalPadding,
+                vertical = if (responsive.isCompact) 8.dp else 18.dp
+            ),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
-            Box(Modifier.fillMaxWidth().height(64.dp)) {
-                AdoBackButton(onClick = onBack, modifier = Modifier.align(Alignment.CenterStart))
+            Box(Modifier.fillMaxWidth().height(if (responsive.isCompact) 44.dp else 64.dp)) {
+                AdoBackButton(
+                    onClick = onBack,
+                    modifier = Modifier.align(Alignment.CenterStart),
+                    buttonSize = if (responsive.isCompact) 44.dp else 58.dp,
+                    iconSize = if (responsive.isCompact) 26.dp else 34.dp
+                )
                 Text(
                     text = "TIENDA",
                     modifier = Modifier.align(Alignment.Center),
                     color = AdoWhite,
                     fontFamily = UtilityFont,
                     fontWeight = FontWeight.ExtraBold,
-                    fontSize = 32.sp
+                    fontSize = if (responsive.isCompact) 22.sp else 32.sp
                 )
-                CoinBalance(coins, Modifier.align(Alignment.CenterEnd))
+                CoinBalance(coins, Modifier.align(Alignment.CenterEnd), responsive.isCompact)
             }
-            Spacer(Modifier.height(12.dp))
-            Row(Modifier.fillMaxWidth().height(56.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            Spacer(Modifier.height(if (responsive.isCompact) 6.dp else 12.dp))
+            Row(
+                Modifier.fillMaxWidth().height(if (responsive.isCompact) 44.dp else 56.dp),
+                horizontalArrangement = Arrangement.spacedBy(if (responsive.isCompact) 6.dp else 12.dp)
+            ) {
                 listOf("TODOS", "PERSONAJES", "VEHÍCULOS", "ACCESORIOS").forEach { tab ->
-                    StoreTab(tab, selectedTab == tab, Modifier.weight(1f)) { selectedTab = tab }
+                    StoreTab(tab, selectedTab == tab, Modifier.weight(1f), responsive.isCompact) { selectedTab = tab }
                 }
             }
-            Spacer(Modifier.height(14.dp))
+            Spacer(Modifier.height(if (responsive.isCompact) 8.dp else 14.dp))
             LazyVerticalGrid(
                 columns = GridCells.Fixed(2),
                 modifier = Modifier.fillMaxWidth().weight(1f),
                 contentPadding = PaddingValues(bottom = 16.dp),
-                horizontalArrangement = Arrangement.spacedBy(18.dp),
-                verticalArrangement = Arrangement.spacedBy(16.dp)
+                        horizontalArrangement = Arrangement.spacedBy(if (responsive.isCompact) 8.dp else 18.dp),
+                        verticalArrangement = Arrangement.spacedBy(if (responsive.isCompact) 8.dp else 16.dp)
             ) {
                 items(visibleItems) { item ->
                     StoreItemCard(
                         item = item,
                         owned = item.name in ownedItems,
+                        compact = responsive.isCompact,
                         onBuy = {
                             if (item.name !in ownedItems && coins >= item.cost) {
                                 coins -= item.cost
@@ -688,17 +703,20 @@ fun StoreScreen(
             onMusicToggle = onMusicToggle,
             modifier = Modifier
                 .align(Alignment.BottomEnd)
-                .padding(end = 28.dp, bottom = 22.dp)
-                .size(84.dp),
-            iconSize = 42.dp
+                .padding(end = responsive.horizontalGutter / 2, bottom = responsive.bottomGutter)
+                .size(responsive.utilityButtonSize),
+            iconSize = if (responsive.isCompact) 30.dp else 42.dp
         )
     }
 }
 
 @Composable
-private fun CoinBalance(coins: Int, modifier: Modifier = Modifier) {
+private fun CoinBalance(coins: Int, modifier: Modifier = Modifier, compact: Boolean = false) {
     Surface(
-        modifier = modifier.size(width = 190.dp, height = 48.dp),
+        modifier = modifier.size(
+            width = if (compact) 132.dp else 190.dp,
+            height = if (compact) 38.dp else 48.dp
+        ),
         shape = RoundedCornerShape(24.dp),
         color = AdoWhite,
         border = BorderStroke(1.dp, AdoPurpleLight.copy(alpha = .7f))
@@ -708,15 +726,15 @@ private fun CoinBalance(coins: Int, modifier: Modifier = Modifier) {
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.Center
         ) {
-            FinalSpriteIcon(R.drawable.ado_icon_coin, Modifier.size(30.dp), "Monedas")
-            Spacer(Modifier.width(8.dp))
-            Text(coins.toString(), color = AdoInk, fontFamily = UtilityFont, fontWeight = FontWeight.ExtraBold, fontSize = 18.sp)
+            FinalSpriteIcon(R.drawable.ado_icon_coin, Modifier.size(if (compact) 24.dp else 30.dp), "Monedas")
+            Spacer(Modifier.width(if (compact) 5.dp else 8.dp))
+            Text(coins.toString(), color = AdoInk, fontFamily = UtilityFont, fontWeight = FontWeight.ExtraBold, fontSize = if (compact) 15.sp else 18.sp)
         }
     }
 }
 
 @Composable
-private fun StoreTab(label: String, selected: Boolean, modifier: Modifier, onClick: () -> Unit) {
+private fun StoreTab(label: String, selected: Boolean, modifier: Modifier, compact: Boolean = false, onClick: () -> Unit) {
     Column(modifier = modifier.clickable(onClick = onClick)) {
         Box(
             modifier = Modifier.fillMaxWidth().weight(1f).background(
@@ -730,7 +748,7 @@ private fun StoreTab(label: String, selected: Boolean, modifier: Modifier, onCli
                 color = if (selected) AdoRed else AdoWhite,
                 fontFamily = UtilityFont,
                 fontWeight = FontWeight.ExtraBold,
-                fontSize = 13.sp,
+                fontSize = if (compact) 10.sp else 13.sp,
                 textAlign = TextAlign.Center
             )
         }
@@ -739,43 +757,46 @@ private fun StoreTab(label: String, selected: Boolean, modifier: Modifier, onCli
 }
 
 @Composable
-private fun StoreItemCard(item: StoreItem, owned: Boolean, onBuy: () -> Unit) {
+private fun StoreItemCard(item: StoreItem, owned: Boolean, compact: Boolean = false, onBuy: () -> Unit) {
     Surface(
-        modifier = Modifier.fillMaxWidth().height(218.dp),
+        modifier = Modifier.fillMaxWidth().height(if (compact) 154.dp else 218.dp),
         shape = RoundedCornerShape(10.dp),
         color = AdoWhite,
         border = BorderStroke(1.dp, AdoPurpleLight.copy(alpha = .65f))
     ) {
         Row(
-            modifier = Modifier.fillMaxSize().padding(16.dp),
+            modifier = Modifier.fillMaxSize().padding(if (compact) 8.dp else 16.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
             Box(
-                modifier = Modifier.size(width = 138.dp, height = 174.dp).background(item.accent.copy(alpha = .13f), RoundedCornerShape(8.dp)),
+                modifier = Modifier.size(
+                    width = if (compact) 74.dp else 138.dp,
+                    height = if (compact) 136.dp else 174.dp
+                ).background(item.accent.copy(alpha = .13f), RoundedCornerShape(8.dp)),
                 contentAlignment = Alignment.Center
             ) {
-                MobilityIconView(item.icon, item.accent, Modifier.size(88.dp))
+                MobilityIconView(item.icon, item.accent, Modifier.size(if (compact) 54.dp else 88.dp))
             }
-            Spacer(Modifier.width(18.dp))
+            Spacer(Modifier.width(if (compact) 8.dp else 18.dp))
             Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.Center) {
-                Text(item.name, color = AdoInk, fontFamily = UtilityFont, fontWeight = FontWeight.ExtraBold, fontSize = 18.sp, maxLines = 1)
-                Spacer(Modifier.height(5.dp))
-                Text(item.description, color = AdoInk.copy(alpha = .72f), fontFamily = UtilityFont, fontSize = 13.sp, lineHeight = 17.sp, maxLines = 2)
-                Spacer(Modifier.height(12.dp))
+                Text(item.name, color = AdoInk, fontFamily = UtilityFont, fontWeight = FontWeight.ExtraBold, fontSize = if (compact) 14.sp else 18.sp, maxLines = 1)
+                Spacer(Modifier.height(if (compact) 2.dp else 5.dp))
+                Text(item.description, color = AdoInk.copy(alpha = .72f), fontFamily = UtilityFont, fontSize = if (compact) 10.sp else 13.sp, lineHeight = if (compact) 12.sp else 17.sp, maxLines = 2)
+                Spacer(Modifier.height(if (compact) 5.dp else 12.dp))
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    FinalSpriteIcon(R.drawable.ado_icon_coin, Modifier.size(24.dp), "Moneda")
-                    Spacer(Modifier.width(5.dp))
-                    Text(item.cost.toString(), color = AdoInk, fontFamily = UtilityFont, fontWeight = FontWeight.Bold, fontSize = 16.sp)
+                    FinalSpriteIcon(R.drawable.ado_icon_coin, Modifier.size(if (compact) 18.dp else 24.dp), "Moneda")
+                    Spacer(Modifier.width(if (compact) 3.dp else 5.dp))
+                    Text(item.cost.toString(), color = AdoInk, fontFamily = UtilityFont, fontWeight = FontWeight.Bold, fontSize = if (compact) 13.sp else 16.sp)
                 }
-                Spacer(Modifier.height(10.dp))
+                Spacer(Modifier.height(if (compact) 5.dp else 10.dp))
                 Surface(
-                    modifier = Modifier.fillMaxWidth().height(38.dp).clickable(onClick = onBuy),
+                    modifier = Modifier.fillMaxWidth().height(if (compact) 28.dp else 38.dp).clickable(onClick = onBuy),
                     shape = RoundedCornerShape(19.dp),
                     color = if (owned) AdoPurpleLight.copy(alpha = .40f) else AdoRed,
                     border = BorderStroke(1.dp, AdoWhite)
                 ) {
                     Box(contentAlignment = Alignment.Center) {
-                        Text(if (owned) "ADQUIRIDO" else "ADQUIRIR", color = if (owned) AdoInk else AdoWhite, fontFamily = UtilityFont, fontWeight = FontWeight.ExtraBold, fontSize = 12.sp)
+                        Text(if (owned) "ADQUIRIDO" else "ADQUIRIR", color = if (owned) AdoInk else AdoWhite, fontFamily = UtilityFont, fontWeight = FontWeight.ExtraBold, fontSize = if (compact) 9.sp else 12.sp)
                     }
                 }
             }

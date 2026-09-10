@@ -52,6 +52,7 @@ class MainActivity : ComponentActivity() {
         val entryMorphValidationMode = intent.getBooleanExtra("intro_entry_morph_validation", false)
         val podiumValidationMode = intent.getBooleanExtra("podium_validation", false)
         val podiumValidationPlayers = intent.getIntExtra("podium_players", 4).coerceIn(2, 4)
+        val podiumValidationTeams = intent.getBooleanExtra("podium_teams", false)
         setContent {
             AprendizajeVialTheme {
                 if (entryMorphValidationMode) {
@@ -72,7 +73,7 @@ class MainActivity : ComponentActivity() {
                         )
                         PodiumScreen(
                             players = podiumValidationPlayers,
-                            teams = false,
+                            teams = podiumValidationTeams,
                             rounds = 3,
                             onHome = {},
                             modifier = Modifier.fillMaxSize()

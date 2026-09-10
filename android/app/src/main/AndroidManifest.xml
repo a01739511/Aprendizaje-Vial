@@ -15,8 +15,8 @@
             android:name=".MainActivity"
             android:exported="true"
             android:label="@string/app_name"
-            android:resizeableActivity="false"
-            android:screenOrientation="sensorLandscape"
+            android:resizeableActivity="true"
+            android:screenOrientation="landscape"
             android:theme="@style/Theme.AprendizajeVial"
             android:windowSoftInputMode="adjustResize">
             <property

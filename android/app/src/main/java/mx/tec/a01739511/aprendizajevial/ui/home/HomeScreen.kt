@@ -32,6 +32,7 @@ import androidx.compose.runtime.withFrameNanos
 import mx.tec.a01739511.aprendizajevial.R
 import mx.tec.a01739511.aprendizajevial.ui.theme.AdoPurple
 import mx.tec.a01739511.aprendizajevial.ui.theme.AdoRed
+import mx.tec.a01739511.aprendizajevial.ui.theme.appResponsiveMetrics
 
 @Composable
 fun AprendizajeVialHome(
@@ -51,6 +52,7 @@ fun AprendizajeVialHome(
     BoxWithConstraints(modifier.fillMaxSize()) {
         val screenWidth = maxWidth
         val screenHeight = maxHeight
+        val responsive = appResponsiveMetrics(screenWidth, screenHeight)
         // The source lockup is 2172:724 (3:1). Keep that ratio so the complete
         // Fundación ADO + Aprendizaje Vial logo is rendered without letterboxing.
         val logoWidth = minOf(screenWidth * .90f, screenHeight * 1.40f)
@@ -62,7 +64,11 @@ fun AprendizajeVialHome(
             .coerceIn(76.dp, 112.dp)
         val sideIconSize = (utilityButtonSize.value * .44f).coerceIn(32f, 46f).dp
         val sideLabelSize = (utilityButtonSize.value * .14f).coerceIn(12f, 16f).sp
-        val modeIconSize = (screenHeight.value * .065f).coerceIn(52f, 64f).dp
+        val modeIconSize = if (responsive.isCompact) {
+            (screenHeight.value * .045f).coerceIn(34f, 42f).dp
+        } else {
+            (screenHeight.value * .065f).coerceIn(52f, 64f).dp
+        }
         val modeLabelSize = (screenHeight.value * .028f).coerceIn(18f, 24f).sp
         Box(Modifier.fillMaxSize()) {
             if (showBackground) {
@@ -93,7 +99,7 @@ fun AprendizajeVialHome(
                 Spacer(Modifier.height(screenHeight * .006f))
                 Row(
                     modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(18.dp)
+                    horizontalArrangement = Arrangement.spacedBy(responsive.cardGap / 2)
                 ) {
                     ModeCard(
                         label = "INDIVIDUAL",
@@ -125,7 +131,7 @@ fun AprendizajeVialHome(
                     modifier = Modifier
                         .align(Alignment.CenterEnd)
                         .padding(end = screenWidth * .035f),
-                    verticalArrangement = Arrangement.spacedBy(18.dp),
+                    verticalArrangement = Arrangement.spacedBy(responsive.sectionGap),
                     horizontalAlignment = Alignment.CenterHorizontally
                 ) {
                     UtilityButton(
