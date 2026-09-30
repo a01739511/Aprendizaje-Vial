@@ -1,3 +1,269 @@
 [gd_scene format=3 uid="uid://dp4wb0jotd5qp"]
 
+[ext_resource type="Script" uid="uid://djr63x5uyi7ku" path="res://scripts/main.gd" id="1_elqb8"]
+[ext_resource type="Script" uid="uid://cch2h3u7ntani" path="res://scripts/player.gd" id="2_rvslj"]
+[ext_resource type="Script" uid="uid://qhpi3rffr7ly" path="res://scripts/crosswalk.gd" id="3_0bbpv"]
+[ext_resource type="Script" uid="uid://potll43ovl8u" path="res://scripts/game_manager.gd" id="4_rarhs"]
+[ext_resource type="Script" uid="uid://bjoftb704d1sk" path="res://scripts/hud.gd" id="5_vcsgt"]
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_bbgru"]
+bg_color = Color(0.5308289, 0.61309105, 0.58821416, 1)
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 2
+border_color = Color(0.41318613, 0.7456673, 0.37251723, 1)
+corner_radius_top_left = 20
+corner_radius_top_right = 20
+corner_radius_bottom_right = 20
+corner_radius_bottom_left = 20
+shadow_color = Color(0, 0, 0, 0.16800001)
+shadow_size = 3
+shadow_offset = Vector2(2, 2)
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_reb8r"]
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 2
+border_color = Color(0.52068925, 0.8690617, 0.8855088, 1)
+corner_radius_top_left = 20
+corner_radius_top_right = 20
+corner_radius_bottom_right = 20
+corner_radius_bottom_left = 20
+shadow_color = Color(0, 0, 0, 0.16862746)
+shadow_size = 3
+shadow_offset = Vector2(2, 2)
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_pdtm0"]
+bg_color = Color(0.6704779, 0.5602962, 0.6558666, 1)
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 2
+border_color = Color(0.89522684, 0.35253903, 0.8792635, 1)
+corner_radius_top_left = 20
+corner_radius_top_right = 20
+corner_radius_bottom_right = 20
+corner_radius_bottom_left = 20
+shadow_color = Color(0, 0, 0, 0.16862746)
+shadow_size = 3
+shadow_offset = Vector2(2, 2)
+
 [node name="Main" type="Node2D" unique_id=366282197]
+script = ExtResource("1_elqb8")
+
+[node name="Layout" type="ColorRect" parent="." unique_id=565701678]
+custom_minimum_size = Vector2(1280, 720)
+offset_right = 40.0
+offset_bottom = 40.0
+color = Color(0.6160069, 0.19536158, 0.9932435, 1)
+
+[node name="Road" type="ColorRect" parent="." unique_id=951969974]
+custom_minimum_size = Vector2(700, 720)
+offset_left = 290.0
+offset_right = 990.0
+offset_bottom = 720.0
+color = Color(0.68351704, 0.6546029, 0.58947283, 1)
+
+[node name="LaneLine1" type="ColorRect" parent="Road" unique_id=946612692]
+custom_minimum_size = Vector2(20, 100)
+layout_mode = 0
+offset_left = 310.0
+offset_right = 350.0
+offset_bottom = 100.0
+
+[node name="LaneLine2" type="ColorRect" parent="Road" unique_id=946336720]
+custom_minimum_size = Vector2(20, 100)
+layout_mode = 0
+offset_left = 310.0
+offset_top = 120.0
+offset_right = 350.0
+offset_bottom = 220.0
+
+[node name="LaneLine3" type="ColorRect" parent="Road" unique_id=1889246989]
+custom_minimum_size = Vector2(20, 100)
+layout_mode = 0
+offset_left = 310.0
+offset_top = 240.0
+offset_right = 350.0
+offset_bottom = 340.0
+
+[node name="LaneLine4" type="ColorRect" parent="Road" unique_id=1147818591]
+custom_minimum_size = Vector2(20, 100)
+layout_mode = 0
+offset_left = 310.0
+offset_top = 365.0
+offset_right = 350.0
+offset_bottom = 465.0
+
+[node name="LaneLine5" type="ColorRect" parent="Road" unique_id=386611362]
+custom_minimum_size = Vector2(20, 100)
+layout_mode = 0
+offset_left = 310.0
+offset_top = 494.0
+offset_right = 350.0
+offset_bottom = 594.0
+
+[node name="LaneLine6" type="ColorRect" parent="Road" unique_id=1327017786]
+custom_minimum_size = Vector2(20, 100)
+layout_mode = 0
+offset_left = 310.0
+offset_top = 621.0
+offset_right = 350.0
+offset_bottom = 721.0
+
+[node name="RoadEdgeLeft" type="ColorRect" parent="." unique_id=1020981608]
+offset_left = 245.0
+offset_right = 290.0
+offset_bottom = 720.0
+
+[node name="RoadEdgeRight" type="ColorRect" parent="." unique_id=1179679162]
+offset_left = 990.0
+offset_right = 1035.0
+offset_bottom = 720.0
+
+[node name="Player" type="ColorRect" parent="." unique_id=84416949]
+offset_left = 572.0
+offset_top = 570.0
+offset_right = 672.0
+offset_bottom = 710.0
+script = ExtResource("2_rvslj")
+
+[node name="Crosswalk" type="ColorRect" parent="." unique_id=1229568449]
+offset_left = 400.0
+offset_top = -150.0
+offset_right = 880.0
+offset_bottom = -50.0
+color = Color(1, 1, 1, 0)
+script = ExtResource("3_0bbpv")
+
+[node name="Stripe1" type="ColorRect" parent="Crosswalk" unique_id=1012590446]
+layout_mode = 0
+offset_right = 70.0
+offset_bottom = 100.0
+color = Color(1, 0.89411765, 0.5137255, 1)
+
+[node name="Stripe2" type="ColorRect" parent="Crosswalk" unique_id=564623556]
+layout_mode = 0
+offset_left = 100.0
+offset_right = 170.0
+offset_bottom = 100.0
+color = Color(1, 0.89411765, 0.5137255, 1)
+
+[node name="Stripe3" type="ColorRect" parent="Crosswalk" unique_id=165199194]
+layout_mode = 0
+offset_left = 200.0
+offset_right = 270.0
+offset_bottom = 100.0
+color = Color(1, 0.89411765, 0.5137255, 1)
+
+[node name="Stripe4" type="ColorRect" parent="Crosswalk" unique_id=301445040]
+layout_mode = 0
+offset_left = 300.0
+offset_right = 370.0
+offset_bottom = 100.0
+color = Color(1, 0.89411765, 0.5137255, 1)
+
+[node name="Stripe5" type="ColorRect" parent="Crosswalk" unique_id=1620724683]
+layout_mode = 0
+offset_left = 400.0
+offset_right = 470.0
+offset_bottom = 100.0
+color = Color(1, 0.89411765, 0.5137255, 1)
+
+[node name="CrosswalkWarning" type="Label" parent="." unique_id=657343131]
+visible = false
+offset_left = 440.0
+offset_top = 40.0
+offset_right = 840.0
+offset_bottom = 100.0
+theme_override_font_sizes/font_size = 34
+text = "⚠️ CRUCE ADELANTE ⚠️ "
+
+[node name="GameManager" type="Node" parent="." unique_id=627417122]
+script = ExtResource("4_rarhs")
+
+[node name="HUD" type="CanvasLayer" parent="." unique_id=2133396662]
+script = ExtResource("5_vcsgt")
+
+[node name="ScorePanel" type="Panel" parent="HUD" unique_id=587896747]
+offset_left = 20.0
+offset_top = 20.0
+offset_right = 220.0
+offset_bottom = 120.0
+theme_override_styles/panel = SubResource("StyleBoxFlat_bbgru")
+
+[node name="Title" type="Label" parent="HUD/ScorePanel" unique_id=583879484]
+layout_mode = 0
+offset_top = 15.0
+offset_right = 200.0
+offset_bottom = 40.0
+theme_override_font_sizes/font_size = 18
+text = "PUNTOS DE CALMA"
+horizontal_alignment = 1
+vertical_alignment = 2
+
+[node name="Score" type="Label" parent="HUD/ScorePanel" unique_id=1122198365]
+layout_mode = 0
+offset_top = 50.0
+offset_right = 200.0
+offset_bottom = 100.0
+theme_override_font_sizes/font_size = 34
+text = "✩ 0"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="SpeedPanel" type="Panel" parent="HUD" unique_id=2138659286]
+offset_left = 520.0
+offset_top = 20.0
+offset_right = 720.0
+offset_bottom = 120.0
+theme_override_styles/panel = SubResource("StyleBoxFlat_reb8r")
+
+[node name="Speed" type="Label" parent="HUD/SpeedPanel" unique_id=1142498216]
+layout_mode = 0
+offset_top = 8.0
+offset_right = 200.0
+offset_bottom = 63.0
+theme_override_font_sizes/font_size = 43
+text = "30"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="Unit" type="Label" parent="HUD/SpeedPanel" unique_id=789687942]
+layout_mode = 0
+offset_top = 70.0
+offset_right = 200.0
+offset_bottom = 100.0
+theme_override_font_sizes/font_size = 18
+text = "KM / H"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="MultiplierPanel" type="Panel" parent="HUD" unique_id=625528288]
+offset_left = 1000.0
+offset_top = 20.0
+offset_right = 1200.0
+offset_bottom = 120.0
+theme_override_styles/panel = SubResource("StyleBoxFlat_pdtm0")
+
+[node name="Title" type="Label" parent="HUD/MultiplierPanel" unique_id=800785976]
+layout_mode = 0
+offset_top = 12.0
+offset_right = 200.0
+offset_bottom = 37.0
+theme_override_font_sizes/font_size = 18
+text = "MULTIPLICADOR"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="Multiplier" type="Label" parent="HUD/MultiplierPanel" unique_id=2087542187]
+layout_mode = 0
+offset_top = 48.0
+offset_right = 200.0
+offset_bottom = 98.0
+theme_override_font_sizes/font_size = 32
+text = "x 1.0"
+horizontal_alignment = 1
+vertical_alignment = 1
