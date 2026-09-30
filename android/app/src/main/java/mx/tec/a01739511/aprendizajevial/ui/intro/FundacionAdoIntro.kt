@@ -1,5 +1,7 @@
 package mx.tec.a01739511.aprendizajevial.ui.intro
 
+import mx.tec.a01739511.aprendizajevial.ui.home.interactiveButtonAction
+
 import android.graphics.Matrix
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
@@ -374,8 +376,8 @@ fun FundacionAdoIntroValidationScreen(modifier: Modifier = Modifier) {
             modifier = Modifier.fillMaxWidth().padding(12.dp),
             horizontalArrangement = Arrangement.spacedBy(8.dp)
         ) {
-            Button(onClick = { playing = !playing }) { Text(if (playing) "Pausar" else "Reproducir") }
-            Button(onClick = { playing = false; timeMs = 0f }) { Text("Reiniciar") }
+            Button(onClick = interactiveButtonAction { playing = !playing }) { Text(if (playing) "Pausar" else "Reproducir") }
+            Button(onClick = interactiveButtonAction { playing = false; timeMs = 0f }) { Text("Reiniciar") }
             Text("${timeMs.toInt()} ms", modifier = Modifier.padding(top = 12.dp))
         }
         Slider(
@@ -452,10 +454,10 @@ fun FundacionAdoEntryAnimationValidationScreen(modifier: Modifier = Modifier) {
             modifier = Modifier.fillMaxWidth().padding(12.dp),
             horizontalArrangement = Arrangement.spacedBy(8.dp)
         ) {
-            Button(onClick = { playing = !playing }) {
+            Button(onClick = interactiveButtonAction { playing = !playing }) {
                 Text(if (playing) "Pausar" else "Reproducir")
             }
-            Button(onClick = { playing = false; timeMs = 0f }) { Text("Reiniciar") }
+            Button(onClick = interactiveButtonAction { playing = false; timeMs = 0f }) { Text("Reiniciar") }
             Text("${timeMs.toInt()} ms", modifier = Modifier.padding(top = 12.dp))
         }
         Slider(
@@ -511,10 +513,10 @@ fun FundacionAdoEntryMorphValidationScreen(modifier: Modifier = Modifier) {
             modifier = Modifier.fillMaxWidth().padding(12.dp),
             horizontalArrangement = Arrangement.spacedBy(8.dp)
         ) {
-            Button(onClick = { playing = !playing }) {
+            Button(onClick = interactiveButtonAction { playing = !playing }) {
                 Text(if (playing) "Pausar" else "Reproducir")
             }
-            Button(onClick = { playing = false; timeMs = 0f }) {
+            Button(onClick = interactiveButtonAction { playing = false; timeMs = 0f }) {
                 Text("Reiniciar")
             }
             Text("${timeMs.toInt()} ms", modifier = Modifier.padding(top = 12.dp))

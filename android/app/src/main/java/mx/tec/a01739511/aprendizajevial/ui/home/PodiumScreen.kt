@@ -11,7 +11,6 @@ import androidx.compose.animation.core.LinearOutSlowInEasing
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -67,6 +66,9 @@ import kotlin.math.PI
 import kotlin.math.sin
 import kotlin.random.Random
 import mx.tec.a01739511.aprendizajevial.R
+import mx.tec.a01739511.aprendizajevial.core.cup.CupPodiumData
+import mx.tec.a01739511.aprendizajevial.core.multiplayer.MultiplayerMode
+import mx.tec.a01739511.aprendizajevial.core.podium.PodiumCatalog
 import mx.tec.a01739511.aprendizajevial.ui.theme.AdoGold
 import mx.tec.a01739511.aprendizajevial.ui.theme.AdoRed
 import mx.tec.a01739511.aprendizajevial.ui.theme.AdoWhite
@@ -240,10 +242,12 @@ fun PodiumScreen(
     teams: Boolean,
     rounds: Int,
     onHome: () -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    catalog: PodiumCatalog = PodiumCatalog.default(),
+    podiumData: CupPodiumData? = null
 ) {
-    val displayEntries = remember(players, teams, rounds) {
-        buildPodiumEntries(players, teams)
+    val displayEntries = remember(players, teams, rounds, podiumData) {
+        buildPodiumEntries(players, teams, podiumData)
     }
     val animationController = remember(displayEntries) {
         PodiumAnimationController(displayEntries.size)
@@ -253,7 +257,7 @@ fun PodiumScreen(
     var showHomeAction by remember { mutableStateOf(false) }
     var showConfetti by remember { mutableStateOf(false) }
 
-    LaunchedEffect(players, teams, rounds) {
+    LaunchedEffect(players, teams, rounds, podiumData) {
         podiumAlpha.snapTo(0f)
         curtainProgress.snapTo(0f)
         showHomeAction = false
@@ -308,12 +312,12 @@ fun PodiumScreen(
         val gap = (maxWidth * .012f).coerceIn(8.dp, 20.dp)
         val responsive = appResponsiveMetrics(maxWidth, maxHeight)
         val totalBaseWidth = displayEntries.sumOf {
-            podiumVisualFor(it.rank, it.isTeam, responsive.isCompact).baseWidthUnits.toDouble()
+            podiumVisualFor(it.rank, it.isTeam, responsive.isCompact, catalog).baseWidthUnits.toDouble()
         }.dp
         val widthScale = ((availableWidth - gap * displayEntries.lastIndex) / totalBaseWidth)
             .coerceAtMost(1f)
         val maxSlotHeight = displayEntries.maxOf {
-            val visual = podiumVisualFor(it.rank, it.isTeam, responsive.isCompact)
+            val visual = podiumVisualFor(it.rank, it.isTeam, responsive.isCompact, catalog)
             visual.baseWidthUnits * visual.frameAspectRatio * curtainHeightScaleFor(it.rank) +
                 visual.baseHeightUnits * (1f - podiumOverlapRatioFor(it.isTeam))
         }.dp
@@ -359,7 +363,8 @@ fun PodiumScreen(
                                 curtainProgress = curtainProgress.value,
                                 animationController = animationController,
                                 scale = scale,
-                                compact = responsive.isCompact
+                                compact = responsive.isCompact,
+                                catalog = catalog
                             )
                         }
                     }
@@ -389,7 +394,32 @@ fun PodiumScreen(
 private fun buildParticipants(players: Int): List<PodiumParticipant> =
     (1..players.coerceIn(2, 4)).map(::PodiumParticipant)
 
-private fun buildPodiumEntries(players: Int, teams: Boolean): List<PodiumEntry> {
+private fun buildPodiumEntries(
+    players: Int,
+    teams: Boolean,
+    podiumData: CupPodiumData?
+): List<PodiumEntry> {
+    val expectedMode = if (teams) MultiplayerMode.TEAMS else MultiplayerMode.NO_TEAMS
+    if (podiumData?.mode == expectedMode) {
+        return podiumData.standings.mapIndexed { index, standing ->
+            val members = standing.memberIds.mapNotNull { memberId ->
+                memberId.removePrefix("P").toIntOrNull()?.let(::PodiumParticipant)
+            }
+            val label = if (teams) {
+                val teamLabel = if (standing.targetId == "left") "A" else "B"
+                "#${standing.rank} EQUIPO $teamLabel · ${standing.points} pts"
+            } else {
+                "#${standing.rank} ${standing.targetId} · ${standing.points} pts"
+            }
+            PodiumEntry(
+                members = members,
+                rank = index + 1,
+                label = label,
+                isTeam = teams
+            )
+        }
+    }
+
     val participants = buildParticipants(players)
     if (!teams) {
         return displayOrderFor(participants.size).map { rank ->
@@ -409,10 +439,10 @@ private fun buildPodiumEntries(players: Int, teams: Boolean): List<PodiumEntry> 
     )
     return displayOrderFor(teamMembers.size).map { rank ->
         PodiumEntry(
-            members = teamMembers[rank - 1],
-            rank = rank,
-            label = "EQUIPO ${('A'.code + rank - 1).toChar()}",
-            isTeam = true
+        members = teamMembers[rank - 1],
+        rank = rank,
+        label = "EQUIPO ${('A'.code + rank - 1).toChar()}",
+        isTeam = true
         )
     }
 }
@@ -423,7 +453,44 @@ private fun displayOrderFor(playerCount: Int): List<Int> = when (playerCount) {
     else -> TwoPlayerDisplayOrder
 }
 
-private fun podiumVisualFor(rank: Int, isTeam: Boolean, compact: Boolean): PodiumVisual {
+private fun podiumVisualFor(
+    rank: Int,
+    isTeam: Boolean,
+    compact: Boolean,
+    catalog: PodiumCatalog
+): PodiumVisual {
+    val descriptor = catalog.baseFor(rank, isTeam)
+    if (descriptor != null) {
+        return PodiumVisual(
+            rank = descriptor.rank,
+            baseWidthUnits = descriptor.widthUnits,
+            baseHeightUnits = descriptor.heightUnits,
+            baseResource = podiumBaseResourceFor(descriptor.assetKey),
+            frameAspectRatio = if (isTeam) {
+                if (compact) CompactTeamFrameAspectRatio else TabletTeamFrameAspectRatio
+            } else {
+                FrameAspectRatio
+            },
+            labelTopFraction = descriptor.labelTopFraction,
+            labelHeightFraction = descriptor.labelHeightFraction,
+            characterBaseFraction = descriptor.characterBaseFraction
+        )
+    }
+
+    return legacyPodiumVisualFor(rank, isTeam, compact)
+}
+
+private fun podiumBaseResourceFor(assetKey: String): Int = when (assetKey) {
+    "podium_base_individual_rank_1" -> R.drawable.podium_base_1
+    "podium_base_individual_rank_2" -> R.drawable.podium_base_2
+    "podium_base_individual_rank_3" -> R.drawable.podium_base_3
+    "podium_base_individual_rank_4" -> R.drawable.podium_base_4
+    "podium_base_team_rank_1" -> R.drawable.podium_team_base_1
+    "podium_base_team_rank_2" -> R.drawable.podium_team_base_2
+    else -> R.drawable.podium_base_4
+}
+
+private fun legacyPodiumVisualFor(rank: Int, isTeam: Boolean, compact: Boolean): PodiumVisual {
     if (isTeam) {
         return when (rank) {
             1 -> PodiumVisual(
@@ -476,10 +543,11 @@ private fun AnimatedPodiumSlot(
     animationController: PodiumAnimationController,
     scale: Float,
     compact: Boolean,
+    catalog: PodiumCatalog,
     modifier: Modifier = Modifier
 ) {
     val rank = entry.rank
-    val visual = podiumVisualFor(rank, entry.isTeam, compact)
+    val visual = podiumVisualFor(rank, entry.isTeam, compact, catalog)
     val artScale = if (entry.isTeam && compact) CompactTeamArtScale else 1f
     val slotWidth = (visual.baseWidthUnits * scale * artScale).dp
     val artWidth = slotWidth
@@ -500,7 +568,8 @@ private fun AnimatedPodiumSlot(
         else -> CharacterHeightRatio
     }
     val characterWidths = entry.members.map { member ->
-        val characterAspectRatio = characterAspectRatioFor(member.playerNumber)
+        val characterAspectRatio = catalog.characterFor(member.playerNumber)?.aspectRatio
+            ?: characterAspectRatioFor(member.playerNumber)
         val requestedCharacterWidth = characterHeight * characterAspectRatio
         minOf(
             requestedCharacterWidth,
@@ -622,6 +691,7 @@ private fun AnimatedPodiumSlot(
                 characterHeight = characterHeight,
                 characterTranslation = characterTranslation,
                 characterAlpha = characterAlpha,
+                catalog = catalog,
                 modifier = Modifier
                     .align(Alignment.BottomCenter)
                     .offset(y = -baseHeight + characterBaseOffset)
@@ -639,9 +709,10 @@ private fun AnimatedPodiumSlot(
                     members = entry.members,
                     characterWidths = characterWidths,
                     characterHeight = characterHeight,
-                        characterTranslation = characterTranslation,
-                        characterAlpha = characterAlpha,
-                        modifier = Modifier
+                    characterTranslation = characterTranslation,
+                    characterAlpha = characterAlpha,
+                    catalog = catalog,
+                    modifier = Modifier
                             .align(Alignment.BottomCenter)
                             .offset(y = characterBaseOffset)
                 )
@@ -731,6 +802,7 @@ private fun PodiumCharacterGroup(
     characterHeight: Dp,
     characterTranslation: Offset,
     characterAlpha: Float,
+    catalog: PodiumCatalog,
     modifier: Modifier
 ) {
     Row(
@@ -745,6 +817,7 @@ private fun PodiumCharacterGroup(
                 characterHeight = characterHeight,
                 characterTranslation = characterTranslation,
                 characterAlpha = characterAlpha,
+                catalog = catalog,
                 modifier = Modifier
             )
         }
@@ -758,10 +831,11 @@ private fun PodiumCharacterImage(
     characterHeight: Dp,
     characterTranslation: Offset,
     characterAlpha: Float,
+    catalog: PodiumCatalog,
     modifier: Modifier
 ) {
     Image(
-        painter = painterResource(characterResourceFor(participant.playerNumber)),
+        painter = painterResource(characterResourceFor(participant.playerNumber, catalog)),
         contentDescription = "Personaje del jugador J${participant.playerNumber}",
         modifier = modifier
             .size(width = characterWidth, height = characterHeight)
@@ -853,11 +927,19 @@ private suspend fun delayWithSpeed(
     }
 }
 
-private fun characterResourceFor(playerNumber: Int): Int = when (playerNumber) {
-    1 -> R.drawable.podium_character_j1
-    2 -> R.drawable.podium_character_j2
-    3 -> R.drawable.podium_character_j3
-    else -> R.drawable.podium_character_j4
+private fun characterResourceFor(playerNumber: Int, catalog: PodiumCatalog): Int = when (
+    catalog.characterFor(playerNumber)?.assetKey
+) {
+    "podium_character_player_1" -> R.drawable.podium_character_j1
+    "podium_character_player_2" -> R.drawable.podium_character_j2
+    "podium_character_player_3" -> R.drawable.podium_character_j3
+    "podium_character_player_4" -> R.drawable.podium_character_j4
+    else -> when (playerNumber) {
+        1 -> R.drawable.podium_character_j1
+        2 -> R.drawable.podium_character_j2
+        3 -> R.drawable.podium_character_j3
+        else -> R.drawable.podium_character_j4
+    }
 }
 
 private fun characterAspectRatioFor(playerNumber: Int): Float = when (playerNumber) {
@@ -1019,7 +1101,7 @@ private fun HomeActionButton(
     Box(
         modifier = modifier
             .requiredSize(64.dp)
-            .clickable(onClick = onClick),
+            .interactiveClickable(onClick = onClick),
         contentAlignment = Alignment.Center
     ) {
         Image(

@@ -24,3 +24,4 @@ dependencyResolutionManagement {
 
 rootProject.name = "Aprendizaje Vial"
 include(":app")
+include(":macrobenchmark")

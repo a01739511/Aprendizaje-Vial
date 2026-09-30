@@ -1,0 +1,56 @@
+{
+  "schemaVersion": 1,
+  "mapVersion": "individual-terra-v1",
+  "layer": "roads",
+  "lod": -4,
+  "columns": 2,
+  "rows": 1,
+  "tilePixelSize": 256,
+  "paddingWorld": 64.0,
+  "tiles": [
+    {
+      "column": 0,
+      "row": 0,
+      "file": "roads/lod--4/tile-c0000-r0000.png",
+      "coreBounds": {
+        "left": 0.0,
+        "top": 0.0,
+        "right": 16384.0,
+        "bottom": 12288.0
+      },
+      "paddedBounds": {
+        "left": -64.0,
+        "top": -64.0,
+        "right": 16448.0,
+        "bottom": 12352.0
+      },
+      "width": 258,
+      "height": 194,
+      "haloPixels": 1,
+      "bytes": 9588,
+      "sha256": "e99af6538dbb154169da58ba5a3df29fb1ed4bb7bb4129a740cad474564841f1"
+    },
+    {
+      "column": 1,
+      "row": 0,
+      "file": "roads/lod--4/tile-c0001-r0000.png",
+      "coreBounds": {
+        "left": 16384.0,
+        "top": 0.0,
+        "right": 19456.0,
+        "bottom": 12288.0
+      },
+      "paddedBounds": {
+        "left": 16320.0,
+        "top": -64.0,
+        "right": 19520.0,
+        "bottom": 12352.0
+      },
+      "width": 50,
+      "height": 194,
+      "haloPixels": 1,
+      "bytes": 4901,
+      "sha256": "3cd4ea3d62dd7eb68142dc81207b80143195556ee979bc01ccfcdc1ad96997e8"
+    }
+  ]
+}

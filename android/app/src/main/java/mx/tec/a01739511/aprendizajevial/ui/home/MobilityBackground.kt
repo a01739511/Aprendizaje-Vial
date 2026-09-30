@@ -10,8 +10,9 @@ import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
@@ -23,10 +24,13 @@ import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
+import kotlinx.coroutines.flow.collect
 import androidx.compose.ui.unit.dp
 import kotlin.math.ceil
 import java.lang.Math.floorMod
 import mx.tec.a01739511.aprendizajevial.R
+import mx.tec.a01739511.aprendizajevial.core.performance.NoOpPatternDiagnosticRecorder
+import mx.tec.a01739511.aprendizajevial.core.performance.PatternDiagnosticRecorder
 import mx.tec.a01739511.aprendizajevial.ui.theme.AdoPurple
 import mx.tec.a01739511.aprendizajevial.ui.theme.AdoPurpleDeep
 import mx.tec.a01739511.aprendizajevial.ui.theme.AdoHomeBackground
@@ -39,7 +43,9 @@ import mx.tec.a01739511.aprendizajevial.ui.theme.AdoWhite
 fun MobilityBackground(
     modifier: Modifier = Modifier,
     animatePattern: Boolean = true,
-    showFocusMask: Boolean = false
+    showFocusMask: Boolean = false,
+    patternDiagnosticRecorder: PatternDiagnosticRecorder = NoOpPatternDiagnosticRecorder,
+    diagnosticScreen: String = "UNKNOWN"
 ) {
     val context = LocalContext.current
     val officialIcons = remember {
@@ -54,9 +60,9 @@ fun MobilityBackground(
     // items. Animating exactly that period makes the restart frame identical
     // to the first frame, so no seam can be seen at any point in the loop.
     val patternPeriodTiles = officialIcons.size.toFloat()
-    val phaseTiles = if (animatePattern) {
+    val animatedPhaseState = if (animatePattern) {
         val transition = rememberInfiniteTransition(label = "mobility-pattern")
-        val animatedPhase by transition.animateFloat(
+        transition.animateFloat(
             initialValue = 0f,
             targetValue = patternPeriodTiles,
             animationSpec = infiniteRepeatable(
@@ -70,9 +76,27 @@ fun MobilityBackground(
             ),
             label = "mobility-pattern-phase"
         )
-        animatedPhase
     } else {
-        0f
+        null
+    }
+    val phaseTiles = animatedPhaseState?.value ?: 0f
+
+    // Diagnostic-only observation follows the animated state itself. A Canvas
+    // draw callback is not guaranteed to run for every animation invalidation,
+    // so observing snapshot changes is required to distinguish continuity from
+    // a reset when a screen instance is recreated.
+    if (patternDiagnosticRecorder !== NoOpPatternDiagnosticRecorder) {
+        LaunchedEffect(patternDiagnosticRecorder, diagnosticScreen, animatePattern) {
+            snapshotFlow { animatedPhaseState?.value ?: 0f }
+                .collect { phase ->
+                    patternDiagnosticRecorder.patternPhaseObserved(
+                        screen = diagnosticScreen,
+                        phaseTiles = phase,
+                        animationEnabled = animatedPhaseState != null,
+                        timestampNanos = System.nanoTime()
+                    )
+                }
+        }
     }
 
     Canvas(modifier.fillMaxSize()) {

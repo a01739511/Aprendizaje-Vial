@@ -1,0 +1,129 @@
+{
+  "schemaVersion": 1,
+  "mapVersion": "individual-terra-fixture-v1",
+  "grid": {
+    "worldWidth": 2048.0,
+    "worldHeight": 2048.0,
+    "baseTileWorldSize": 1024.0,
+    "tilePixelSize": 256,
+    "paddingWorld": 64.0,
+    "minimumLod": 0,
+    "maximumLod": 1
+  },
+  "layers": [
+    {
+      "layer": "frame",
+      "source": "assets/individual-map-frame.svg",
+      "renderer": "raster-tiles",
+      "version": "frame-v1",
+      "cachePolicy": "MEMORY",
+      "byteBudget": 131072,
+      "lods": [
+        {
+          "lod": 0,
+          "columns": 2,
+          "rows": 2,
+          "bounds": {"left": 0.0, "top": 0.0, "right": 2048.0, "bottom": 2048.0},
+          "tilePixelSize": 256,
+          "paddingWorld": 64.0,
+          "format": "png",
+          "totalBytes": 4096,
+          "indexSha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+        },
+        {
+          "lod": 1,
+          "columns": 4,
+          "rows": 4,
+          "bounds": {"left": 0.0, "top": 0.0, "right": 2048.0, "bottom": 2048.0},
+          "tilePixelSize": 256,
+          "paddingWorld": 64.0,
+          "format": "png",
+          "totalBytes": 16384,
+          "indexSha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+        }
+      ]
+    },
+    {
+      "layer": "roads",
+      "source": "roads:individual-terra",
+      "renderer": "raster-tiles",
+      "version": "roads-v1",
+      "cachePolicy": "MEMORY",
+      "byteBudget": 131072,
+      "lods": [
+        {
+          "lod": 0,
+          "columns": 2,
+          "rows": 2,
+          "bounds": {"left": 0.0, "top": 0.0, "right": 2048.0, "bottom": 2048.0},
+          "tilePixelSize": 256,
+          "paddingWorld": 64.0,
+          "format": "png",
+          "totalBytes": 4096,
+          "indexSha256": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc"
+        },
+        {
+          "lod": 1,
+          "columns": 4,
+          "rows": 4,
+          "bounds": {"left": 0.0, "top": 0.0, "right": 2048.0, "bottom": 2048.0},
+          "tilePixelSize": 256,
+          "paddingWorld": 64.0,
+          "format": "png",
+          "totalBytes": 16384,
+          "indexSha256": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd"
+        }
+      ]
+    },
+    {
+      "layer": "static_objects",
+      "source": "catalog:static-objects",
+      "renderer": "data-driven",
+      "version": "objects-v1",
+      "cachePolicy": "MEMORY",
+      "byteBudget": 65536,
+      "lods": [
+        {
+          "lod": 0,
+          "columns": 2,
+          "rows": 2,
+          "bounds": {"left": 0.0, "top": 0.0, "right": 2048.0, "bottom": 2048.0},
+          "tilePixelSize": 256,
+          "paddingWorld": 64.0,
+          "format": "png",
+          "totalBytes": 0,
+          "indexSha256": "eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee"
+        },
+        {
+          "lod": 1,
+          "columns": 4,
+          "rows": 4,
+          "bounds": {"left": 0.0, "top": 0.0, "right": 2048.0, "bottom": 2048.0},
+          "tilePixelSize": 256,
+          "paddingWorld": 64.0,
+          "format": "png",
+          "totalBytes": 0,
+          "indexSha256": "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff"
+        }
+      ]
+    }
+  ],
+  "slots": [
+    {
+      "id": "P1",
+      "bounds": {"left": 100.0, "top": 200.0, "right": 300.0, "bottom": 400.0},
+      "zOrder": 10,
+      "version": "p1-v1",
+      "family": "piece",
+      "artworkKey": null
+    },
+    {
+      "id": "G1",
+      "bounds": {"left": 1000.0, "top": 1100.0, "right": 1400.0, "bottom": 1500.0},
+      "zOrder": 20,
+      "version": "g1-v1",
+      "family": "group",
+      "artworkKey": null
+    }
+  ]
+}

@@ -17,6 +17,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.Lifecycle
@@ -33,6 +34,12 @@ import mx.tec.a01739511.aprendizajevial.R
 import mx.tec.a01739511.aprendizajevial.ui.theme.AdoPurple
 import mx.tec.a01739511.aprendizajevial.ui.theme.AdoRed
 import mx.tec.a01739511.aprendizajevial.ui.theme.appResponsiveMetrics
+import mx.tec.a01739511.aprendizajevial.core.performance.NoOpPatternDiagnosticRecorder
+import mx.tec.a01739511.aprendizajevial.core.performance.PatternDiagnosticRecorder
+import mx.tec.a01739511.aprendizajevial.core.minigames.PlayerCorner
+import mx.tec.a01739511.aprendizajevial.core.animation.AnimationProfile
+import mx.tec.a01739511.aprendizajevial.core.animation.HomeCornerReentryAnimation
+import mx.tec.a01739511.aprendizajevial.core.animation.HomeCornerReentryTrigger
 
 @Composable
 fun AprendizajeVialHome(
@@ -47,7 +54,10 @@ fun AprendizajeVialHome(
     onInfoClick: () -> Unit = {},
     onLoginClick: () -> Unit = {},
     musicEnabled: Boolean = true,
-    onMusicToggle: () -> Unit = {}
+    onMusicToggle: () -> Unit = {},
+    visibleHomeCorners: Set<PlayerCorner> = PlayerCorner.values().toSet(),
+    enabledHomeCorners: Set<PlayerCorner> = emptySet(),
+    onHomeCornerClick: (PlayerCorner) -> Unit = {}
 ) {
     BoxWithConstraints(modifier.fillMaxSize()) {
         val screenWidth = maxWidth
@@ -85,7 +95,10 @@ fun AprendizajeVialHome(
                     topStartExitProgress = cornerExitProgress.topStart,
                     topEndExitProgress = cornerExitProgress.topEnd,
                     bottomEndExitProgress = cornerExitProgress.bottomEnd,
-                    bottomStartExitProgress = cornerExitProgress.bottomStart
+                    bottomStartExitProgress = cornerExitProgress.bottomStart,
+                    visibleCorners = visibleHomeCorners,
+                    enabledCorners = enabledHomeCorners,
+                    onCornerClick = onHomeCornerClick
                 )
             }
 
@@ -109,7 +122,10 @@ fun AprendizajeVialHome(
                         backgroundRes = R.drawable.bg_single,
                         iconSize = modeIconSize,
                         labelSize = modeLabelSize,
-                        modifier = Modifier.weight(1f).height(screenHeight * .22f),
+                        modifier = Modifier
+                            .weight(1f)
+                            .height(screenHeight * .22f)
+                            .testTag("home-individual"),
                         onClick = onIndividualClick
                     )
                     ModeCard(
@@ -189,25 +205,84 @@ fun AprendizajeVialBackground(
     modifier: Modifier = Modifier,
     animatePattern: Boolean = true,
     showFocusMask: Boolean = false,
-    showCorners: Boolean = true
+    showCorners: Boolean = true,
+    animationProfile: AnimationProfile = AnimationProfile.FULL,
+    homeReentrySignal: Long = 0L,
+    patternDiagnosticRecorder: PatternDiagnosticRecorder = NoOpPatternDiagnosticRecorder,
+    diagnosticScreen: String = "UNKNOWN"
 ) {
     BoxWithConstraints(modifier.fillMaxSize()) {
         MobilityBackground(
             modifier = Modifier.fillMaxSize(),
             animatePattern = animatePattern,
-            showFocusMask = showFocusMask
+            showFocusMask = showFocusMask,
+            patternDiagnosticRecorder = patternDiagnosticRecorder,
+            diagnosticScreen = diagnosticScreen
         )
         if (showCorners) {
-            val cornerExitProgress = rememberHomeCornerExitProgress(animatePattern)
+            val cornerExitProgress = rememberHomeCornerExitProgress(
+                enabled = animatePattern && homeReentrySignal == 0L
+            )
+            val cornerReentryProgress = rememberHomeCornerReentryProgress(
+                animationProfile = animationProfile,
+                homeReentrySignal = homeReentrySignal
+            )
+            val cornerProgress = if (homeReentrySignal == 0L) {
+                cornerExitProgress
+            } else {
+                HomeCornerExitProgress(
+                    topStart = cornerReentryProgress,
+                    topEnd = cornerReentryProgress,
+                    bottomEnd = cornerReentryProgress,
+                    bottomStart = cornerReentryProgress
+                )
+            }
             HomeCornerQuarters(
                 size = minOf(maxWidth, maxHeight) * .22f,
-                topStartExitProgress = cornerExitProgress.topStart,
-                topEndExitProgress = cornerExitProgress.topEnd,
-                bottomEndExitProgress = cornerExitProgress.bottomEnd,
-                bottomStartExitProgress = cornerExitProgress.bottomStart
+                topStartExitProgress = cornerProgress.topStart,
+                topEndExitProgress = cornerProgress.topEnd,
+                bottomEndExitProgress = cornerProgress.bottomEnd,
+                bottomStartExitProgress = cornerProgress.bottomStart
             )
         }
     }
+}
+
+@Composable
+private fun rememberHomeCornerReentryProgress(
+    animationProfile: AnimationProfile,
+    homeReentrySignal: Long
+): Float {
+    val trigger = if (homeReentrySignal == 0L) {
+        HomeCornerReentryTrigger.INTRO_TO_HOME
+    } else {
+        HomeCornerReentryTrigger.RETURN_FROM_DESTINATION
+    }
+    val plan = remember(animationProfile, homeReentrySignal) {
+        HomeCornerReentryAnimation.plan(
+            profile = animationProfile,
+            trigger = trigger
+        )
+    }
+    val progress = remember(animationProfile, homeReentrySignal) {
+        Animatable(plan.startProgress)
+    }
+
+    LaunchedEffect(animationProfile, homeReentrySignal) {
+        if (plan.isImmediate) {
+            progress.snapTo(plan.targetProgress)
+        } else {
+            progress.animateTo(
+                targetValue = plan.targetProgress,
+                animationSpec = tween(
+                    durationMillis = plan.durationMillis,
+                    easing = FastOutSlowInEasing
+                )
+            )
+        }
+    }
+
+    return progress.value
 }
 
 private data class HomeCornerExitProgress(

@@ -1,0 +1,87 @@
+{
+  "schemaVersion": 2,
+  "mapVersion": "individual-terra-v1",
+  "layer": "static_objects",
+  "lod": -4,
+  "columns": 2,
+  "rows": 1,
+  "tilePixelSize": 256,
+  "paddingWorld": 64.0,
+  "tiles": [
+    {
+      "column": 0,
+      "row": 0,
+      "file": "static_objects/lod--4/tile-c0000-r0000.png",
+      "coreBounds": {
+        "left": 0.0,
+        "top": 0.0,
+        "right": 16384.0,
+        "bottom": 12288.0
+      },
+      "paddedBounds": {
+        "left": -64.0,
+        "top": -64.0,
+        "right": 16448.0,
+        "bottom": 12352.0
+      },
+      "width": 258,
+      "height": 194,
+      "coreWidth": 256,
+      "coreHeight": 192,
+      "haloPixels": 1,
+      "hasArtwork": true,
+      "slotIds": [
+        "L01",
+        "L02",
+        "L03",
+        "L04",
+        "L05",
+        "L06",
+        "L07",
+        "L08"
+      ],
+      "alphaBounds": [
+        12,
+        12,
+        258,
+        166
+      ],
+      "bytes": 3084,
+      "sha256": "a911599f8626e538f382e8c414bb668b1f0035a1143cb84d42d880767b45827a"
+    },
+    {
+      "column": 1,
+      "row": 0,
+      "file": "static_objects/lod--4/tile-c0001-r0000.png",
+      "coreBounds": {
+        "left": 16384.0,
+        "top": 0.0,
+        "right": 19456.0,
+        "bottom": 12288.0
+      },
+      "paddedBounds": {
+        "left": 16320.0,
+        "top": -64.0,
+        "right": 19520.0,
+        "bottom": 12352.0
+      },
+      "width": 50,
+      "height": 194,
+      "coreWidth": 48,
+      "coreHeight": 192,
+      "haloPixels": 1,
+      "hasArtwork": true,
+      "slotIds": [
+        "L08"
+      ],
+      "alphaBounds": [
+        0,
+        156,
+        6,
+        166
+      ],
+      "bytes": 388,
+      "sha256": "4c109ee289ae9723021cb4f2d2611c8f3971801b1d14ffdc281173d6650bd4f8"
+    }
+  ]
+}

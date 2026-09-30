@@ -1,0 +1,482 @@
+{
+  "schemaVersion": 2,
+  "mapVersion": "individual-terra-v1",
+  "layer": "static_objects",
+  "lod": -2,
+  "columns": 5,
+  "rows": 3,
+  "tilePixelSize": 256,
+  "paddingWorld": 64.0,
+  "tiles": [
+    {
+      "column": 0,
+      "row": 0,
+      "file": "static_objects/lod--2/tile-c0000-r0000.png",
+      "coreBounds": {
+        "left": 0.0,
+        "top": 0.0,
+        "right": 4096.0,
+        "bottom": 4096.0
+      },
+      "paddedBounds": {
+        "left": -64.0,
+        "top": -64.0,
+        "right": 4160.0,
+        "bottom": 4160.0
+      },
+      "width": 264,
+      "height": 264,
+      "coreWidth": 256,
+      "coreHeight": 256,
+      "haloPixels": 4,
+      "hasArtwork": true,
+      "slotIds": [
+        "L01",
+        "L04"
+      ],
+      "alphaBounds": [
+        48,
+        48,
+        264,
+        216
+      ],
+      "bytes": 7605,
+      "sha256": "0cb69e2f9f3e2ac65a1758ee20b9580fd6a3d805e0b2e4d57c371ab1a427b1dc"
+    },
+    {
+      "column": 1,
+      "row": 0,
+      "file": "static_objects/lod--2/tile-c0001-r0000.png",
+      "coreBounds": {
+        "left": 4096.0,
+        "top": 0.0,
+        "right": 8192.0,
+        "bottom": 4096.0
+      },
+      "paddedBounds": {
+        "left": 4032.0,
+        "top": -64.0,
+        "right": 8256.0,
+        "bottom": 4160.0
+      },
+      "width": 264,
+      "height": 264,
+      "coreWidth": 256,
+      "coreHeight": 256,
+      "haloPixels": 4,
+      "hasArtwork": true,
+      "slotIds": [
+        "L02",
+        "L04"
+      ],
+      "alphaBounds": [
+        0,
+        48,
+        216,
+        216
+      ],
+      "bytes": 7990,
+      "sha256": "d6cd229d9dd2dc6adceb7764c34f8dafed11439dc58300c400d4ea164a656edd"
+    },
+    {
+      "column": 2,
+      "row": 0,
+      "file": "static_objects/lod--2/tile-c0002-r0000.png",
+      "coreBounds": {
+        "left": 8192.0,
+        "top": 0.0,
+        "right": 12288.0,
+        "bottom": 4096.0
+      },
+      "paddedBounds": {
+        "left": 8128.0,
+        "top": -64.0,
+        "right": 12352.0,
+        "bottom": 4160.0
+      },
+      "width": 264,
+      "height": 264,
+      "coreWidth": 256,
+      "coreHeight": 256,
+      "haloPixels": 4,
+      "hasArtwork": true,
+      "slotIds": [
+        "L05"
+      ],
+      "alphaBounds": [
+        176,
+        176,
+        216,
+        216
+      ],
+      "bytes": 5481,
+      "sha256": "7338bdb60be82d5aeca476f6b3fdcafd32b98951a29660430a9758000fab3f61"
+    },
+    {
+      "column": 3,
+      "row": 0,
+      "file": "static_objects/lod--2/tile-c0003-r0000.png",
+      "coreBounds": {
+        "left": 12288.0,
+        "top": 0.0,
+        "right": 16384.0,
+        "bottom": 4096.0
+      },
+      "paddedBounds": {
+        "left": 12224.0,
+        "top": -64.0,
+        "right": 16448.0,
+        "bottom": 4160.0
+      },
+      "width": 264,
+      "height": 264,
+      "coreWidth": 256,
+      "coreHeight": 256,
+      "haloPixels": 4,
+      "hasArtwork": true,
+      "slotIds": [
+        "L03"
+      ],
+      "alphaBounds": [
+        112,
+        48,
+        152,
+        88
+      ],
+      "bytes": 5591,
+      "sha256": "10543bd3fa4d79499920477688ebf5ad2dc60c1fb5ece1b7ac3c886608a8e41e"
+    },
+    {
+      "column": 4,
+      "row": 0,
+      "file": "static_objects/lod--2/tile-c0004-r0000.png",
+      "coreBounds": {
+        "left": 16384.0,
+        "top": 0.0,
+        "right": 19456.0,
+        "bottom": 4096.0
+      },
+      "paddedBounds": {
+        "left": 16320.0,
+        "top": -64.0,
+        "right": 19520.0,
+        "bottom": 4160.0
+      },
+      "width": 200,
+      "height": 264,
+      "coreWidth": 192,
+      "coreHeight": 256,
+      "haloPixels": 4,
+      "hasArtwork": false,
+      "slotIds": [],
+      "alphaBounds": null,
+      "bytes": 285,
+      "sha256": "7bdf4f63c04fc72ae652a1ad45595c1c48b0e179874d9ff80819cdbc25712298"
+    },
+    {
+      "column": 0,
+      "row": 1,
+      "file": "static_objects/lod--2/tile-c0000-r0001.png",
+      "coreBounds": {
+        "left": 0.0,
+        "top": 4096.0,
+        "right": 4096.0,
+        "bottom": 8192.0
+      },
+      "paddedBounds": {
+        "left": -64.0,
+        "top": 4032.0,
+        "right": 4160.0,
+        "bottom": 8256.0
+      },
+      "width": 264,
+      "height": 264,
+      "coreWidth": 256,
+      "coreHeight": 256,
+      "haloPixels": 4,
+      "hasArtwork": true,
+      "slotIds": [
+        "L06"
+      ],
+      "alphaBounds": [
+        48,
+        176,
+        88,
+        216
+      ],
+      "bytes": 5826,
+      "sha256": "6008e6aac2551174718a7b48fe31781d19c3d832f907c23fda697f98882827de"
+    },
+    {
+      "column": 1,
+      "row": 1,
+      "file": "static_objects/lod--2/tile-c0001-r0001.png",
+      "coreBounds": {
+        "left": 4096.0,
+        "top": 4096.0,
+        "right": 8192.0,
+        "bottom": 8192.0
+      },
+      "paddedBounds": {
+        "left": 4032.0,
+        "top": 4032.0,
+        "right": 8256.0,
+        "bottom": 8256.0
+      },
+      "width": 264,
+      "height": 264,
+      "coreWidth": 256,
+      "coreHeight": 256,
+      "haloPixels": 4,
+      "hasArtwork": true,
+      "slotIds": [
+        "L07"
+      ],
+      "alphaBounds": [
+        112,
+        240,
+        152,
+        264
+      ],
+      "bytes": 3704,
+      "sha256": "ca172ccc3303ccd40ba1a8c2f4c7c9817b2300732810f2909556e1333c2e8358"
+    },
+    {
+      "column": 2,
+      "row": 1,
+      "file": "static_objects/lod--2/tile-c0002-r0001.png",
+      "coreBounds": {
+        "left": 8192.0,
+        "top": 4096.0,
+        "right": 12288.0,
+        "bottom": 8192.0
+      },
+      "paddedBounds": {
+        "left": 8128.0,
+        "top": 4032.0,
+        "right": 12352.0,
+        "bottom": 8256.0
+      },
+      "width": 264,
+      "height": 264,
+      "coreWidth": 256,
+      "coreHeight": 256,
+      "haloPixels": 4,
+      "hasArtwork": false,
+      "slotIds": [],
+      "alphaBounds": null,
+      "bytes": 350,
+      "sha256": "44f0cf2f1c918c9a995a7078cc2ad239a32455215ad3395ed77c1c3cba97a219"
+    },
+    {
+      "column": 3,
+      "row": 1,
+      "file": "static_objects/lod--2/tile-c0003-r0001.png",
+      "coreBounds": {
+        "left": 12288.0,
+        "top": 4096.0,
+        "right": 16384.0,
+        "bottom": 8192.0
+      },
+      "paddedBounds": {
+        "left": 12224.0,
+        "top": 4032.0,
+        "right": 16448.0,
+        "bottom": 8256.0
+      },
+      "width": 264,
+      "height": 264,
+      "coreWidth": 256,
+      "coreHeight": 256,
+      "haloPixels": 4,
+      "hasArtwork": false,
+      "slotIds": [],
+      "alphaBounds": null,
+      "bytes": 350,
+      "sha256": "44f0cf2f1c918c9a995a7078cc2ad239a32455215ad3395ed77c1c3cba97a219"
+    },
+    {
+      "column": 4,
+      "row": 1,
+      "file": "static_objects/lod--2/tile-c0004-r0001.png",
+      "coreBounds": {
+        "left": 16384.0,
+        "top": 4096.0,
+        "right": 19456.0,
+        "bottom": 8192.0
+      },
+      "paddedBounds": {
+        "left": 16320.0,
+        "top": 4032.0,
+        "right": 19520.0,
+        "bottom": 8256.0
+      },
+      "width": 200,
+      "height": 264,
+      "coreWidth": 192,
+      "coreHeight": 256,
+      "haloPixels": 4,
+      "hasArtwork": false,
+      "slotIds": [],
+      "alphaBounds": null,
+      "bytes": 285,
+      "sha256": "7bdf4f63c04fc72ae652a1ad45595c1c48b0e179874d9ff80819cdbc25712298"
+    },
+    {
+      "column": 0,
+      "row": 2,
+      "file": "static_objects/lod--2/tile-c0000-r0002.png",
+      "coreBounds": {
+        "left": 0.0,
+        "top": 8192.0,
+        "right": 4096.0,
+        "bottom": 12288.0
+      },
+      "paddedBounds": {
+        "left": -64.0,
+        "top": 8128.0,
+        "right": 4160.0,
+        "bottom": 12352.0
+      },
+      "width": 264,
+      "height": 264,
+      "coreWidth": 256,
+      "coreHeight": 256,
+      "haloPixels": 4,
+      "hasArtwork": false,
+      "slotIds": [],
+      "alphaBounds": null,
+      "bytes": 350,
+      "sha256": "44f0cf2f1c918c9a995a7078cc2ad239a32455215ad3395ed77c1c3cba97a219"
+    },
+    {
+      "column": 1,
+      "row": 2,
+      "file": "static_objects/lod--2/tile-c0001-r0002.png",
+      "coreBounds": {
+        "left": 4096.0,
+        "top": 8192.0,
+        "right": 8192.0,
+        "bottom": 12288.0
+      },
+      "paddedBounds": {
+        "left": 4032.0,
+        "top": 8128.0,
+        "right": 8256.0,
+        "bottom": 12352.0
+      },
+      "width": 264,
+      "height": 264,
+      "coreWidth": 256,
+      "coreHeight": 256,
+      "haloPixels": 4,
+      "hasArtwork": true,
+      "slotIds": [
+        "L07"
+      ],
+      "alphaBounds": [
+        112,
+        0,
+        152,
+        24
+      ],
+      "bytes": 3675,
+      "sha256": "02b3e4d79eb98acefc3e756546c044bc06ee20d201568e469a7bd796b772cafa"
+    },
+    {
+      "column": 2,
+      "row": 2,
+      "file": "static_objects/lod--2/tile-c0002-r0002.png",
+      "coreBounds": {
+        "left": 8192.0,
+        "top": 8192.0,
+        "right": 12288.0,
+        "bottom": 12288.0
+      },
+      "paddedBounds": {
+        "left": 8128.0,
+        "top": 8128.0,
+        "right": 12352.0,
+        "bottom": 12352.0
+      },
+      "width": 264,
+      "height": 264,
+      "coreWidth": 256,
+      "coreHeight": 256,
+      "haloPixels": 4,
+      "hasArtwork": false,
+      "slotIds": [],
+      "alphaBounds": null,
+      "bytes": 350,
+      "sha256": "44f0cf2f1c918c9a995a7078cc2ad239a32455215ad3395ed77c1c3cba97a219"
+    },
+    {
+      "column": 3,
+      "row": 2,
+      "file": "static_objects/lod--2/tile-c0003-r0002.png",
+      "coreBounds": {
+        "left": 12288.0,
+        "top": 8192.0,
+        "right": 16384.0,
+        "bottom": 12288.0
+      },
+      "paddedBounds": {
+        "left": 12224.0,
+        "top": 8128.0,
+        "right": 16448.0,
+        "bottom": 12352.0
+      },
+      "width": 264,
+      "height": 264,
+      "coreWidth": 256,
+      "coreHeight": 256,
+      "haloPixels": 4,
+      "hasArtwork": true,
+      "slotIds": [
+        "L08"
+      ],
+      "alphaBounds": [
+        240,
+        112,
+        264,
+        152
+      ],
+      "bytes": 3429,
+      "sha256": "98a65e26f81c9561adb6d1e0f5190b5e282784833e98a120b778f995aa451b35"
+    },
+    {
+      "column": 4,
+      "row": 2,
+      "file": "static_objects/lod--2/tile-c0004-r0002.png",
+      "coreBounds": {
+        "left": 16384.0,
+        "top": 8192.0,
+        "right": 19456.0,
+        "bottom": 12288.0
+      },
+      "paddedBounds": {
+        "left": 16320.0,
+        "top": 8128.0,
+        "right": 19520.0,
+        "bottom": 12352.0
+      },
+      "width": 200,
+      "height": 264,
+      "coreWidth": 192,
+      "coreHeight": 256,
+      "haloPixels": 4,
+      "hasArtwork": true,
+      "slotIds": [
+        "L08"
+      ],
+      "alphaBounds": [
+        0,
+        112,
+        24,
+        152
+      ],
+      "bytes": 3426,
+      "sha256": "eb76d8e20811aa4e4286bd8d8dded1b27447b335c6ce2305f5693e1fd1d08c14"
+    }
+  ]
+}

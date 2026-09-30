@@ -3,10 +3,10 @@ package mx.tec.a01739511.aprendizajevial.ui.home
 import android.content.ActivityNotFoundException
 import android.content.Intent
 import android.net.Uri
+import androidx.compose.animation.core.Animatable
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -34,8 +34,10 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -48,6 +50,7 @@ import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
@@ -61,6 +64,16 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import mx.tec.a01739511.aprendizajevial.R
+import mx.tec.a01739511.aprendizajevial.core.animation.AnimationProfile
+import mx.tec.a01739511.aprendizajevial.core.animation.AnimationProfileProvider
+import mx.tec.a01739511.aprendizajevial.core.animation.PopupTransitionDirection
+import mx.tec.a01739511.aprendizajevial.core.animation.PopupTransitionLifecycle
+import mx.tec.a01739511.aprendizajevial.core.animation.PopupTransitionSpec
+import mx.tec.a01739511.aprendizajevial.core.info.FundacionAdoInfoContract
+import mx.tec.a01739511.aprendizajevial.core.info.FundacionAdoPopupGeometry
+import mx.tec.a01739511.aprendizajevial.core.store.StoreCatalog
+import mx.tec.a01739511.aprendizajevial.core.store.StoreCategory
+import mx.tec.a01739511.aprendizajevial.core.store.StoreIcon
 import mx.tec.a01739511.aprendizajevial.ui.theme.AdoInk
 import mx.tec.a01739511.aprendizajevial.ui.theme.AdoPurple
 import mx.tec.a01739511.aprendizajevial.ui.theme.AdoPurpleDeep
@@ -72,8 +85,7 @@ import mx.tec.a01739511.aprendizajevial.ui.theme.appResponsiveMetrics
 private val UtilityFont = FontFamily.SansSerif
 
 private data class FundacionInfoMetrics(
-    val popupWidthFraction: Float,
-    val popupHeightFraction: Float,
+    val popupGeometry: FundacionAdoPopupGeometry,
     val headerHeight: androidx.compose.ui.unit.Dp,
     val contentHorizontalPadding: androidx.compose.ui.unit.Dp,
     val contentVerticalPadding: androidx.compose.ui.unit.Dp,
@@ -108,11 +120,14 @@ private fun fundacionInfoMetrics(
     // Pixel-sized phones in landscape are short in dp even when their width is large.
     // Height is therefore the primary breakpoint for this popup.
     val compact = maxHeight < 600.dp || maxWidth < 760.dp
+    val popupGeometry = FundacionAdoPopupGeometry.forViewport(
+        maxWidthDp = maxWidth.value,
+        maxHeightDp = maxHeight.value
+    )
 
     return if (compact) {
         FundacionInfoMetrics(
-            popupWidthFraction = .90f,
-            popupHeightFraction = .94f,
+            popupGeometry = popupGeometry,
             headerHeight = 68.dp,
             contentHorizontalPadding = 18.dp,
             contentVerticalPadding = 10.dp,
@@ -141,8 +156,7 @@ private fun fundacionInfoMetrics(
         )
     } else {
         FundacionInfoMetrics(
-            popupWidthFraction = .82f,
-            popupHeightFraction = .90f,
+            popupGeometry = popupGeometry,
             headerHeight = 114.dp,
             contentHorizontalPadding = 54.dp,
             contentVerticalPadding = 32.dp,
@@ -175,9 +189,62 @@ private fun fundacionInfoMetrics(
 @Composable
 fun FundacionAdoInfoPopup(
     onDismiss: () -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    animationProfile: AnimationProfile? = null
 ) {
     val context = LocalContext.current
+    val resolvedAnimationProfile = animationProfile
+        ?: AnimationProfileProvider.rememberCurrent(context)
+    val openingPlan = remember(resolvedAnimationProfile) {
+        PopupTransitionSpec.plan(
+            profile = resolvedAnimationProfile,
+            direction = PopupTransitionDirection.OPEN
+        )
+    }
+    val closingPlan = remember(resolvedAnimationProfile) {
+        PopupTransitionSpec.plan(
+            profile = resolvedAnimationProfile,
+            direction = PopupTransitionDirection.CLOSE
+        )
+    }
+    val transitionProgress = remember(resolvedAnimationProfile) {
+        Animatable(if (openingPlan.isImmediate) 1f else 0f)
+    }
+    val transitionLifecycle = remember(resolvedAnimationProfile) {
+        PopupTransitionLifecycle(isImmediate = openingPlan.isImmediate)
+    }
+    var dismissRequested by remember { mutableStateOf(false) }
+
+    LaunchedEffect(resolvedAnimationProfile, dismissRequested) {
+        if (dismissRequested) {
+            if (closingPlan.isImmediate) {
+                transitionProgress.snapTo(0f)
+            } else {
+                transitionProgress.animateTo(
+                    targetValue = 0f,
+                    animationSpec = closingPlan.animationSpec()
+                )
+            }
+            transitionLifecycle.completeExit(onDismiss)
+        } else {
+            if (openingPlan.isImmediate) {
+                transitionProgress.snapTo(1f)
+            } else {
+                transitionProgress.animateTo(
+                    targetValue = 1f,
+                    animationSpec = openingPlan.animationSpec()
+                )
+            }
+            transitionLifecycle.markEnterComplete()
+        }
+    }
+
+    val requestDismiss = {
+        if (transitionLifecycle.requestDismiss()) {
+            dismissRequested = true
+        }
+    }
+    var externalLinkError by rememberSaveable { mutableStateOf<String?>(null) }
     val routes = listOf(
         FundacionRoute(
             title = "DESARROLLO DE MUJERES",
@@ -206,12 +273,16 @@ fun FundacionAdoInfoPopup(
 
         AdoPopupShell(
             modifier = Modifier.fillMaxSize(),
-            onDismiss = onDismiss,
+            onDismiss = requestDismiss,
             modalModifier = Modifier
-                .fillMaxWidth(metrics.popupWidthFraction)
-                .fillMaxHeight(metrics.popupHeightFraction)
+                .fillMaxWidth(metrics.popupGeometry.widthFraction)
+                .fillMaxHeight(metrics.popupGeometry.heightFraction)
+                .popupScaleFade(
+                    progress = { transitionProgress.value },
+                    initialScale = openingPlan.start.scale
+                )
         ) {
-            FundacionAdoInfoHeader(metrics = metrics, onDismiss = onDismiss)
+            FundacionAdoInfoHeader(metrics = metrics, onDismiss = requestDismiss)
             Column(
                 modifier = Modifier
                     .fillMaxSize()
@@ -266,31 +337,46 @@ fun FundacionAdoInfoPopup(
                     }
                 }
                 Spacer(Modifier.height(metrics.cardsToButtonSpacing))
-                Surface(
+                RoundedPressable(
                     modifier = Modifier
                         .fillMaxWidth(metrics.buttonWidthFraction)
-                        .height(metrics.buttonHeight)
-                        .clickable {
-                            val intent = Intent(Intent.ACTION_VIEW, Uri.parse("https://fundacionado.org"))
+                        .height(metrics.buttonHeight),
+                    onClick = {
+                        val result = FundacionAdoInfoContract.openCanonicalLink { url ->
                             try {
-                                context.startActivity(intent)
+                                context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)))
+                                true
                             } catch (_: ActivityNotFoundException) {
-                                // No hay un navegador disponible en el dispositivo.
+                                false
+                            } catch (_: SecurityException) {
+                                false
                             }
-                        },
-                    shape = RoundedCornerShape(50),
-                    color = AdoRed
+                        }
+                        externalLinkError = result.visibleMessage
+                    },
+                    shape = RoundedCornerShape(50.dp),
+                    color = AdoRed,
+                    action = RoundedPressableAction.EXTERNAL_LINK
                 ) {
-                    Box(contentAlignment = Alignment.Center) {
-                        Text(
-                            text = "CONOCE MÁS",
-                            color = AdoWhite,
-                            fontFamily = UtilityFont,
-                            fontWeight = FontWeight.ExtraBold,
-                            fontSize = metrics.buttonFontSize.sp,
-                            letterSpacing = .25.sp
-                        )
-                    }
+                    Text(
+                        text = "CONOCE MÁS",
+                        color = AdoWhite,
+                        fontFamily = UtilityFont,
+                        fontWeight = FontWeight.ExtraBold,
+                        fontSize = metrics.buttonFontSize.sp,
+                        letterSpacing = .25.sp
+                    )
+                }
+                externalLinkError?.let { message ->
+                    Spacer(Modifier.height(6.dp))
+                    Text(
+                        text = message,
+                        modifier = Modifier.testTag("fundacion-info-link-error"),
+                        color = AdoRed,
+                        fontFamily = UtilityFont,
+                        fontSize = 11.sp,
+                        textAlign = TextAlign.Center
+                    )
                 }
             }
         }
@@ -308,6 +394,12 @@ private fun FundacionAdoInfoHeader(
     metrics: FundacionInfoMetrics,
     onDismiss: () -> Unit
 ) {
+    val closeButtonSize = if (metrics.headerHeight < 100.dp) 36.dp else 44.dp
+    val closeButtonEndPadding = FundacionAdoPopupGeometry.centeredButtonMarginDp(
+        containerDp = metrics.headerHeight.value,
+        buttonDp = closeButtonSize.value
+    ).dp
+
     Box(
         modifier = Modifier
             .fillMaxWidth()
@@ -318,30 +410,23 @@ private fun FundacionAdoInfoHeader(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(
-                    start = if (metrics.headerHeight < 100.dp) 18.dp else 28.dp,
-                    end = if (metrics.headerHeight < 100.dp) 12.dp else 16.dp
+                    start = closeButtonEndPadding,
+                    end = closeButtonEndPadding
                 ),
             verticalAlignment = Alignment.CenterVertically
         ) {
             Image(
-                painter = painterResource(R.drawable.fundacion_ado_symbol_header),
-                contentDescription = null,
-                modifier = Modifier.size(if (metrics.headerHeight < 100.dp) 42.dp else 58.dp),
-                contentScale = ContentScale.Fit
-            )
-            Spacer(Modifier.width(if (metrics.headerHeight < 100.dp) 8.dp else 10.dp))
-            Image(
-                painter = painterResource(R.drawable.fundacion_ado_wordmark_header),
+                painter = painterResource(R.drawable.fundacion_ado_horizontal_header),
                 contentDescription = "Fundación ADO",
                 modifier = Modifier.size(
-                    width = if (metrics.headerHeight < 100.dp) 160.dp else 222.dp,
+                    width = if (metrics.headerHeight < 100.dp) 204.dp else 277.dp,
                     height = if (metrics.headerHeight < 100.dp) 28.dp else 38.dp
                 ),
                 contentScale = ContentScale.Fit
             )
             Spacer(Modifier.width(if (metrics.headerHeight < 100.dp) 12.dp else 24.dp))
             Text(
-                text = "La parte más humana de MOBILITY ADO",
+                text = "La parte más humana de MOBILITY ADO®",
                 modifier = Modifier.weight(1f),
                 color = AdoWhite,
                 fontFamily = UtilityFont,
@@ -353,16 +438,17 @@ private fun FundacionAdoInfoHeader(
                 overflow = TextOverflow.Ellipsis
             )
             Spacer(Modifier.width(if (metrics.headerHeight < 100.dp) 12.dp else 24.dp))
-            Surface(
+            RoundedPressable(
                 modifier = Modifier
-                    .size(if (metrics.headerHeight < 100.dp) 36.dp else 44.dp)
-                    .clickable(onClick = onDismiss),
+                    .size(closeButtonSize)
+                    .testTag("fundacion-info-close"),
+                action = RoundedPressableAction.CLOSE,
+                onClick = onDismiss,
                 shape = CircleShape,
-                color = AdoPurpleDeep
+                color = AdoPurpleDeep,
+                contentDescription = "Cerrar"
             ) {
-                Box(contentAlignment = Alignment.Center) {
-                    Text("×", color = AdoWhite, fontSize = 29.sp, fontWeight = FontWeight.Bold)
-                }
+                Text("×", color = AdoWhite, fontSize = 29.sp, fontWeight = FontWeight.Bold)
             }
         }
         Box(
@@ -386,7 +472,7 @@ fun AdoPopupShell(
         modifier = modifier
             .fillMaxSize()
             .background(Color.Black.copy(alpha = .58f))
-            .clickable(onClick = onDismiss),
+            .interactiveClickable(onClick = onDismiss),
         contentAlignment = Alignment.Center
     ) {
         Surface(
@@ -468,19 +554,19 @@ private fun AdoModalHeader(
                 fontSize = 14.sp
             )
         }
-        Surface(
+        RoundedPressable(
             modifier = Modifier
                 .align(Alignment.TopEnd)
                 .padding(14.dp)
                 .size(38.dp)
-                .clip(CircleShape)
-                .clickable(onClick = onDismiss),
+                .testTag("modal-close"),
+            action = RoundedPressableAction.CLOSE,
+            onClick = onDismiss,
             shape = CircleShape,
-            color = AdoPurpleDeep
+            color = AdoPurpleDeep,
+            contentDescription = "Cerrar"
         ) {
-            Box(contentAlignment = Alignment.Center) {
-                Text("×", color = AdoWhite, fontSize = 25.sp, fontWeight = FontWeight.Bold)
-            }
+            Text("×", color = AdoWhite, fontSize = 25.sp, fontWeight = FontWeight.Bold)
         }
     }
 }
@@ -583,7 +669,7 @@ fun LoginPopup(
                     )
                     Spacer(Modifier.height(18.dp))
                     Surface(
-                        modifier = Modifier.fillMaxWidth().height(48.dp).clickable {
+                        modifier = Modifier.fillMaxWidth().height(48.dp).interactiveClickable {
                             message = "El guardado de progreso estará disponible próximamente."
                         },
                         shape = RoundedCornerShape(24.dp),
@@ -596,7 +682,7 @@ fun LoginPopup(
                     Spacer(Modifier.height(16.dp))
                     Text(
                         text = "RECUPERAR PROGRESO",
-                        modifier = Modifier.clickable { message = "La recuperación de progreso estará disponible próximamente." },
+                        modifier = Modifier.interactiveClickable { message = "La recuperación de progreso estará disponible próximamente." },
                         color = AdoPurple,
                         fontFamily = UtilityFont,
                         fontWeight = FontWeight.ExtraBold,
@@ -611,6 +697,7 @@ fun LoginPopup(
 }
 
 private data class StoreItem(
+    val id: String,
     val name: String,
     val description: String,
     val category: String,
@@ -624,14 +711,23 @@ fun StoreScreen(
     onBack: () -> Unit,
     musicEnabled: Boolean,
     onMusicToggle: () -> Unit,
-    modifier: Modifier = Modifier
+    catalog: StoreCatalog = StoreCatalog.default(),
+    modifier: Modifier = Modifier,
+    animationProfile: AnimationProfile? = null
 ) {
-    val items = listOf(
-        StoreItem("Patrulla vial", "Promueve la seguridad en cada camino.", "PERSONAJES", MobilityIcon.Person, 350, AdoPurple),
-        StoreItem("Autobús escolar", "Transporte seguro para todos.", "VEHÍCULOS", MobilityIcon.Bus, 800, AdoPurple),
-        StoreItem("Casco seguro", "Protección que salva vidas.", "ACCESORIOS", MobilityIcon.Shield, 250, AdoPurple),
-        StoreItem("Chaleco reflectante", "Visible de día, seguro de noche.", "ACCESORIOS", MobilityIcon.Visibility, 200, AdoPurple)
-    )
+    val items = remember(catalog) {
+        catalog.items.map { definition ->
+            StoreItem(
+                id = definition.id,
+                name = definition.name,
+                description = definition.description,
+                category = definition.category.displayLabel(),
+                icon = definition.icon.toMobilityIcon(),
+                cost = definition.cost,
+                accent = AdoPurple
+            )
+        }
+    }
     var selectedTab by rememberSaveable { mutableStateOf("TODOS") }
     var coins by rememberSaveable { mutableStateOf(1250) }
     var ownedItems by rememberSaveable { mutableStateOf(emptySet<String>()) }
@@ -685,12 +781,12 @@ fun StoreScreen(
                 items(visibleItems) { item ->
                     StoreItemCard(
                         item = item,
-                        owned = item.name in ownedItems,
+                        owned = item.id in ownedItems,
                         compact = responsive.isCompact,
                         onBuy = {
-                            if (item.name !in ownedItems && coins >= item.cost) {
+                            if (item.id !in ownedItems && coins >= item.cost) {
                                 coins -= item.cost
-                                ownedItems = ownedItems + item.name
+                                ownedItems = ownedItems + item.id
                             }
                         }
                     )
@@ -701,6 +797,7 @@ fun StoreScreen(
         MusicToggleButton(
             musicEnabled = musicEnabled,
             onMusicToggle = onMusicToggle,
+            animationProfile = animationProfile,
             modifier = Modifier
                 .align(Alignment.BottomEnd)
                 .padding(end = responsive.horizontalGutter / 2, bottom = responsive.bottomGutter)
@@ -708,6 +805,19 @@ fun StoreScreen(
             iconSize = if (responsive.isCompact) 30.dp else 42.dp
         )
     }
+}
+
+private fun StoreCategory.displayLabel(): String = when (this) {
+    StoreCategory.CHARACTERS -> "PERSONAJES"
+    StoreCategory.VEHICLES -> "VEHÍCULOS"
+    StoreCategory.ACCESSORIES -> "ACCESORIOS"
+}
+
+private fun StoreIcon.toMobilityIcon(): MobilityIcon = when (this) {
+    StoreIcon.PERSON -> MobilityIcon.Person
+    StoreIcon.BUS -> MobilityIcon.Bus
+    StoreIcon.SHIELD -> MobilityIcon.Shield
+    StoreIcon.VISIBILITY -> MobilityIcon.Visibility
 }
 
 @Composable
@@ -735,7 +845,7 @@ private fun CoinBalance(coins: Int, modifier: Modifier = Modifier, compact: Bool
 
 @Composable
 private fun StoreTab(label: String, selected: Boolean, modifier: Modifier, compact: Boolean = false, onClick: () -> Unit) {
-    Column(modifier = modifier.clickable(onClick = onClick)) {
+    Column(modifier = modifier.interactiveClickable(onClick = onClick)) {
         Box(
             modifier = Modifier.fillMaxWidth().weight(1f).background(
                 if (selected) AdoWhite else Color.Transparent,
@@ -790,7 +900,7 @@ private fun StoreItemCard(item: StoreItem, owned: Boolean, compact: Boolean = fa
                 }
                 Spacer(Modifier.height(if (compact) 5.dp else 10.dp))
                 Surface(
-                    modifier = Modifier.fillMaxWidth().height(if (compact) 28.dp else 38.dp).clickable(onClick = onBuy),
+                    modifier = Modifier.fillMaxWidth().height(if (compact) 28.dp else 38.dp).interactiveClickable(onClick = onBuy),
                     shape = RoundedCornerShape(19.dp),
                     color = if (owned) AdoPurpleLight.copy(alpha = .40f) else AdoRed,
                     border = BorderStroke(1.dp, AdoWhite)

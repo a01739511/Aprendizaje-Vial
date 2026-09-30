@@ -1,0 +1,9 @@
+# Static baseline profile for cold start and first map interaction.
+# Keep this file intentionally narrow: the map's hot path is verified by the
+# macrobenchmark and can be expanded only when a measured regression justifies it.
+Lmx/tec/a01739511/aprendizajevial/MainActivity;
+Lmx/tec/a01739511/aprendizajevial/ui/home/AppScreenHostKt;
+Lmx/tec/a01739511/aprendizajevial/ui/home/IndividualMapScreenKt;
+Lmx/tec/a01739511/aprendizajevial/ui/home/map/MapViewport;
+Lmx/tec/a01739511/aprendizajevial/ui/home/map/RoadMapRegionAssembler;
+Lmx/tec/a01739511/aprendizajevial/ui/home/map/RoadMapRegionPrefetchCoordinator;

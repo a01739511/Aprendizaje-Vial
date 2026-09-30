@@ -170,14 +170,49 @@ private const val RoundaboutApproachArrowScale = RoadArrowGeometry.Scale
 private val RoadSurface = Color(0xFF4F4D4B)
 private val RoadMarking = Color(0xFFF2EEE7)
 private val RoadYellow = Color(0xFFF2CF17)
-private val RoadGround = Color(0xFFF8F5EF)
+// Dominant meadow-green sampled from the approved 2D Soft-Volume sketch.
+val RoadMapContainerColor = Color(0xFF94C037)
+private val RoadGround = RoadMapContainerColor
+
+/** Coalesces pavement-dash segments by color for one center-marking pass. */
+private class RoadDashCollector {
+    private val pathsByColor = linkedMapOf<Color, Path>()
+
+    fun add(color: Color, start: Offset, end: Offset) {
+        val path = pathsByColor.getOrPut(color) { Path() }
+        path.moveTo(start.x, start.y)
+        path.lineTo(end.x, end.y)
+    }
+
+    fun draw(drawScope: DrawScope) {
+        pathsByColor.forEach { (color, path) ->
+            drawScope.drawPath(
+                path = path,
+                color = color,
+                style = Stroke(width = MarkingWidth, cap = StrokeCap.Butt)
+            )
+        }
+    }
+}
+
+private enum class RoadDashMode {
+    COLLECT,
+    LEGACY
+}
+
+private val activeRoadDashCollector = ThreadLocal<RoadDashCollector?>()
+private val activeRoadDashMode = ThreadLocal<RoadDashMode?>()
 
 /**
  * Renders the map in explicit passes. Pieces describe topology and local
  * geometry; no bitmap edge is used as a join. This keeps adjacent pieces
  * continuous even when the whole map is scaled by Compose.
  */
-fun DrawScope.drawRoadMap(roadMap: RoadMap) {
+fun DrawScope.drawRoadMap(
+    roadMap: RoadMap,
+    batchStraightArrows: Boolean = true,
+    batchRoadDashes: Boolean = true
+) {
     roadMap.pieces.forEach { piece ->
         withPieceTransform(piece) { drawRoadSurface(roadMap, piece) }
     }
@@ -188,19 +223,30 @@ fun DrawScope.drawRoadMap(roadMap: RoadMap) {
         .flatMap { route -> route.steps.map(RoadRouteStep::cell) }
         .toSet()
 
-    roadMap.pieces.filter { it.cell !in routedCells }.forEach { piece ->
-        withPieceTransform(piece) {
-            drawCenterMarkings(
-                roadMap = roadMap,
-                piece = piece,
-                clockwiseQuarterTurns = piece.clockwiseQuarterTurns,
-                globalOrigin = Offset(
-                    x = piece.cell.column * RoadMapTileSize,
-                    y = piece.cell.row * RoadMapTileSize
+    val previousDashCollector = activeRoadDashCollector.get()
+    val previousDashMode = activeRoadDashMode.get()
+    val dashCollector = if (batchRoadDashes) RoadDashCollector() else null
+    activeRoadDashCollector.set(dashCollector)
+    activeRoadDashMode.set(if (batchRoadDashes) RoadDashMode.COLLECT else RoadDashMode.LEGACY)
+    try {
+        roadMap.pieces.filter { it.cell !in routedCells }.forEach { piece ->
+            withPieceTransform(piece) {
+                drawCenterMarkings(
+                    roadMap = roadMap,
+                    piece = piece,
+                    clockwiseQuarterTurns = piece.clockwiseQuarterTurns,
+                    globalOrigin = Offset(
+                        x = piece.cell.column * RoadMapTileSize,
+                        y = piece.cell.row * RoadMapTileSize
+                    )
                 )
-            )
+            }
         }
+    } finally {
+        activeRoadDashCollector.set(previousDashCollector)
+        activeRoadDashMode.set(previousDashMode)
     }
+    dashCollector?.draw(this)
     roadMap.routes.forEach { route -> drawRouteMarkings(roadMap, route) }
     // The controlled taper has a white guide that meets its yellow contour.
     // Repaint that contour after every marking pass so antialiasing cannot
@@ -219,19 +265,38 @@ fun DrawScope.drawRoadMap(roadMap: RoadMap) {
     roadMap.pieces.filter { piece -> hasShortCornerTaper(roadMap, piece) }.forEach { piece ->
         withPieceTransform(piece) { drawRoadEdges(roadMap, piece) }
     }
+    val straightArrowPath = Path()
     roadMap.pieces.forEach { piece ->
-        withPieceTransform(piece) {
-            drawDirectionalArrows(
-                arrows = piece.definition.localArrows.filterNot { arrow ->
-                    isUpstreamTransitionArrow(roadMap, piece, arrow)
-                }
-            )
-            if (piece.definition.kind == RoadPieceKind.ROUNDABOUT_3_WAY ||
-                piece.definition.kind == RoadPieceKind.ROUNDABOUT_4_WAY
-            ) {
-                drawRoundaboutApproachArrows(roadMap, piece)
+        val pieceArrows = piece.definition.localArrows.filterNot { arrow ->
+            isUpstreamTransitionArrow(roadMap, piece, arrow)
+        }
+        val approachArrows = if (
+            piece.definition.kind == RoadPieceKind.ROUNDABOUT_3_WAY ||
+            piece.definition.kind == RoadPieceKind.ROUNDABOUT_4_WAY
+        ) {
+            roundaboutApproachArrows(roadMap, piece)
+        } else {
+            emptyList()
+        }
+        if (batchStraightArrows) {
+            (pieceArrows + approachArrows)
+                .filter { it.kind == RoadArrowKind.STRAIGHT }
+                .forEach { arrow -> straightArrowPath.addStraightDirectionalArrow(piece, arrow) }
+            withPieceTransform(piece) {
+                drawDirectionalArrows(
+                    arrows = (pieceArrows + approachArrows)
+                        .filter { it.kind == RoadArrowKind.CURVED }
+                )
+            }
+        } else {
+            withPieceTransform(piece) {
+                drawDirectionalArrows(pieceArrows)
+                drawDirectionalArrows(approachArrows)
             }
         }
+    }
+    if (batchStraightArrows && !straightArrowPath.isEmpty) {
+        drawPath(path = straightArrowPath, color = RoadMarking)
     }
 }
 
@@ -3000,6 +3065,49 @@ private fun DrawScope.drawDirectionalArrows(arrows: List<RoadArrowPlacement>) {
     }
 }
 
+private val StraightDirectionalArrowPoints = listOf(
+    Offset(0f, -PavementArrowHeadBaseOffset - PavementArrowHeadLength),
+    Offset(-PavementArrowHeadHalfWidth, -PavementArrowHeadBaseOffset),
+    Offset(-PavementArrowShaftWidth / 2f, -PavementArrowHeadBaseOffset),
+    Offset(-PavementArrowShaftWidth / 2f, PavementArrowBodyEndOffset),
+    Offset(PavementArrowShaftWidth / 2f, PavementArrowBodyEndOffset),
+    Offset(PavementArrowShaftWidth / 2f, -PavementArrowHeadBaseOffset),
+    Offset(PavementArrowHeadHalfWidth, -PavementArrowHeadBaseOffset)
+)
+
+/** Adds one solid arrow contour in map coordinates for a single batched draw. */
+private fun Path.addStraightDirectionalArrow(piece: RoadPiece, arrow: RoadArrowPlacement) {
+    StraightDirectionalArrowPoints.forEachIndexed { index, point ->
+        val scaledPoint = Offset(point.x * arrow.scale, point.y * arrow.scale)
+        val arrowRotatedPoint = when (arrow.rotationDegrees.mod(360f)) {
+            90f -> Offset(-scaledPoint.y, scaledPoint.x)
+            180f -> Offset(-scaledPoint.x, -scaledPoint.y)
+            270f -> Offset(scaledPoint.y, -scaledPoint.x)
+            0f -> scaledPoint
+            else -> {
+                val angle = Math.toRadians(arrow.rotationDegrees.toDouble())
+                val cosine = kotlin.math.cos(angle).toFloat()
+                val sine = kotlin.math.sin(angle).toFloat()
+                Offset(
+                    x = scaledPoint.x * cosine - scaledPoint.y * sine,
+                    y = scaledPoint.x * sine + scaledPoint.y * cosine
+                )
+            }
+        }
+        val arrowLocalPoint = Offset(
+            x = arrow.x + arrowRotatedPoint.x,
+            y = arrow.y + arrowRotatedPoint.y
+        )
+        val tilePoint = rotateLocalPoint(arrowLocalPoint, piece.clockwiseQuarterTurns)
+        val worldPoint = Offset(
+            x = piece.cell.column * RoadMapTileSize + tilePoint.x,
+            y = piece.cell.row * RoadMapTileSize + tilePoint.y
+        )
+        if (index == 0) moveTo(worldPoint.x, worldPoint.y) else lineTo(worldPoint.x, worldPoint.y)
+    }
+    close()
+}
+
 /**
  * The proof transition is entered from a wide junction.  That upstream
  * junction must not advertise movements on lanes that are immediately
@@ -3060,14 +3168,14 @@ private fun rotateLocalPoint(point: Offset, clockwiseQuarterTurns: Int): Offset 
     }
 
 /**
- * Places the approach arrow before each roundabout entry. The ring arrows
- * live in the piece definition; these arrows belong to the incoming streets
- * and are therefore resolved from the connected approach profile.
+ * Resolves each approach arrow from its incoming street. Keeping these as
+ * vector placements lets the renderer batch straight arrows without changing
+ * their lane geometry or their relationship to the roundabout.
  */
-private fun DrawScope.drawRoundaboutApproachArrows(
+private fun roundaboutApproachArrows(
     roadMap: RoadMap,
     roundabout: RoadPiece
-) {
+) : List<RoadArrowPlacement> = buildList {
     roundabout.definition.localPorts.forEach { localArmPort ->
         val neighbor = roundaboutNeighborForArm(roadMap, roundabout, localArmPort)
         val worldArm = localArmPort.rotate(roundabout.clockwiseQuarterTurns)
@@ -3083,33 +3191,33 @@ private fun DrawScope.drawRoundaboutApproachArrows(
 
         // A one-way approach must declare its movement explicitly because a
         // profile alone does not say whether it enters or exits the ring.
-        if (!approachIsOneWay) {
-            val profile = neighbor?.definition?.trafficProfile ?: RoadTrafficProfile(
-                laneCount = roundabout.definition.trafficProfile.laneCountAt(localArmPort),
-                oneWay = false
+        if (approachIsOneWay) return@forEach
+
+        val profile = neighbor?.definition?.trafficProfile ?: RoadTrafficProfile(
+            laneCount = roundabout.definition.trafficProfile.laneCountAt(localArmPort),
+            oneWay = false
+        )
+        val connectedPort = neighborLocalPort ?: RoadPort.NORTH
+        val incomingLaneCount = maxOf(
+            1,
+            profile.lanesForDirectionAt(
+                connectedPort,
+                if (connectedPort == RoadPort.NORTH) {
+                    RoadTravelDirection.TO_NORTH
+                } else {
+                    RoadTravelDirection.TO_SOUTH
+                }
             )
-            val connectedPort = neighborLocalPort ?: RoadPort.NORTH
-            val incomingLaneCount = maxOf(
-                1,
-                profile.lanesForDirectionAt(
-                    connectedPort,
-                    if (connectedPort == RoadPort.NORTH) {
-                        RoadTravelDirection.TO_NORTH
-                    } else {
-                        RoadTravelDirection.TO_SOUTH
-                    }
-                )
+        )
+        addAll(
+            roundaboutApproachArrows(
+                localArmPort = localArmPort,
+                armLength = roundaboutArmLength(
+                    roundaboutArmHalfWidth(roadMap, roundabout, localArmPort)
+                ),
+                laneCount = incomingLaneCount
             )
-            drawDirectionalArrows(
-                roundaboutApproachArrows(
-                    localArmPort = localArmPort,
-                    armLength = roundaboutArmLength(
-                        roundaboutArmHalfWidth(roadMap, roundabout, localArmPort)
-                    ),
-                    laneCount = incomingLaneCount
-                )
-            )
-        }
+        )
     }
 }
 
@@ -4650,15 +4758,13 @@ private fun DrawScope.drawLocalVerticalDashes(
         localEnd = localEnd,
         phaseOrigin = phaseOrigin,
         minimumVisibleDashLength = minimumVisibleDashLength,
-        dashGap = dashGap
-    ) { start, end ->
-        drawLine(
-            color = color,
-            start = Offset(lineX, start),
-            end = Offset(lineX, end),
-            strokeWidth = MarkingWidth
-        )
-    }
+        dashGap = dashGap,
+        lineCoordinate = lineX,
+        vertical = true,
+        color = color,
+        globalOrigin = globalOrigin,
+        clockwiseQuarterTurns = clockwiseQuarterTurns
+    )
 }
 
 private fun DrawScope.drawLocalHorizontalDashes(
@@ -4683,15 +4789,13 @@ private fun DrawScope.drawLocalHorizontalDashes(
         localEnd = localEnd,
         phaseOrigin = phaseOrigin,
         minimumVisibleDashLength = minimumVisibleDashLength,
-        dashGap = dashGap
-    ) { start, end ->
-        drawLine(
-            color = color,
-            start = Offset(start, lineY),
-            end = Offset(end, lineY),
-            strokeWidth = MarkingWidth
-        )
-    }
+        dashGap = dashGap,
+        lineCoordinate = lineY,
+        vertical = false,
+        color = color,
+        globalOrigin = globalOrigin,
+        clockwiseQuarterTurns = clockwiseQuarterTurns
+    )
 }
 
 private fun DrawScope.drawMappedGlobalDashes(
@@ -4703,8 +4807,15 @@ private fun DrawScope.drawMappedGlobalDashes(
     minimumVisibleDashLength: Float = RoadDashLength,
     dashGap: Float? = StandardStreetDashGap,
     justifyToEnd: Boolean = false,
-    drawLocalSegment: DrawScope.(Float, Float) -> Unit
+    lineCoordinate: Float,
+    vertical: Boolean,
+    color: Color,
+    globalOrigin: Offset,
+    clockwiseQuarterTurns: Int
 ) {
+    val dashMode = activeRoadDashMode.get()
+    val collector = activeRoadDashCollector.get()
+    val path = if (dashMode == null) Path() else null
     val globalStart = if (reversed) axisOrigin + RoadMapTileSize - localEnd else axisOrigin + localStart
     val globalEnd = if (reversed) axisOrigin + RoadMapTileSize - localStart else axisOrigin + localEnd
     drawGlobalDashes(
@@ -4724,7 +4835,40 @@ private fun DrawScope.drawMappedGlobalDashes(
             localSegmentStart = globalSegmentStart - axisOrigin
             localSegmentEnd = globalSegmentEnd - axisOrigin
         }
-        drawLocalSegment(localSegmentStart, localSegmentEnd)
+        val localStartPoint = if (vertical) {
+            Offset(lineCoordinate, localSegmentStart)
+        } else {
+            Offset(localSegmentStart, lineCoordinate)
+        }
+        val localEndPoint = if (vertical) {
+            Offset(lineCoordinate, localSegmentEnd)
+        } else {
+            Offset(localSegmentEnd, lineCoordinate)
+        }
+        when (dashMode) {
+            RoadDashMode.COLLECT -> {
+                val worldStartPoint = rotateLocalPoint(localStartPoint, clockwiseQuarterTurns) + globalOrigin
+                val worldEndPoint = rotateLocalPoint(localEndPoint, clockwiseQuarterTurns) + globalOrigin
+                requireNotNull(collector).add(color, worldStartPoint, worldEndPoint)
+            }
+            RoadDashMode.LEGACY -> drawLine(
+                color = color,
+                start = localStartPoint,
+                end = localEndPoint,
+                strokeWidth = MarkingWidth
+            )
+            null -> {
+                path?.moveTo(localStartPoint.x, localStartPoint.y)
+                path?.lineTo(localEndPoint.x, localEndPoint.y)
+            }
+        }
+    }
+    if (path != null && !path.isEmpty) {
+        drawPath(
+            path = path,
+            color = color,
+            style = Stroke(width = MarkingWidth, cap = StrokeCap.Butt)
+        )
     }
 }
 

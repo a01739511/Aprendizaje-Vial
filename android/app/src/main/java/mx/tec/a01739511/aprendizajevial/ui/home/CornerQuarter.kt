@@ -20,6 +20,7 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.platform.LocalDensity
+import mx.tec.a01739511.aprendizajevial.core.minigames.PlayerCorner
 import mx.tec.a01739511.aprendizajevial.ui.theme.AdoWhite
 
 private const val SourceSize = 252f
@@ -44,11 +45,16 @@ fun CornerQuarter(
     mirrorY: Boolean = false,
     exitProgress: Float = 0f,
     exitDirectionX: Int = 0,
-    exitDirectionY: Int = 0
+    exitDirectionY: Int = 0,
+    visible: Boolean = true,
+    enabled: Boolean = false,
+    onClick: (() -> Unit)? = null
 ) {
+    if (!visible) return
     val travelPx = with(LocalDensity.current) { size.toPx() * 1.20f }
     Box(
         modifier = modifier
+            .interactiveClickable(enabled = enabled && onClick != null) { onClick?.invoke() }
             .size(size)
             .graphicsLayer {
                 scaleX = if (mirrorX) -1f else 1f
@@ -101,7 +107,10 @@ fun BoxScope.HomeCornerQuarters(
     topStartExitProgress: Float = 0f,
     topEndExitProgress: Float = 0f,
     bottomEndExitProgress: Float = 0f,
-    bottomStartExitProgress: Float = 0f
+    bottomStartExitProgress: Float = 0f,
+    visibleCorners: Set<PlayerCorner> = PlayerCorner.values().toSet(),
+    enabledCorners: Set<PlayerCorner> = emptySet(),
+    onCornerClick: (PlayerCorner) -> Unit = {}
 ) {
     CornerQuarter(
         vectorResource = mx.tec.a01739511.aprendizajevial.R.drawable.quarter_corner_red,
@@ -109,7 +118,10 @@ fun BoxScope.HomeCornerQuarters(
         modifier = Modifier.align(androidx.compose.ui.Alignment.TopStart),
         exitProgress = topStartExitProgress,
         exitDirectionX = -1,
-        exitDirectionY = -1
+        exitDirectionY = -1,
+        visible = PlayerCorner.TOP_LEFT in visibleCorners,
+        enabled = PlayerCorner.TOP_LEFT in enabledCorners,
+        onClick = { onCornerClick(PlayerCorner.TOP_LEFT) }
     )
     CornerQuarter(
         vectorResource = mx.tec.a01739511.aprendizajevial.R.drawable.quarter_corner_purple,
@@ -118,7 +130,10 @@ fun BoxScope.HomeCornerQuarters(
         mirrorX = true,
         exitProgress = topEndExitProgress,
         exitDirectionX = 1,
-        exitDirectionY = -1
+        exitDirectionY = -1,
+        visible = PlayerCorner.TOP_RIGHT in visibleCorners,
+        enabled = PlayerCorner.TOP_RIGHT in enabledCorners,
+        onClick = { onCornerClick(PlayerCorner.TOP_RIGHT) }
     )
     CornerQuarter(
         vectorResource = mx.tec.a01739511.aprendizajevial.R.drawable.quarter_corner_red_light,
@@ -127,7 +142,10 @@ fun BoxScope.HomeCornerQuarters(
         mirrorY = true,
         exitProgress = bottomStartExitProgress,
         exitDirectionX = -1,
-        exitDirectionY = 1
+        exitDirectionY = 1,
+        visible = PlayerCorner.BOTTOM_LEFT in visibleCorners,
+        enabled = PlayerCorner.BOTTOM_LEFT in enabledCorners,
+        onClick = { onCornerClick(PlayerCorner.BOTTOM_LEFT) }
     )
     CornerQuarter(
         vectorResource = mx.tec.a01739511.aprendizajevial.R.drawable.quarter_corner_purple_light,
@@ -137,6 +155,9 @@ fun BoxScope.HomeCornerQuarters(
         mirrorY = true,
         exitProgress = bottomEndExitProgress,
         exitDirectionX = 1,
-        exitDirectionY = 1
+        exitDirectionY = 1,
+        visible = PlayerCorner.BOTTOM_RIGHT in visibleCorners,
+        enabled = PlayerCorner.BOTTOM_RIGHT in enabledCorners,
+        onClick = { onCornerClick(PlayerCorner.BOTTOM_RIGHT) }
     )
 }

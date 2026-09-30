@@ -1,0 +1,342 @@
+{
+  "schemaVersion": 1,
+  "mapVersion": "individual-terra-v1",
+  "layer": "roads",
+  "lod": -2,
+  "columns": 5,
+  "rows": 3,
+  "tilePixelSize": 256,
+  "paddingWorld": 64.0,
+  "tiles": [
+    {
+      "column": 0,
+      "row": 0,
+      "file": "roads/lod--2/tile-c0000-r0000.png",
+      "coreBounds": {
+        "left": 0.0,
+        "top": 0.0,
+        "right": 4096.0,
+        "bottom": 4096.0
+      },
+      "paddedBounds": {
+        "left": -64.0,
+        "top": -64.0,
+        "right": 4160.0,
+        "bottom": 4160.0
+      },
+      "width": 264,
+      "height": 264,
+      "haloPixels": 4,
+      "bytes": 9500,
+      "sha256": "bf0dbb15bd7b3c938e66f3e6cd84ba67952d4b4f19ae6b2b219a2bbf9b36125b"
+    },
+    {
+      "column": 1,
+      "row": 0,
+      "file": "roads/lod--2/tile-c0001-r0000.png",
+      "coreBounds": {
+        "left": 4096.0,
+        "top": 0.0,
+        "right": 8192.0,
+        "bottom": 4096.0
+      },
+      "paddedBounds": {
+        "left": 4032.0,
+        "top": -64.0,
+        "right": 8256.0,
+        "bottom": 4160.0
+      },
+      "width": 264,
+      "height": 264,
+      "haloPixels": 4,
+      "bytes": 8041,
+      "sha256": "d3049f7ef5e602ae7800ac9fcca633d5941c36393b2eb0c5c9029975217192ec"
+    },
+    {
+      "column": 2,
+      "row": 0,
+      "file": "roads/lod--2/tile-c0002-r0000.png",
+      "coreBounds": {
+        "left": 8192.0,
+        "top": 0.0,
+        "right": 12288.0,
+        "bottom": 4096.0
+      },
+      "paddedBounds": {
+        "left": 8128.0,
+        "top": -64.0,
+        "right": 12352.0,
+        "bottom": 4160.0
+      },
+      "width": 264,
+      "height": 264,
+      "haloPixels": 4,
+      "bytes": 10303,
+      "sha256": "0c50b155e05f157fa117f649187e950fa861046e4483a4fe2ce3a6e9e5d5118d"
+    },
+    {
+      "column": 3,
+      "row": 0,
+      "file": "roads/lod--2/tile-c0003-r0000.png",
+      "coreBounds": {
+        "left": 12288.0,
+        "top": 0.0,
+        "right": 16384.0,
+        "bottom": 4096.0
+      },
+      "paddedBounds": {
+        "left": 12224.0,
+        "top": -64.0,
+        "right": 16448.0,
+        "bottom": 4160.0
+      },
+      "width": 264,
+      "height": 264,
+      "haloPixels": 4,
+      "bytes": 8266,
+      "sha256": "6ce70f7bdcda93e694e2c7d14d4577e8057b81ea5088d1da3bfe9cc925c30525"
+    },
+    {
+      "column": 4,
+      "row": 0,
+      "file": "roads/lod--2/tile-c0004-r0000.png",
+      "coreBounds": {
+        "left": 16384.0,
+        "top": 0.0,
+        "right": 19456.0,
+        "bottom": 4096.0
+      },
+      "paddedBounds": {
+        "left": 16320.0,
+        "top": -64.0,
+        "right": 19520.0,
+        "bottom": 4160.0
+      },
+      "width": 200,
+      "height": 264,
+      "haloPixels": 4,
+      "bytes": 7513,
+      "sha256": "8bb3f1ef3d86b685be8b67ec6da720194633e5f423df2941c400618645091674"
+    },
+    {
+      "column": 0,
+      "row": 1,
+      "file": "roads/lod--2/tile-c0000-r0001.png",
+      "coreBounds": {
+        "left": 0.0,
+        "top": 4096.0,
+        "right": 4096.0,
+        "bottom": 8192.0
+      },
+      "paddedBounds": {
+        "left": -64.0,
+        "top": 4032.0,
+        "right": 4160.0,
+        "bottom": 8256.0
+      },
+      "width": 264,
+      "height": 264,
+      "haloPixels": 4,
+      "bytes": 11118,
+      "sha256": "92c4fa1a6a1110526b832d6be0012c3d0fddb3b37f5ca5b271d584ae35bb3776"
+    },
+    {
+      "column": 1,
+      "row": 1,
+      "file": "roads/lod--2/tile-c0001-r0001.png",
+      "coreBounds": {
+        "left": 4096.0,
+        "top": 4096.0,
+        "right": 8192.0,
+        "bottom": 8192.0
+      },
+      "paddedBounds": {
+        "left": 4032.0,
+        "top": 4032.0,
+        "right": 8256.0,
+        "bottom": 8256.0
+      },
+      "width": 264,
+      "height": 264,
+      "haloPixels": 4,
+      "bytes": 9469,
+      "sha256": "b01c11e52704d6c399856e85dac6af4c299e9c894e336349ef2e34ee341c1999"
+    },
+    {
+      "column": 2,
+      "row": 1,
+      "file": "roads/lod--2/tile-c0002-r0001.png",
+      "coreBounds": {
+        "left": 8192.0,
+        "top": 4096.0,
+        "right": 12288.0,
+        "bottom": 8192.0
+      },
+      "paddedBounds": {
+        "left": 8128.0,
+        "top": 4032.0,
+        "right": 12352.0,
+        "bottom": 8256.0
+      },
+      "width": 264,
+      "height": 264,
+      "haloPixels": 4,
+      "bytes": 9066,
+      "sha256": "a5883c4f3dd924ac7408a2c48b2c7b8e416ac6e90044f009f5602438f15ad81f"
+    },
+    {
+      "column": 3,
+      "row": 1,
+      "file": "roads/lod--2/tile-c0003-r0001.png",
+      "coreBounds": {
+        "left": 12288.0,
+        "top": 4096.0,
+        "right": 16384.0,
+        "bottom": 8192.0
+      },
+      "paddedBounds": {
+        "left": 12224.0,
+        "top": 4032.0,
+        "right": 16448.0,
+        "bottom": 8256.0
+      },
+      "width": 264,
+      "height": 264,
+      "haloPixels": 4,
+      "bytes": 10705,
+      "sha256": "505c229a9644a9dcd78a26de23ec4b72c1081ba8e68f9b331d171c37b3ff8cf0"
+    },
+    {
+      "column": 4,
+      "row": 1,
+      "file": "roads/lod--2/tile-c0004-r0001.png",
+      "coreBounds": {
+        "left": 16384.0,
+        "top": 4096.0,
+        "right": 19456.0,
+        "bottom": 8192.0
+      },
+      "paddedBounds": {
+        "left": 16320.0,
+        "top": 4032.0,
+        "right": 19520.0,
+        "bottom": 8256.0
+      },
+      "width": 200,
+      "height": 264,
+      "haloPixels": 4,
+      "bytes": 9713,
+      "sha256": "824180fadb5ebaa2ece835505239ddde290b5230cd4636a83a8684a8ab55348b"
+    },
+    {
+      "column": 0,
+      "row": 2,
+      "file": "roads/lod--2/tile-c0000-r0002.png",
+      "coreBounds": {
+        "left": 0.0,
+        "top": 8192.0,
+        "right": 4096.0,
+        "bottom": 12288.0
+      },
+      "paddedBounds": {
+        "left": -64.0,
+        "top": 8128.0,
+        "right": 4160.0,
+        "bottom": 12352.0
+      },
+      "width": 264,
+      "height": 264,
+      "haloPixels": 4,
+      "bytes": 10015,
+      "sha256": "290d08b31ca082c5a392a5c77f48648da25d98126da48f2aa2b8705bb2da3843"
+    },
+    {
+      "column": 1,
+      "row": 2,
+      "file": "roads/lod--2/tile-c0001-r0002.png",
+      "coreBounds": {
+        "left": 4096.0,
+        "top": 8192.0,
+        "right": 8192.0,
+        "bottom": 12288.0
+      },
+      "paddedBounds": {
+        "left": 4032.0,
+        "top": 8128.0,
+        "right": 8256.0,
+        "bottom": 12352.0
+      },
+      "width": 264,
+      "height": 264,
+      "haloPixels": 4,
+      "bytes": 7994,
+      "sha256": "c94f62f96ba489b9dd234e12ffb52c06f35b6589b62d6f7be9c2a42bf04e5de6"
+    },
+    {
+      "column": 2,
+      "row": 2,
+      "file": "roads/lod--2/tile-c0002-r0002.png",
+      "coreBounds": {
+        "left": 8192.0,
+        "top": 8192.0,
+        "right": 12288.0,
+        "bottom": 12288.0
+      },
+      "paddedBounds": {
+        "left": 8128.0,
+        "top": 8128.0,
+        "right": 12352.0,
+        "bottom": 12352.0
+      },
+      "width": 264,
+      "height": 264,
+      "haloPixels": 4,
+      "bytes": 8240,
+      "sha256": "1c1ea66353f201fade5d2c1e6d6d209da304f743b9f27106e4d462221f925e02"
+    },
+    {
+      "column": 3,
+      "row": 2,
+      "file": "roads/lod--2/tile-c0003-r0002.png",
+      "coreBounds": {
+        "left": 12288.0,
+        "top": 8192.0,
+        "right": 16384.0,
+        "bottom": 12288.0
+      },
+      "paddedBounds": {
+        "left": 12224.0,
+        "top": 8128.0,
+        "right": 16448.0,
+        "bottom": 12352.0
+      },
+      "width": 264,
+      "height": 264,
+      "haloPixels": 4,
+      "bytes": 11164,
+      "sha256": "d9e681734f873d1c5723121c6226c7c84362b60d4e2368e7e1622d183b667608"
+    },
+    {
+      "column": 4,
+      "row": 2,
+      "file": "roads/lod--2/tile-c0004-r0002.png",
+      "coreBounds": {
+        "left": 16384.0,
+        "top": 8192.0,
+        "right": 19456.0,
+        "bottom": 12288.0
+      },
+      "paddedBounds": {
+        "left": 16320.0,
+        "top": 8128.0,
+        "right": 19520.0,
+        "bottom": 12352.0
+      },
+      "width": 200,
+      "height": 264,
+      "haloPixels": 4,
+      "bytes": 9077,
+      "sha256": "1f8804d4bc4ab070fea064b70abc47850f7ab923a206fc925ee5e4ed5e340c20"
+    }
+  ]
+}

@@ -1,0 +1,1332 @@
+{
+  "schemaVersion": 1,
+  "mapVersion": "individual-terra-v1",
+  "layer": "roads",
+  "lod": -1,
+  "columns": 10,
+  "rows": 6,
+  "tilePixelSize": 256,
+  "paddingWorld": 64.0,
+  "tiles": [
+    {
+      "column": 0,
+      "row": 0,
+      "file": "roads/lod--1/tile-c0000-r0000.png",
+      "coreBounds": {
+        "left": 0.0,
+        "top": 0.0,
+        "right": 2048.0,
+        "bottom": 2048.0
+      },
+      "paddedBounds": {
+        "left": -64.0,
+        "top": -64.0,
+        "right": 2112.0,
+        "bottom": 2112.0
+      },
+      "width": 272,
+      "height": 272,
+      "haloPixels": 8,
+      "bytes": 8302,
+      "sha256": "4759503a853bac99b079a45ac4b0c02786dc92a271b802b318fda6ff908bad42"
+    },
+    {
+      "column": 1,
+      "row": 0,
+      "file": "roads/lod--1/tile-c0001-r0000.png",
+      "coreBounds": {
+        "left": 2048.0,
+        "top": 0.0,
+        "right": 4096.0,
+        "bottom": 2048.0
+      },
+      "paddedBounds": {
+        "left": 1984.0,
+        "top": -64.0,
+        "right": 4160.0,
+        "bottom": 2112.0
+      },
+      "width": 272,
+      "height": 272,
+      "haloPixels": 8,
+      "bytes": 4965,
+      "sha256": "f587362851b8e01a63a6dac47ed7c094465a6a182c926c2d4026490339f90922"
+    },
+    {
+      "column": 2,
+      "row": 0,
+      "file": "roads/lod--1/tile-c0002-r0000.png",
+      "coreBounds": {
+        "left": 4096.0,
+        "top": 0.0,
+        "right": 6144.0,
+        "bottom": 2048.0
+      },
+      "paddedBounds": {
+        "left": 4032.0,
+        "top": -64.0,
+        "right": 6208.0,
+        "bottom": 2112.0
+      },
+      "width": 272,
+      "height": 272,
+      "haloPixels": 8,
+      "bytes": 1824,
+      "sha256": "9b0a79f53a2295508b3ae006bfb3169ad03844c9da3ecd2ef20f52d6cf8578ba"
+    },
+    {
+      "column": 3,
+      "row": 0,
+      "file": "roads/lod--1/tile-c0003-r0000.png",
+      "coreBounds": {
+        "left": 6144.0,
+        "top": 0.0,
+        "right": 8192.0,
+        "bottom": 2048.0
+      },
+      "paddedBounds": {
+        "left": 6080.0,
+        "top": -64.0,
+        "right": 8256.0,
+        "bottom": 2112.0
+      },
+      "width": 272,
+      "height": 272,
+      "haloPixels": 8,
+      "bytes": 4883,
+      "sha256": "e8a985c9c2fd2a2fa920e32548a28f794814ccdaf5c1358109eee61bcacbb5e8"
+    },
+    {
+      "column": 4,
+      "row": 0,
+      "file": "roads/lod--1/tile-c0004-r0000.png",
+      "coreBounds": {
+        "left": 8192.0,
+        "top": 0.0,
+        "right": 10240.0,
+        "bottom": 2048.0
+      },
+      "paddedBounds": {
+        "left": 8128.0,
+        "top": -64.0,
+        "right": 10304.0,
+        "bottom": 2112.0
+      },
+      "width": 272,
+      "height": 272,
+      "haloPixels": 8,
+      "bytes": 7578,
+      "sha256": "c0832d7e7dfc33b51e92bd16473d693a18714f761a67f8024c82ed72e762384a"
+    },
+    {
+      "column": 5,
+      "row": 0,
+      "file": "roads/lod--1/tile-c0005-r0000.png",
+      "coreBounds": {
+        "left": 10240.0,
+        "top": 0.0,
+        "right": 12288.0,
+        "bottom": 2048.0
+      },
+      "paddedBounds": {
+        "left": 10176.0,
+        "top": -64.0,
+        "right": 12352.0,
+        "bottom": 2112.0
+      },
+      "width": 272,
+      "height": 272,
+      "haloPixels": 8,
+      "bytes": 4515,
+      "sha256": "8c0aa0998fce567c0dc5e606622c169b42f3a8765a720088b66cfb7eaa3065fc"
+    },
+    {
+      "column": 6,
+      "row": 0,
+      "file": "roads/lod--1/tile-c0006-r0000.png",
+      "coreBounds": {
+        "left": 12288.0,
+        "top": 0.0,
+        "right": 14336.0,
+        "bottom": 2048.0
+      },
+      "paddedBounds": {
+        "left": 12224.0,
+        "top": -64.0,
+        "right": 14400.0,
+        "bottom": 2112.0
+      },
+      "width": 272,
+      "height": 272,
+      "haloPixels": 8,
+      "bytes": 4357,
+      "sha256": "9c887e53e9f4cdad0d5f694ef0663abffe767a84fafa4a9d52f9ce398fd88dc6"
+    },
+    {
+      "column": 7,
+      "row": 0,
+      "file": "roads/lod--1/tile-c0007-r0000.png",
+      "coreBounds": {
+        "left": 14336.0,
+        "top": 0.0,
+        "right": 16384.0,
+        "bottom": 2048.0
+      },
+      "paddedBounds": {
+        "left": 14272.0,
+        "top": -64.0,
+        "right": 16448.0,
+        "bottom": 2112.0
+      },
+      "width": 272,
+      "height": 272,
+      "haloPixels": 8,
+      "bytes": 4965,
+      "sha256": "f587362851b8e01a63a6dac47ed7c094465a6a182c926c2d4026490339f90922"
+    },
+    {
+      "column": 8,
+      "row": 0,
+      "file": "roads/lod--1/tile-c0008-r0000.png",
+      "coreBounds": {
+        "left": 16384.0,
+        "top": 0.0,
+        "right": 18432.0,
+        "bottom": 2048.0
+      },
+      "paddedBounds": {
+        "left": 16320.0,
+        "top": -64.0,
+        "right": 18496.0,
+        "bottom": 2112.0
+      },
+      "width": 272,
+      "height": 272,
+      "haloPixels": 8,
+      "bytes": 1775,
+      "sha256": "e79f4cf03dbe1f6df90da72640eaa9d513cb015b23db3098536368371a806947"
+    },
+    {
+      "column": 9,
+      "row": 0,
+      "file": "roads/lod--1/tile-c0009-r0000.png",
+      "coreBounds": {
+        "left": 18432.0,
+        "top": 0.0,
+        "right": 19456.0,
+        "bottom": 2048.0
+      },
+      "paddedBounds": {
+        "left": 18368.0,
+        "top": -64.0,
+        "right": 19520.0,
+        "bottom": 2112.0
+      },
+      "width": 144,
+      "height": 272,
+      "haloPixels": 8,
+      "bytes": 5594,
+      "sha256": "b2f47998b461a93c16b5460aef9706504f1a79cd377ae37cc7e68b4d0e023c19"
+    },
+    {
+      "column": 0,
+      "row": 1,
+      "file": "roads/lod--1/tile-c0000-r0001.png",
+      "coreBounds": {
+        "left": 0.0,
+        "top": 2048.0,
+        "right": 2048.0,
+        "bottom": 4096.0
+      },
+      "paddedBounds": {
+        "left": -64.0,
+        "top": 1984.0,
+        "right": 2112.0,
+        "bottom": 4160.0
+      },
+      "width": 272,
+      "height": 272,
+      "haloPixels": 8,
+      "bytes": 6107,
+      "sha256": "887a860ed9e1b961e285188bdb623eb2305579dddbd99061f1381a6628d4c459"
+    },
+    {
+      "column": 1,
+      "row": 1,
+      "file": "roads/lod--1/tile-c0001-r0001.png",
+      "coreBounds": {
+        "left": 2048.0,
+        "top": 2048.0,
+        "right": 4096.0,
+        "bottom": 4096.0
+      },
+      "paddedBounds": {
+        "left": 1984.0,
+        "top": 1984.0,
+        "right": 4160.0,
+        "bottom": 4160.0
+      },
+      "width": 272,
+      "height": 272,
+      "haloPixels": 8,
+      "bytes": 3867,
+      "sha256": "c33198750793c1ba3dede9316869c20eb867ac288978a38ab3729b07ed08d6fe"
+    },
+    {
+      "column": 2,
+      "row": 1,
+      "file": "roads/lod--1/tile-c0002-r0001.png",
+      "coreBounds": {
+        "left": 4096.0,
+        "top": 2048.0,
+        "right": 6144.0,
+        "bottom": 4096.0
+      },
+      "paddedBounds": {
+        "left": 4032.0,
+        "top": 1984.0,
+        "right": 6208.0,
+        "bottom": 4160.0
+      },
+      "width": 272,
+      "height": 272,
+      "haloPixels": 8,
+      "bytes": 4452,
+      "sha256": "fa8c789a4c603328d52c619e22660f464e1a18f5b121d169004e8cf30d99e663"
+    },
+    {
+      "column": 3,
+      "row": 1,
+      "file": "roads/lod--1/tile-c0003-r0001.png",
+      "coreBounds": {
+        "left": 6144.0,
+        "top": 2048.0,
+        "right": 8192.0,
+        "bottom": 4096.0
+      },
+      "paddedBounds": {
+        "left": 6080.0,
+        "top": 1984.0,
+        "right": 8256.0,
+        "bottom": 4160.0
+      },
+      "width": 272,
+      "height": 272,
+      "haloPixels": 8,
+      "bytes": 5645,
+      "sha256": "413433ea004a2c680a29749792d185d906ec1668d22dfaed8354554b5273061f"
+    },
+    {
+      "column": 4,
+      "row": 1,
+      "file": "roads/lod--1/tile-c0004-r0001.png",
+      "coreBounds": {
+        "left": 8192.0,
+        "top": 2048.0,
+        "right": 10240.0,
+        "bottom": 4096.0
+      },
+      "paddedBounds": {
+        "left": 8128.0,
+        "top": 1984.0,
+        "right": 10304.0,
+        "bottom": 4160.0
+      },
+      "width": 272,
+      "height": 272,
+      "haloPixels": 8,
+      "bytes": 367,
+      "sha256": "4f6c26a687ff50bf9220d601d26a2fd482a06728af4548114b70e55c76e6fe43"
+    },
+    {
+      "column": 5,
+      "row": 1,
+      "file": "roads/lod--1/tile-c0005-r0001.png",
+      "coreBounds": {
+        "left": 10240.0,
+        "top": 2048.0,
+        "right": 12288.0,
+        "bottom": 4096.0
+      },
+      "paddedBounds": {
+        "left": 10176.0,
+        "top": 1984.0,
+        "right": 12352.0,
+        "bottom": 4160.0
+      },
+      "width": 272,
+      "height": 272,
+      "haloPixels": 8,
+      "bytes": 8822,
+      "sha256": "88c29c981f98257b2f01586d286442bb1bff8ee6f9c06174141d45148125a77b"
+    },
+    {
+      "column": 6,
+      "row": 1,
+      "file": "roads/lod--1/tile-c0006-r0001.png",
+      "coreBounds": {
+        "left": 12288.0,
+        "top": 2048.0,
+        "right": 14336.0,
+        "bottom": 4096.0
+      },
+      "paddedBounds": {
+        "left": 12224.0,
+        "top": 1984.0,
+        "right": 14400.0,
+        "bottom": 4160.0
+      },
+      "width": 272,
+      "height": 272,
+      "haloPixels": 8,
+      "bytes": 5645,
+      "sha256": "413433ea004a2c680a29749792d185d906ec1668d22dfaed8354554b5273061f"
+    },
+    {
+      "column": 7,
+      "row": 1,
+      "file": "roads/lod--1/tile-c0007-r0001.png",
+      "coreBounds": {
+        "left": 14336.0,
+        "top": 2048.0,
+        "right": 16384.0,
+        "bottom": 4096.0
+      },
+      "paddedBounds": {
+        "left": 14272.0,
+        "top": 1984.0,
+        "right": 16448.0,
+        "bottom": 4160.0
+      },
+      "width": 272,
+      "height": 272,
+      "haloPixels": 8,
+      "bytes": 3867,
+      "sha256": "c33198750793c1ba3dede9316869c20eb867ac288978a38ab3729b07ed08d6fe"
+    },
+    {
+      "column": 8,
+      "row": 1,
+      "file": "roads/lod--1/tile-c0008-r0001.png",
+      "coreBounds": {
+        "left": 16384.0,
+        "top": 2048.0,
+        "right": 18432.0,
+        "bottom": 4096.0
+      },
+      "paddedBounds": {
+        "left": 16320.0,
+        "top": 1984.0,
+        "right": 18496.0,
+        "bottom": 4160.0
+      },
+      "width": 272,
+      "height": 272,
+      "haloPixels": 8,
+      "bytes": 4452,
+      "sha256": "fa8c789a4c603328d52c619e22660f464e1a18f5b121d169004e8cf30d99e663"
+    },
+    {
+      "column": 9,
+      "row": 1,
+      "file": "roads/lod--1/tile-c0009-r0001.png",
+      "coreBounds": {
+        "left": 18432.0,
+        "top": 2048.0,
+        "right": 19456.0,
+        "bottom": 4096.0
+      },
+      "paddedBounds": {
+        "left": 18368.0,
+        "top": 1984.0,
+        "right": 19520.0,
+        "bottom": 4160.0
+      },
+      "width": 144,
+      "height": 272,
+      "haloPixels": 8,
+      "bytes": 3687,
+      "sha256": "07efaf4355a2cea18aa208ead50ba6f387890201f93d8336e50437dec1c8766b"
+    },
+    {
+      "column": 0,
+      "row": 2,
+      "file": "roads/lod--1/tile-c0000-r0002.png",
+      "coreBounds": {
+        "left": 0.0,
+        "top": 4096.0,
+        "right": 2048.0,
+        "bottom": 6144.0
+      },
+      "paddedBounds": {
+        "left": -64.0,
+        "top": 4032.0,
+        "right": 2112.0,
+        "bottom": 6208.0
+      },
+      "width": 272,
+      "height": 272,
+      "haloPixels": 8,
+      "bytes": 8179,
+      "sha256": "cc8d412b0bb033cc9277a0cede59d155ce1f11e8a7fbca9dce71c5b2f79c2b08"
+    },
+    {
+      "column": 1,
+      "row": 2,
+      "file": "roads/lod--1/tile-c0001-r0002.png",
+      "coreBounds": {
+        "left": 2048.0,
+        "top": 4096.0,
+        "right": 4096.0,
+        "bottom": 6144.0
+      },
+      "paddedBounds": {
+        "left": 1984.0,
+        "top": 4032.0,
+        "right": 4160.0,
+        "bottom": 6208.0
+      },
+      "width": 272,
+      "height": 272,
+      "haloPixels": 8,
+      "bytes": 7455,
+      "sha256": "4e691be2c0897cd4eb4357869ad57f221a67d47caf26deb289177815003cd85c"
+    },
+    {
+      "column": 2,
+      "row": 2,
+      "file": "roads/lod--1/tile-c0002-r0002.png",
+      "coreBounds": {
+        "left": 4096.0,
+        "top": 4096.0,
+        "right": 6144.0,
+        "bottom": 6144.0
+      },
+      "paddedBounds": {
+        "left": 4032.0,
+        "top": 4032.0,
+        "right": 6208.0,
+        "bottom": 6208.0
+      },
+      "width": 272,
+      "height": 272,
+      "haloPixels": 8,
+      "bytes": 7308,
+      "sha256": "1a28994455becebc7b9441252367a53eddbf78a09c594605cda7d775dbdd33e2"
+    },
+    {
+      "column": 3,
+      "row": 2,
+      "file": "roads/lod--1/tile-c0003-r0002.png",
+      "coreBounds": {
+        "left": 6144.0,
+        "top": 4096.0,
+        "right": 8192.0,
+        "bottom": 6144.0
+      },
+      "paddedBounds": {
+        "left": 6080.0,
+        "top": 4032.0,
+        "right": 8256.0,
+        "bottom": 6208.0
+      },
+      "width": 272,
+      "height": 272,
+      "haloPixels": 8,
+      "bytes": 7242,
+      "sha256": "508354c5d84dc42e3c37954af696e99a5696f5f5459f11b763bae3754f9f84f3"
+    },
+    {
+      "column": 4,
+      "row": 2,
+      "file": "roads/lod--1/tile-c0004-r0002.png",
+      "coreBounds": {
+        "left": 8192.0,
+        "top": 4096.0,
+        "right": 10240.0,
+        "bottom": 6144.0
+      },
+      "paddedBounds": {
+        "left": 8128.0,
+        "top": 4032.0,
+        "right": 10304.0,
+        "bottom": 6208.0
+      },
+      "width": 272,
+      "height": 272,
+      "haloPixels": 8,
+      "bytes": 6372,
+      "sha256": "8de35506d27aa1e7985799bbef6dc854e74d5a70c134b1aaff55267146e3f3cb"
+    },
+    {
+      "column": 5,
+      "row": 2,
+      "file": "roads/lod--1/tile-c0005-r0002.png",
+      "coreBounds": {
+        "left": 10240.0,
+        "top": 4096.0,
+        "right": 12288.0,
+        "bottom": 6144.0
+      },
+      "paddedBounds": {
+        "left": 10176.0,
+        "top": 4032.0,
+        "right": 12352.0,
+        "bottom": 6208.0
+      },
+      "width": 272,
+      "height": 272,
+      "haloPixels": 8,
+      "bytes": 7271,
+      "sha256": "36967cb14b653fb14bfb35486805bf8c93ed0502eedc998ad98045eac0600e61"
+    },
+    {
+      "column": 6,
+      "row": 2,
+      "file": "roads/lod--1/tile-c0006-r0002.png",
+      "coreBounds": {
+        "left": 12288.0,
+        "top": 4096.0,
+        "right": 14336.0,
+        "bottom": 6144.0
+      },
+      "paddedBounds": {
+        "left": 12224.0,
+        "top": 4032.0,
+        "right": 14400.0,
+        "bottom": 6208.0
+      },
+      "width": 272,
+      "height": 272,
+      "haloPixels": 8,
+      "bytes": 7242,
+      "sha256": "508354c5d84dc42e3c37954af696e99a5696f5f5459f11b763bae3754f9f84f3"
+    },
+    {
+      "column": 7,
+      "row": 2,
+      "file": "roads/lod--1/tile-c0007-r0002.png",
+      "coreBounds": {
+        "left": 14336.0,
+        "top": 4096.0,
+        "right": 16384.0,
+        "bottom": 6144.0
+      },
+      "paddedBounds": {
+        "left": 14272.0,
+        "top": 4032.0,
+        "right": 16448.0,
+        "bottom": 6208.0
+      },
+      "width": 272,
+      "height": 272,
+      "haloPixels": 8,
+      "bytes": 7455,
+      "sha256": "4e691be2c0897cd4eb4357869ad57f221a67d47caf26deb289177815003cd85c"
+    },
+    {
+      "column": 8,
+      "row": 2,
+      "file": "roads/lod--1/tile-c0008-r0002.png",
+      "coreBounds": {
+        "left": 16384.0,
+        "top": 4096.0,
+        "right": 18432.0,
+        "bottom": 6144.0
+      },
+      "paddedBounds": {
+        "left": 16320.0,
+        "top": 4032.0,
+        "right": 18496.0,
+        "bottom": 6208.0
+      },
+      "width": 272,
+      "height": 272,
+      "haloPixels": 8,
+      "bytes": 7308,
+      "sha256": "1a28994455becebc7b9441252367a53eddbf78a09c594605cda7d775dbdd33e2"
+    },
+    {
+      "column": 9,
+      "row": 2,
+      "file": "roads/lod--1/tile-c0009-r0002.png",
+      "coreBounds": {
+        "left": 18432.0,
+        "top": 4096.0,
+        "right": 19456.0,
+        "bottom": 6144.0
+      },
+      "paddedBounds": {
+        "left": 18368.0,
+        "top": 4032.0,
+        "right": 19520.0,
+        "bottom": 6208.0
+      },
+      "width": 144,
+      "height": 272,
+      "haloPixels": 8,
+      "bytes": 4407,
+      "sha256": "18261627069f16dd87a20e12be472e3585603dcb6469966c19c1b4009d57ee80"
+    },
+    {
+      "column": 0,
+      "row": 3,
+      "file": "roads/lod--1/tile-c0000-r0003.png",
+      "coreBounds": {
+        "left": 0.0,
+        "top": 6144.0,
+        "right": 2048.0,
+        "bottom": 8192.0
+      },
+      "paddedBounds": {
+        "left": -64.0,
+        "top": 6080.0,
+        "right": 2112.0,
+        "bottom": 8256.0
+      },
+      "width": 272,
+      "height": 272,
+      "haloPixels": 8,
+      "bytes": 5734,
+      "sha256": "7d6ee1015f587a363592df8fea807b2f87db7a5de96dceaf613b4de36ed97a32"
+    },
+    {
+      "column": 1,
+      "row": 3,
+      "file": "roads/lod--1/tile-c0001-r0003.png",
+      "coreBounds": {
+        "left": 2048.0,
+        "top": 6144.0,
+        "right": 4096.0,
+        "bottom": 8192.0
+      },
+      "paddedBounds": {
+        "left": 1984.0,
+        "top": 6080.0,
+        "right": 4160.0,
+        "bottom": 8256.0
+      },
+      "width": 272,
+      "height": 272,
+      "haloPixels": 8,
+      "bytes": 6212,
+      "sha256": "a17ba45ce02dc102579da2b121fca9f767a8dad5dfb9843307004eee37a2972f"
+    },
+    {
+      "column": 2,
+      "row": 3,
+      "file": "roads/lod--1/tile-c0002-r0003.png",
+      "coreBounds": {
+        "left": 4096.0,
+        "top": 6144.0,
+        "right": 6144.0,
+        "bottom": 8192.0
+      },
+      "paddedBounds": {
+        "left": 4032.0,
+        "top": 6080.0,
+        "right": 6208.0,
+        "bottom": 8256.0
+      },
+      "width": 272,
+      "height": 272,
+      "haloPixels": 8,
+      "bytes": 5935,
+      "sha256": "d2d40550473ea70d285c732666d210081ddf7fb7bcbf292bd30fe408d13c375d"
+    },
+    {
+      "column": 3,
+      "row": 3,
+      "file": "roads/lod--1/tile-c0003-r0003.png",
+      "coreBounds": {
+        "left": 6144.0,
+        "top": 6144.0,
+        "right": 8192.0,
+        "bottom": 8192.0
+      },
+      "paddedBounds": {
+        "left": 6080.0,
+        "top": 6080.0,
+        "right": 8256.0,
+        "bottom": 8256.0
+      },
+      "width": 272,
+      "height": 272,
+      "haloPixels": 8,
+      "bytes": 5006,
+      "sha256": "1abfabea1e5bfce0742fbef974921cb8364e3d5cdb769ece4244aa13b63e523b"
+    },
+    {
+      "column": 4,
+      "row": 3,
+      "file": "roads/lod--1/tile-c0004-r0003.png",
+      "coreBounds": {
+        "left": 8192.0,
+        "top": 6144.0,
+        "right": 10240.0,
+        "bottom": 8192.0
+      },
+      "paddedBounds": {
+        "left": 8128.0,
+        "top": 6080.0,
+        "right": 10304.0,
+        "bottom": 8256.0
+      },
+      "width": 272,
+      "height": 272,
+      "haloPixels": 8,
+      "bytes": 3989,
+      "sha256": "244c5c7edc7ecad1934b5e497f50f4edfde72e389b3ef9c75f7410bcf498bac5"
+    },
+    {
+      "column": 5,
+      "row": 3,
+      "file": "roads/lod--1/tile-c0005-r0003.png",
+      "coreBounds": {
+        "left": 10240.0,
+        "top": 6144.0,
+        "right": 12288.0,
+        "bottom": 8192.0
+      },
+      "paddedBounds": {
+        "left": 10176.0,
+        "top": 6080.0,
+        "right": 12352.0,
+        "bottom": 8256.0
+      },
+      "width": 272,
+      "height": 272,
+      "haloPixels": 8,
+      "bytes": 3867,
+      "sha256": "c33198750793c1ba3dede9316869c20eb867ac288978a38ab3729b07ed08d6fe"
+    },
+    {
+      "column": 6,
+      "row": 3,
+      "file": "roads/lod--1/tile-c0006-r0003.png",
+      "coreBounds": {
+        "left": 12288.0,
+        "top": 6144.0,
+        "right": 14336.0,
+        "bottom": 8192.0
+      },
+      "paddedBounds": {
+        "left": 12224.0,
+        "top": 6080.0,
+        "right": 14400.0,
+        "bottom": 8256.0
+      },
+      "width": 272,
+      "height": 272,
+      "haloPixels": 8,
+      "bytes": 5012,
+      "sha256": "7c12362efd11d3b679b0afebf28dfd25bfb0133bee190ae8a222cde483d7992a"
+    },
+    {
+      "column": 7,
+      "row": 3,
+      "file": "roads/lod--1/tile-c0007-r0003.png",
+      "coreBounds": {
+        "left": 14336.0,
+        "top": 6144.0,
+        "right": 16384.0,
+        "bottom": 8192.0
+      },
+      "paddedBounds": {
+        "left": 14272.0,
+        "top": 6080.0,
+        "right": 16448.0,
+        "bottom": 8256.0
+      },
+      "width": 272,
+      "height": 272,
+      "haloPixels": 8,
+      "bytes": 6212,
+      "sha256": "a17ba45ce02dc102579da2b121fca9f767a8dad5dfb9843307004eee37a2972f"
+    },
+    {
+      "column": 8,
+      "row": 3,
+      "file": "roads/lod--1/tile-c0008-r0003.png",
+      "coreBounds": {
+        "left": 16384.0,
+        "top": 6144.0,
+        "right": 18432.0,
+        "bottom": 8192.0
+      },
+      "paddedBounds": {
+        "left": 16320.0,
+        "top": 6080.0,
+        "right": 18496.0,
+        "bottom": 8256.0
+      },
+      "width": 272,
+      "height": 272,
+      "haloPixels": 8,
+      "bytes": 5935,
+      "sha256": "d2d40550473ea70d285c732666d210081ddf7fb7bcbf292bd30fe408d13c375d"
+    },
+    {
+      "column": 9,
+      "row": 3,
+      "file": "roads/lod--1/tile-c0009-r0003.png",
+      "coreBounds": {
+        "left": 18432.0,
+        "top": 6144.0,
+        "right": 19456.0,
+        "bottom": 8192.0
+      },
+      "paddedBounds": {
+        "left": 18368.0,
+        "top": 6080.0,
+        "right": 19520.0,
+        "bottom": 8256.0
+      },
+      "width": 144,
+      "height": 272,
+      "haloPixels": 8,
+      "bytes": 3513,
+      "sha256": "4db6281ab23f70ba0bbb07a01072b93cb50e43627fcea9c74ace7ae482c4849b"
+    },
+    {
+      "column": 0,
+      "row": 4,
+      "file": "roads/lod--1/tile-c0000-r0004.png",
+      "coreBounds": {
+        "left": 0.0,
+        "top": 8192.0,
+        "right": 2048.0,
+        "bottom": 10240.0
+      },
+      "paddedBounds": {
+        "left": -64.0,
+        "top": 8128.0,
+        "right": 2112.0,
+        "bottom": 10304.0
+      },
+      "width": 272,
+      "height": 272,
+      "haloPixels": 8,
+      "bytes": 3105,
+      "sha256": "884e59866b6dbdd86b6052b894a6abf6ddfeefd8bf927514000c948de50efcd9"
+    },
+    {
+      "column": 1,
+      "row": 4,
+      "file": "roads/lod--1/tile-c0001-r0004.png",
+      "coreBounds": {
+        "left": 2048.0,
+        "top": 8192.0,
+        "right": 4096.0,
+        "bottom": 10240.0
+      },
+      "paddedBounds": {
+        "left": 1984.0,
+        "top": 8128.0,
+        "right": 4160.0,
+        "bottom": 10304.0
+      },
+      "width": 272,
+      "height": 272,
+      "haloPixels": 8,
+      "bytes": 6171,
+      "sha256": "448ac3fe21406d41889cecb1513c5e8fa8529ab8195a70e5f3463476bc1a8a5d"
+    },
+    {
+      "column": 2,
+      "row": 4,
+      "file": "roads/lod--1/tile-c0002-r0004.png",
+      "coreBounds": {
+        "left": 4096.0,
+        "top": 8192.0,
+        "right": 6144.0,
+        "bottom": 10240.0
+      },
+      "paddedBounds": {
+        "left": 4032.0,
+        "top": 8128.0,
+        "right": 6208.0,
+        "bottom": 10304.0
+      },
+      "width": 272,
+      "height": 272,
+      "haloPixels": 8,
+      "bytes": 5019,
+      "sha256": "5a544de5bc0dbc73b077a32e2ea3a8d406ad5aa6beac9123b55b3c265a9baa98"
+    },
+    {
+      "column": 3,
+      "row": 4,
+      "file": "roads/lod--1/tile-c0003-r0004.png",
+      "coreBounds": {
+        "left": 6144.0,
+        "top": 8192.0,
+        "right": 8192.0,
+        "bottom": 10240.0
+      },
+      "paddedBounds": {
+        "left": 6080.0,
+        "top": 8128.0,
+        "right": 8256.0,
+        "bottom": 10304.0
+      },
+      "width": 272,
+      "height": 272,
+      "haloPixels": 8,
+      "bytes": 3989,
+      "sha256": "244c5c7edc7ecad1934b5e497f50f4edfde72e389b3ef9c75f7410bcf498bac5"
+    },
+    {
+      "column": 4,
+      "row": 4,
+      "file": "roads/lod--1/tile-c0004-r0004.png",
+      "coreBounds": {
+        "left": 8192.0,
+        "top": 8192.0,
+        "right": 10240.0,
+        "bottom": 10240.0
+      },
+      "paddedBounds": {
+        "left": 8128.0,
+        "top": 8128.0,
+        "right": 10304.0,
+        "bottom": 10304.0
+      },
+      "width": 272,
+      "height": 272,
+      "haloPixels": 8,
+      "bytes": 5680,
+      "sha256": "530fe6ebcfd13de10d4b800667ebac606c9fcb65209129d63d51ce53ed2465a3"
+    },
+    {
+      "column": 5,
+      "row": 4,
+      "file": "roads/lod--1/tile-c0005-r0004.png",
+      "coreBounds": {
+        "left": 10240.0,
+        "top": 8192.0,
+        "right": 12288.0,
+        "bottom": 10240.0
+      },
+      "paddedBounds": {
+        "left": 10176.0,
+        "top": 8128.0,
+        "right": 12352.0,
+        "bottom": 10304.0
+      },
+      "width": 272,
+      "height": 272,
+      "haloPixels": 8,
+      "bytes": 5567,
+      "sha256": "0ab4f577d5d2e63868e9cc5bfb92456c7cc1305298cf432985f69e7ed3bac2f0"
+    },
+    {
+      "column": 6,
+      "row": 4,
+      "file": "roads/lod--1/tile-c0006-r0004.png",
+      "coreBounds": {
+        "left": 12288.0,
+        "top": 8192.0,
+        "right": 14336.0,
+        "bottom": 10240.0
+      },
+      "paddedBounds": {
+        "left": 12224.0,
+        "top": 8128.0,
+        "right": 14400.0,
+        "bottom": 10304.0
+      },
+      "width": 272,
+      "height": 272,
+      "haloPixels": 8,
+      "bytes": 6212,
+      "sha256": "a17ba45ce02dc102579da2b121fca9f767a8dad5dfb9843307004eee37a2972f"
+    },
+    {
+      "column": 7,
+      "row": 4,
+      "file": "roads/lod--1/tile-c0007-r0004.png",
+      "coreBounds": {
+        "left": 14336.0,
+        "top": 8192.0,
+        "right": 16384.0,
+        "bottom": 10240.0
+      },
+      "paddedBounds": {
+        "left": 14272.0,
+        "top": 8128.0,
+        "right": 16448.0,
+        "bottom": 10304.0
+      },
+      "width": 272,
+      "height": 272,
+      "haloPixels": 8,
+      "bytes": 6171,
+      "sha256": "448ac3fe21406d41889cecb1513c5e8fa8529ab8195a70e5f3463476bc1a8a5d"
+    },
+    {
+      "column": 8,
+      "row": 4,
+      "file": "roads/lod--1/tile-c0008-r0004.png",
+      "coreBounds": {
+        "left": 16384.0,
+        "top": 8192.0,
+        "right": 18432.0,
+        "bottom": 10240.0
+      },
+      "paddedBounds": {
+        "left": 16320.0,
+        "top": 8128.0,
+        "right": 18496.0,
+        "bottom": 10304.0
+      },
+      "width": 272,
+      "height": 272,
+      "haloPixels": 8,
+      "bytes": 5006,
+      "sha256": "1abfabea1e5bfce0742fbef974921cb8364e3d5cdb769ece4244aa13b63e523b"
+    },
+    {
+      "column": 9,
+      "row": 4,
+      "file": "roads/lod--1/tile-c0009-r0004.png",
+      "coreBounds": {
+        "left": 18432.0,
+        "top": 8192.0,
+        "right": 19456.0,
+        "bottom": 10240.0
+      },
+      "paddedBounds": {
+        "left": 18368.0,
+        "top": 8128.0,
+        "right": 19520.0,
+        "bottom": 10304.0
+      },
+      "width": 144,
+      "height": 272,
+      "haloPixels": 8,
+      "bytes": 3513,
+      "sha256": "4db6281ab23f70ba0bbb07a01072b93cb50e43627fcea9c74ace7ae482c4849b"
+    },
+    {
+      "column": 0,
+      "row": 5,
+      "file": "roads/lod--1/tile-c0000-r0005.png",
+      "coreBounds": {
+        "left": 0.0,
+        "top": 10240.0,
+        "right": 2048.0,
+        "bottom": 12288.0
+      },
+      "paddedBounds": {
+        "left": -64.0,
+        "top": 10176.0,
+        "right": 2112.0,
+        "bottom": 12352.0
+      },
+      "width": 272,
+      "height": 272,
+      "haloPixels": 8,
+      "bytes": 8296,
+      "sha256": "01ac5af55c7ffc2288f09f9bc34569437f858fd39cc73782173c388d5f1b2fda"
+    },
+    {
+      "column": 1,
+      "row": 5,
+      "file": "roads/lod--1/tile-c0001-r0005.png",
+      "coreBounds": {
+        "left": 2048.0,
+        "top": 10240.0,
+        "right": 4096.0,
+        "bottom": 12288.0
+      },
+      "paddedBounds": {
+        "left": 1984.0,
+        "top": 10176.0,
+        "right": 4160.0,
+        "bottom": 12352.0
+      },
+      "width": 272,
+      "height": 272,
+      "haloPixels": 8,
+      "bytes": 5048,
+      "sha256": "25e9fc228bd2171e548469ab8de3768d7578a6a353855cb06895d0b7cea1a315"
+    },
+    {
+      "column": 2,
+      "row": 5,
+      "file": "roads/lod--1/tile-c0002-r0005.png",
+      "coreBounds": {
+        "left": 4096.0,
+        "top": 10240.0,
+        "right": 6144.0,
+        "bottom": 12288.0
+      },
+      "paddedBounds": {
+        "left": 4032.0,
+        "top": 10176.0,
+        "right": 6208.0,
+        "bottom": 12352.0
+      },
+      "width": 272,
+      "height": 272,
+      "haloPixels": 8,
+      "bytes": 4738,
+      "sha256": "19b32499665a6f8eadd499bc991ad1cda9f1d1a7a7e3bfc6198938ce93ce724a"
+    },
+    {
+      "column": 3,
+      "row": 5,
+      "file": "roads/lod--1/tile-c0003-r0005.png",
+      "coreBounds": {
+        "left": 6144.0,
+        "top": 10240.0,
+        "right": 8192.0,
+        "bottom": 12288.0
+      },
+      "paddedBounds": {
+        "left": 6080.0,
+        "top": 10176.0,
+        "right": 8256.0,
+        "bottom": 12352.0
+      },
+      "width": 272,
+      "height": 272,
+      "haloPixels": 8,
+      "bytes": 4937,
+      "sha256": "56b6b0c9f6435a70c2f128bee1fd6ea1843b0dc37a1eab7198daf8e2e622a185"
+    },
+    {
+      "column": 4,
+      "row": 5,
+      "file": "roads/lod--1/tile-c0004-r0005.png",
+      "coreBounds": {
+        "left": 8192.0,
+        "top": 10240.0,
+        "right": 10240.0,
+        "bottom": 12288.0
+      },
+      "paddedBounds": {
+        "left": 8128.0,
+        "top": 10176.0,
+        "right": 10304.0,
+        "bottom": 12352.0
+      },
+      "width": 272,
+      "height": 272,
+      "haloPixels": 8,
+      "bytes": 4389,
+      "sha256": "aac59416ecf22a7bcc73d9e7ab4465d80c484a528f6312e3e641b42ef71b482c"
+    },
+    {
+      "column": 5,
+      "row": 5,
+      "file": "roads/lod--1/tile-c0005-r0005.png",
+      "coreBounds": {
+        "left": 10240.0,
+        "top": 10240.0,
+        "right": 12288.0,
+        "bottom": 12288.0
+      },
+      "paddedBounds": {
+        "left": 10176.0,
+        "top": 10176.0,
+        "right": 12352.0,
+        "bottom": 12352.0
+      },
+      "width": 272,
+      "height": 272,
+      "haloPixels": 8,
+      "bytes": 4843,
+      "sha256": "e80fc08a7fd12dacd07c3a118693e258ef87cda82ef8df95891184b26b0cc532"
+    },
+    {
+      "column": 6,
+      "row": 5,
+      "file": "roads/lod--1/tile-c0006-r0005.png",
+      "coreBounds": {
+        "left": 12288.0,
+        "top": 10240.0,
+        "right": 14336.0,
+        "bottom": 12288.0
+      },
+      "paddedBounds": {
+        "left": 12224.0,
+        "top": 10176.0,
+        "right": 14400.0,
+        "bottom": 12352.0
+      },
+      "width": 272,
+      "height": 272,
+      "haloPixels": 8,
+      "bytes": 6971,
+      "sha256": "fe9e2010b28ce82b87dc94ed712ef81615b23e75104e93003d2f8763df35d7bf"
+    },
+    {
+      "column": 7,
+      "row": 5,
+      "file": "roads/lod--1/tile-c0007-r0005.png",
+      "coreBounds": {
+        "left": 14336.0,
+        "top": 10240.0,
+        "right": 16384.0,
+        "bottom": 12288.0
+      },
+      "paddedBounds": {
+        "left": 14272.0,
+        "top": 10176.0,
+        "right": 16448.0,
+        "bottom": 12352.0
+      },
+      "width": 272,
+      "height": 272,
+      "haloPixels": 8,
+      "bytes": 4951,
+      "sha256": "515a5cd48564ea10b145333cfb4d46e4fb2165441be4f9802e1e2b3cc612b998"
+    },
+    {
+      "column": 8,
+      "row": 5,
+      "file": "roads/lod--1/tile-c0008-r0005.png",
+      "coreBounds": {
+        "left": 16384.0,
+        "top": 10240.0,
+        "right": 18432.0,
+        "bottom": 12288.0
+      },
+      "paddedBounds": {
+        "left": 16320.0,
+        "top": 10176.0,
+        "right": 18496.0,
+        "bottom": 12352.0
+      },
+      "width": 272,
+      "height": 272,
+      "haloPixels": 8,
+      "bytes": 4809,
+      "sha256": "6fd1d5aa932bec7dcddb76bfcf7318177d99ba24468d67c5c0e28be630f35a78"
+    },
+    {
+      "column": 9,
+      "row": 5,
+      "file": "roads/lod--1/tile-c0009-r0005.png",
+      "coreBounds": {
+        "left": 18432.0,
+        "top": 10240.0,
+        "right": 19456.0,
+        "bottom": 12288.0
+      },
+      "paddedBounds": {
+        "left": 18368.0,
+        "top": 10176.0,
+        "right": 19520.0,
+        "bottom": 12352.0
+      },
+      "width": 144,
+      "height": 272,
+      "haloPixels": 8,
+      "bytes": 5500,
+      "sha256": "cb63c242a7877d5707e8dcd6ef4373cc82f8d55e56e71d306d47d1affe60300e"
+    }
+  ]
+}

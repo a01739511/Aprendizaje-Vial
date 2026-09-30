@@ -1,8 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">
-    <!-- The four-panel composition is the app identity; keep it intact. -->
+    <!-- Keep both adaptive layers aligned so launchers do not synthesize a legacy backplate. -->
     <background android:drawable="@drawable/ic_launcher_full" />
-    <!-- Intentionally empty: the artwork is already composited in the background. -->
-    <foreground android:drawable="@drawable/ic_launcher_foreground_empty" />
+    <foreground android:drawable="@drawable/ic_launcher_full" />
     <monochrome android:drawable="@drawable/ic_launcher_monochrome" />
 </adaptive-icon>

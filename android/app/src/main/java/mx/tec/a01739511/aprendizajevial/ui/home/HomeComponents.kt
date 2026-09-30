@@ -17,11 +17,12 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.requiredSize
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.compositionLocalOf
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -31,6 +32,8 @@ import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.clipRect
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
@@ -38,11 +41,15 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import mx.tec.a01739511.aprendizajevial.R
+import mx.tec.a01739511.aprendizajevial.core.animation.AnimationProfile
+import mx.tec.a01739511.aprendizajevial.core.animation.AnimationProfileProvider
 import mx.tec.a01739511.aprendizajevial.ui.theme.AdoInk
 import mx.tec.a01739511.aprendizajevial.ui.theme.AdoPurple
 import mx.tec.a01739511.aprendizajevial.ui.theme.AdoPurpleDeep
@@ -50,6 +57,9 @@ import mx.tec.a01739511.aprendizajevial.ui.theme.AdoRed
 import mx.tec.a01739511.aprendizajevial.ui.theme.AdoWhite
 
 private val BrandFont = FontFamily.SansSerif
+
+/** Progress emitted by the session audio coordinator for every music icon. */
+val LocalMusicMuteProgress = compositionLocalOf<Float?> { null }
 
 enum class MobilityIcon {
     Star, Shield, Store, Settings, Info, Person, Group, Pin, Sign,
@@ -130,11 +140,12 @@ fun UtilityButton(
     labelSize: TextUnit = 12.sp,
     onClick: (() -> Unit)? = null,
     showBorder: Boolean = true,
-    showLabel: Boolean = true
+    showLabel: Boolean = true,
+    iconContent: (@Composable (Dp) -> Unit)? = null
 ) {
     Surface(
         modifier = modifier.then(
-            if (onClick == null) Modifier else Modifier.clickable(onClick = onClick)
+            if (onClick == null) Modifier else Modifier.interactiveClickable(onClick = onClick)
         ),
         shape = RoundedCornerShape(18.dp),
         color = Color.Transparent,
@@ -145,7 +156,9 @@ fun UtilityButton(
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.Center
         ) {
-            if (iconRes == null) {
+            if (iconContent != null) {
+                iconContent(iconSize)
+            } else if (iconRes == null) {
                 MobilityIconView(icon = icon, tint = AdoWhite, modifier = Modifier.size(iconSize))
             } else {
                 FinalSpriteIcon(iconRes, Modifier.size(iconSize), label)
@@ -169,18 +182,72 @@ fun MusicToggleButton(
     musicEnabled: Boolean,
     onMusicToggle: () -> Unit,
     modifier: Modifier = Modifier,
-    iconSize: Dp = 38.dp
+    iconSize: Dp = 38.dp,
+    animationProfile: AnimationProfile? = null
 ) {
+    val context = LocalContext.current
+    val resolvedAnimationProfile = animationProfile
+        ?: AnimationProfileProvider.rememberCurrent(context)
+
     UtilityButton(
         label = "MÚSICA",
-        icon = if (musicEnabled) MobilityIcon.VolumeOn else MobilityIcon.VolumeOff,
-        iconRes = if (musicEnabled) R.drawable.ado_icon_music_on else R.drawable.ado_icon_music_off,
+        icon = MobilityIcon.VolumeOn,
+        iconRes = R.drawable.ado_icon_music_on,
         modifier = modifier,
         iconSize = iconSize,
         onClick = onMusicToggle,
         showBorder = false,
-        showLabel = false
+        showLabel = false,
+        iconContent = { size ->
+            MusicMuteIcon(
+                musicEnabled = musicEnabled,
+                iconSize = size,
+                animationProfile = resolvedAnimationProfile
+            )
+        }
     )
+}
+
+@Composable
+private fun MusicMuteIcon(
+    musicEnabled: Boolean,
+    iconSize: Dp,
+    animationProfile: AnimationProfile
+) {
+    val progress = LocalMusicMuteProgress.current
+        ?: if (musicEnabled) 0f else 1f
+
+    Box(
+        modifier = Modifier
+            .size(iconSize)
+            .clip(RoundedCornerShape(0.dp))
+    ) {
+        FinalSpriteIcon(
+            resource = R.drawable.ado_icon_music_on,
+            modifier = Modifier.fillMaxSize(),
+            contentDescription = "MÚSICA"
+        )
+        Canvas(Modifier.fillMaxSize()) {
+            val start = Offset(size.width * .16f, size.height * .09f)
+            val end = Offset(size.width * .90f, size.height * .83f)
+            val normalizedProgress = progress.coerceIn(0f, 1f)
+            if (normalizedProgress > 0f) {
+                val currentEnd = Offset(
+                    x = start.x + (end.x - start.x) * normalizedProgress,
+                    y = start.y + (end.y - start.y) * normalizedProgress
+                )
+                clipRect {
+                    drawLine(
+                        color = AdoRed,
+                        start = start,
+                        end = currentEnd,
+                        strokeWidth = size.minDimension * .105f,
+                        cap = StrokeCap.Round
+                    )
+                }
+            }
+        }
+    }
 }
 
 @Composable
@@ -219,7 +286,7 @@ fun ModeCard(
 ) {
     Surface(
         modifier = modifier.then(
-            if (onClick == null) Modifier else Modifier.clickable(onClick = onClick)
+            if (onClick == null) Modifier else Modifier.interactiveClickable(onClick = onClick)
         ),
         shape = RoundedCornerShape(20.dp),
         color = AdoWhite,
@@ -293,7 +360,8 @@ internal fun AdoBackButton(
         modifier = modifier
             .size(buttonSize)
             .clip(shape)
-            .clickable(onClick = onClick),
+            .interactiveClickable(onClick = onClick)
+            .testTag("app-back"),
         shape = shape,
         color = AdoPurpleDeep.copy(alpha = containerAlpha),
         border = BorderStroke(1.dp, AdoWhite.copy(alpha = borderAlpha))

@@ -1,0 +1,123 @@
+{
+  "schemaVersion": 1,
+  "mapVersion": "individual-terra-v1",
+  "grid": {
+    "worldWidth": 19456.0,
+    "worldHeight": 12288.0,
+    "baseTileWorldSize": 1024.0,
+    "tilePixelSize": 256,
+    "paddingWorld": 64.0,
+    "minimumLod": -4,
+    "maximumLod": 0
+  },
+  "layers": [
+    {
+      "layer": "roads",
+      "source": "road-geometry-v1.json",
+      "renderer": "raster-tiles-offline",
+      "version": "roads-v1",
+      "cachePolicy": "MEMORY",
+      "lods": [
+        {
+          "lod": -4,
+          "columns": 2,
+          "rows": 1,
+          "bounds": {
+            "left": 0.0,
+            "top": 0.0,
+            "right": 19456.0,
+            "bottom": 12288.0
+          },
+          "tilePixelSize": 256,
+          "paddingWorld": 64.0,
+          "format": "png",
+          "totalBytes": 14752,
+          "indexSha256": "4203cabf5756ba5d32a51f4f6e24962b993e569e5b427ed383805d3ec17b4933",
+          "indexFile": "roads/lod--4/index.json"
+        },
+        {
+          "lod": -3,
+          "columns": 3,
+          "rows": 2,
+          "bounds": {
+            "left": 0.0,
+            "top": 0.0,
+            "right": 19456.0,
+            "bottom": 12288.0
+          },
+          "tilePixelSize": 256,
+          "paddingWorld": 64.0,
+          "format": "png",
+          "totalBytes": 59606,
+          "indexSha256": "7bbdabc72015619561a2fcf6411058bda877a4319c22d02ef54b4c607d4203d9",
+          "indexFile": "roads/lod--3/index.json"
+        },
+        {
+          "lod": -2,
+          "columns": 5,
+          "rows": 3,
+          "bounds": {
+            "left": 0.0,
+            "top": 0.0,
+            "right": 19456.0,
+            "bottom": 12288.0
+          },
+          "tilePixelSize": 256,
+          "paddingWorld": 64.0,
+          "format": "png",
+          "totalBytes": 145641,
+          "indexSha256": "741075ea89880325cd53ff807032f9a5beca46ce858407f13a5756d4d05c57de",
+          "indexFile": "roads/lod--2/index.json"
+        },
+        {
+          "lod": -1,
+          "columns": 10,
+          "rows": 6,
+          "bounds": {
+            "left": 0.0,
+            "top": 0.0,
+            "right": 19456.0,
+            "bottom": 12288.0
+          },
+          "tilePixelSize": 256,
+          "paddingWorld": 64.0,
+          "format": "png",
+          "totalBytes": 324405,
+          "indexSha256": "5e7fdd357070d85170d89e242647be3341a25791db0ccf49bf4bf449eae22807",
+          "indexFile": "roads/lod--1/index.json"
+        },
+        {
+          "lod": 0,
+          "columns": 19,
+          "rows": 12,
+          "bounds": {
+            "left": 0.0,
+            "top": 0.0,
+            "right": 19456.0,
+            "bottom": 12288.0
+          },
+          "tilePixelSize": 256,
+          "paddingWorld": 64.0,
+          "format": "png",
+          "totalBytes": 380412,
+          "indexSha256": "78a1d2fb98e9348edc175b2b4f7555b9e449cd46afb24dcb406681a2f6151d6f",
+          "indexFile": "roads/lod-0/index.json"
+        }
+      ]
+    }
+  ],
+  "slots": [],
+  "generator": {
+    "name": "generate_road_tiles.py",
+    "version": "1",
+    "vectorInterpretations": 1,
+    "sourceSha256": "4bde2f55ee81d12a4cbff58458746d26c7d68f8acdcf51fb50070bf34f8887c3",
+    "svgSha256": "e4bd289a14d4a50138235cf40dfba15f060ffd5231a876248bac4377c6975eac",
+    "maxRasterDimensions": {
+      "width": 4864,
+      "height": 3072
+    },
+    "resampling": "Pillow-LANCZOS-from-maximum-LOD",
+    "runtimeArtifact": "tiles-and-index-only"
+  }
+}
