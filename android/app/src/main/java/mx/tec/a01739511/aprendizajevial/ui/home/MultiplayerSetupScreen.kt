@@ -756,7 +756,7 @@ private fun MiniGameListScreenImpl(
             AnchoredNonModalGuidance(
                 visible = showPlayGuidance.value,
                 message = "Selecciona los minijuegos para poder jugar.",
-                characterPainter = painterResource(R.drawable.podium_character_j1),
+                characterPainter = painterResource(R.drawable.player_character_j1),
                 characterContentDescription = "Personaje del podio",
                 anchorBoundsInRoot = playButtonBounds.value ?: Rect.Zero,
                 animationProfile = resolvedAnimationProfile,

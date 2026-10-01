@@ -8,6 +8,36 @@ import org.junit.Test
 
 class IndividualMapChromeLayoutPolicyTest {
     @Test
+    fun compactAndRegularChromeFollowTheSharedHeightCutoff() {
+        val justBelowCutoff = requireNotNull(
+            IndividualMapChromeLayoutPolicy.resolve(
+                viewportWidthPx = 1_520,
+                viewportHeightPx = 918,
+                density = 2.0
+            )
+        )
+        val atCutoff = requireNotNull(
+            IndividualMapChromeLayoutPolicy.resolve(
+                viewportWidthPx = 1_520,
+                viewportHeightPx = 920,
+                density = 2.0
+            )
+        )
+
+        assertEquals(IndividualMapTitlePlacement.CENTER, justBelowCutoff.titlePlacement)
+        assertEquals(220.0, justBelowCutoff.titleWidthDp, 0.0)
+        assertEquals(40.0, justBelowCutoff.titleHeightDp, 0.0)
+        assertEquals(10.0, justBelowCutoff.titleTopInsetDp, 0.0)
+        assertEquals(270.0, justBelowCutoff.titleStartInsetDp, 0.0)
+
+        assertEquals(IndividualMapTitlePlacement.CENTER, atCutoff.titlePlacement)
+        assertEquals(300.0, atCutoff.titleWidthDp, 0.0)
+        assertEquals(52.0, atCutoff.titleHeightDp, 0.0)
+        assertEquals(20.0, atCutoff.titleTopInsetDp, 0.0)
+        assertEquals(230.0, atCutoff.titleStartInsetDp, 0.0)
+    }
+
+    @Test
     fun incompleteViewportDefersChromeLayoutUntilMeasurementIsValid() {
         assertNull(IndividualMapChromeLayoutPolicy.resolve(0, 1_080, 3.0))
         assertNull(IndividualMapChromeLayoutPolicy.resolve(2_340, 0, 3.0))

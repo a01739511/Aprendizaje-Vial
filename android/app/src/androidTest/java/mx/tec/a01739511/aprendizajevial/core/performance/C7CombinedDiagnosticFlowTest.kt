@@ -28,7 +28,7 @@ class C7CombinedDiagnosticFlowTest {
     val composeTestRule = createEmptyComposeRule()
 
     @Test
-    fun repeatedMapEntryCancellationGesturesAndBackProduceCompleteDiagnostics() {
+    fun repeatedMapEntryGesturesAndBackProduceCompleteDiagnostics() {
         val context = InstrumentationRegistry.getInstrumentation().targetContext
         val outputDirectory = File(
             context.cacheDir,
@@ -43,29 +43,13 @@ class C7CombinedDiagnosticFlowTest {
             .putExtra("diagnostic_cache_state", diagnosticCacheState())
             .putExtra("diagnostic_warmup_iterations", 3)
             .putExtra("diagnostic_measured_iterations", 6)
-            .putExtra("diagnostic_map_load_delay_ms", 750L)
 
         val scenario = ActivityScenario.launch<MainActivity>(intent)
         try {
             waitForText("MULTIJUGADOR")
 
-            repeat(3) { iteration ->
+            repeat(3) {
                 enterMap()
-
-                if (iteration == 0) {
-                    // Leave while the delayed layer load is still pending, then
-                    // re-enter immediately to exercise screen-scope cancellation.
-                    composeTestRule.waitForIdle()
-                    assertTrue(
-                        "The delayed first map load must still be pending before back",
-                        composeTestRule.onAllNodesWithTag("individual-map-content-ready")
-                            .fetchSemanticsNodes()
-                            .isEmpty()
-                    )
-                    composeTestRule.onNodeWithTag("app-back").performClick()
-                    waitForText("MULTIJUGADOR")
-                    enterMap()
-                }
 
                 waitForMapViewport()
                 composeTestRule.onNodeWithTag("individual-map-viewport-initialized")

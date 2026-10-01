@@ -155,6 +155,7 @@ import mx.tec.a01739511.aprendizajevial.ui.home.map.AssetBitmapWorldMapTileSourc
 import mx.tec.a01739511.aprendizajevial.ui.home.map.IllustratedMapTileBundle
 import mx.tec.a01739511.aprendizajevial.ui.home.map.IllustratedMapTileRuntime
 import mx.tec.a01739511.aprendizajevial.ui.home.map.IllustratedMapTileSnapshot
+import mx.tec.a01739511.aprendizajevial.ui.home.map.resolveIllustratedMapViewportPublication
 import mx.tec.a01739511.aprendizajevial.ui.home.map.MapTileCacheWorldMapTileStore
 import mx.tec.a01739511.aprendizajevial.ui.home.map.OfflineMapTileBundleRoots
 import mx.tec.a01739511.aprendizajevial.ui.home.map.PrebuiltWorldMapTileProvider
@@ -558,6 +559,8 @@ fun IndividualMapScreen(
                     IndividualMapPresentationState.SHELL -> "Abriendo mapa"
                     IndividualMapPresentationState.CONTENT_LOADING -> "Cargando mapa"
                     IndividualMapPresentationState.CONTENT_READY -> "Mapa listo"
+                    IndividualMapPresentationState.CONTENT_READY_WITH_FALLBACK ->
+                        "Mapa listo con vista general"
                 }
             }
     ) {
@@ -773,11 +776,16 @@ fun IndividualMapScreen(
                                 },
                                 frameTileVariant = frameTileVariant,
                                 staticObjectsEnabled = staticObjectsEnabled,
-                                onContentReady = {
-                                    if (presentationState != IndividualMapPresentationState.CONTENT_READY) {
-                                        presentationState = IndividualMapPresentationState.CONTENT_READY
+                                onContentReady = { usedOverviewFallback ->
+                                    val readyState = if (usedOverviewFallback) {
+                                        IndividualMapPresentationState.CONTENT_READY_WITH_FALLBACK
+                                    } else {
+                                        IndividualMapPresentationState.CONTENT_READY
+                                    }
+                                    if (presentationState != readyState) {
+                                        presentationState = readyState
                                         publishIndividualMapPresentationState(
-                                            state = IndividualMapPresentationState.CONTENT_READY,
+                                            state = readyState,
                                             onPresentationStateChanged = onPresentationStateChanged
                                         )
                                     }
@@ -1006,6 +1014,8 @@ private fun publishIndividualMapPresentationState(
         IndividualMapPresentationState.SHELL -> "AprendizajeVial.map.shell"
         IndividualMapPresentationState.CONTENT_LOADING -> "AprendizajeVial.map.content.loading"
         IndividualMapPresentationState.CONTENT_READY -> "AprendizajeVial.map.content.ready"
+        IndividualMapPresentationState.CONTENT_READY_WITH_FALLBACK ->
+            "AprendizajeVial.map.content.ready_with_fallback"
     }
     Trace.beginSection(traceName)
     try {
@@ -1279,7 +1289,7 @@ private fun IndividualMapContent(
     onGestureControllerChanged: (IndividualMapGestureController?) -> Unit = {},
     frameTileVariant: MapTileVariant,
     staticObjectsEnabled: Boolean = true,
-    onContentReady: () -> Unit = {},
+    onContentReady: (usedOverviewFallback: Boolean) -> Unit = {},
     onMapImageReady: () -> Unit = {}
 ) {
     val context = LocalContext.current
@@ -1713,7 +1723,7 @@ private fun IndividualMapContent(
         else -> renderedMap.pieces.isNotEmpty()
     }
     LaunchedEffect(contentReady, viewportState != null) {
-        if (contentReady && viewportState != null) onContentReady()
+        if (contentReady && viewportState != null) onContentReady(false)
     }
 
     fun applyTransformGesture(centroid: Offset, pan: Offset, zoom: Float) {
@@ -1920,7 +1930,7 @@ private fun IndividualMapIllustratedContent(
     onRenderTransformChanged: (WorldMapLayerTransform) -> Unit,
     onGestureControllerChanged: (IndividualMapGestureController?) -> Unit,
     frameTileVariant: MapTileVariant,
-    onContentReady: () -> Unit,
+    onContentReady: (usedOverviewFallback: Boolean) -> Unit,
     onMapImageReady: () -> Unit
 ) {
     val context = LocalContext.current
@@ -1965,6 +1975,10 @@ private fun IndividualMapIllustratedContent(
     }
     var tileSnapshot by remember(tileRuntime) {
         mutableStateOf<IllustratedMapTileSnapshot<Bitmap>?>(null)
+    }
+    var visibleTilesSettled by remember(tileRuntime) { mutableStateOf(false) }
+    var visibleTilesUseOverviewFallback by remember(tileRuntime) {
+        mutableStateOf(false)
     }
     var overviewBitmap by remember(tileRuntime) { mutableStateOf<Bitmap?>(null) }
     var preparedIllustratedFrame by remember(tileRuntime) {
@@ -2177,10 +2191,14 @@ private fun IndividualMapIllustratedContent(
             tileRuntime.update(bounds, contentScale)
         }
         while (isActive) {
-            if (candidate.visibleKeys.isNotEmpty() && candidate.isComplete) {
-                // Keep the last whole viewport texture until this one is ready.
-                // The overview underneath covers newly exposed map regions.
-                tileSnapshot = candidate
+            val publication = resolveIllustratedMapViewportPublication(
+                previousCompleteSnapshot = tileSnapshot,
+                candidate = candidate
+            )
+            if (publication != null) {
+                tileSnapshot = publication.snapshot
+                visibleTilesSettled = true
+                visibleTilesUseOverviewFallback = publication.usesOverviewFallback
                 break
             }
             if (candidate.isSettled) break
@@ -2217,10 +2235,10 @@ private fun IndividualMapIllustratedContent(
     )
     val mapResourcesReady = illustrationReady &&
         viewportState != null &&
-        tileSnapshot?.isComplete == true &&
+        (tileSnapshot?.isComplete == true || visibleTilesSettled) &&
         illustratedMapAlpha >= 1f
-    LaunchedEffect(mapResourcesReady) {
-        if (mapResourcesReady) onContentReady()
+    LaunchedEffect(mapResourcesReady, visibleTilesUseOverviewFallback) {
+        if (mapResourcesReady) onContentReady(visibleTilesUseOverviewFallback)
     }
 
     if (viewportState == null) {

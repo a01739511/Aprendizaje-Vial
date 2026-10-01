@@ -27,8 +27,6 @@ import androidx.compose.ui.semantics.stateDescription
 import kotlinx.coroutines.delay
 import mx.tec.a01739511.aprendizajevial.core.async.TaskScope
 import mx.tec.a01739511.aprendizajevial.core.async.TaskKey
-import mx.tec.a01739511.aprendizajevial.core.cup.CupFlowSnapshot
-import mx.tec.a01739511.aprendizajevial.core.cup.CupPodiumData
 import mx.tec.a01739511.aprendizajevial.core.minigames.DefaultMiniGameCatalogRepository
 import mx.tec.a01739511.aprendizajevial.core.minigames.MiniGameCatalog
 import mx.tec.a01739511.aprendizajevial.core.multiplayer.DefaultMultiplayerSetupCatalogRepository
@@ -37,8 +35,6 @@ import mx.tec.a01739511.aprendizajevial.core.navigation.AppDestination
 import mx.tec.a01739511.aprendizajevial.core.navigation.AppRoute
 import mx.tec.a01739511.aprendizajevial.core.navigation.DestinationTransitionPolicy
 import mx.tec.a01739511.aprendizajevial.core.animation.AnimationProfileProvider
-import mx.tec.a01739511.aprendizajevial.core.podium.DefaultPodiumCatalogRepository
-import mx.tec.a01739511.aprendizajevial.core.podium.PodiumCatalog
 import mx.tec.a01739511.aprendizajevial.core.navigation.AppOverlay
 import mx.tec.a01739511.aprendizajevial.core.navigation.DestinationContentState
 import mx.tec.a01739511.aprendizajevial.core.minigames.GameResult
@@ -81,7 +77,6 @@ fun AppScreenHost(
     onMiniGameBack: () -> Unit,
     onSelectedMiniGameIdsChange: (List<String>) -> Unit,
     onMiniGamePlay: () -> Unit,
-    onPodiumHome: () -> Unit,
     onStoreBack: () -> Unit,
     onIndividualBack: () -> Unit,
     onHomeIndividual: () -> Unit,
@@ -99,9 +94,6 @@ fun AppScreenHost(
     onIndividualGameplay: (AppRoute.Gameplay) -> Unit = {},
     onGameplayResult: (GameResult) -> Unit = {},
     onGameplayFinish: () -> Unit = {},
-    cupSnapshot: CupFlowSnapshot? = null,
-    onCupRecapContinue: () -> Unit = {},
-    cupPodium: CupPodiumData? = null,
     individualPlaceProgression: IndividualPlaceProgression? = null
 ) {
     val stateHolder = rememberSaveableStateHolder()
@@ -140,9 +132,6 @@ fun AppScreenHost(
     val miniGameCatalogRepository = remember(runtime) {
         DefaultMiniGameCatalogRepository(runtime.cacheFor<MiniGameCatalog>())
     }
-    val podiumCatalogRepository = remember(runtime) {
-        DefaultPodiumCatalogRepository(runtime.cacheFor<PodiumCatalog>())
-    }
     val miniGameArtworkRepository = remember(runtime, context) {
         MiniGameArtworkWarmupRepository(
             resources = context.resources,
@@ -160,7 +149,6 @@ fun AppScreenHost(
         storeCatalogRepository,
         multiplayerSetupCatalogRepository,
         miniGameCatalogRepository,
-        podiumCatalogRepository,
         miniGameArtworkRepository,
         individualMapWarmupRepository
     ) {
@@ -170,7 +158,6 @@ fun AppScreenHost(
         runtime.warmupCoordinator.submit(multiplayerSetupCatalogRepository.warmupSpec())
         runtime.warmupCoordinator.submit(miniGameCatalogRepository.warmupSpec())
         runtime.warmupCoordinator.submit(miniGameArtworkRepository.warmupSpec())
-        runtime.warmupCoordinator.submit(podiumCatalogRepository.warmupSpec())
         runtime.warmupCoordinator.submit(
             individualMapWarmupRepository.warmupSpec(IndividualMapConfiguration.regionIds)
         )
@@ -290,28 +277,6 @@ fun AppScreenHost(
                         onFinish = onGameplayFinish
                     )
 
-                    AppDestination.RECAP -> if (
-                        cupSnapshot != null &&
-                            route is AppRoute.Recap &&
-                            route.sessionId == cupSnapshot.sessionId
-                    ) {
-                        CupRecapScreen(
-                            snapshot = cupSnapshot,
-                            onContinue = onCupRecapContinue
-                        )
-                    } else {
-                        RecapRoutePlaceholder(route)
-                    }
-
-                    AppDestination.PODIUM -> PodiumScreen(
-                        players = multiplayerPlayers,
-                        teams = multiplayerTeams,
-                        rounds = multiplayerRounds,
-                        catalog = podiumCatalogRepository.read(),
-                        podiumData = cupPodium,
-                        onHome = onPodiumHome
-                    )
-
                     AppDestination.STORE -> StoreScreen(
                         onBack = onStoreBack,
                         musicEnabled = musicEnabled,
@@ -341,7 +306,8 @@ fun AppScreenHost(
                         onInfoClick = onInfo,
                         onLoginClick = onLogin,
                         musicEnabled = musicEnabled,
-                        onMusicToggle = onMusicToggle
+                        onMusicToggle = onMusicToggle,
+                        animationProfile = animationProfile
                     )
                 }
 
@@ -425,29 +391,12 @@ private fun rememberDestinationContentState(
 private fun destinationWarmupKey(destination: AppDestination): TaskKey? = when (destination) {
     AppDestination.MULTIPLAYER_SETUP -> TaskKey("multiplayer:setup:catalog")
     AppDestination.MINIGAMES -> TaskKey("minigames:catalog")
-    AppDestination.PODIUM -> TaskKey("podium:catalog")
     AppDestination.STORE -> TaskKey("store:catalog")
-    AppDestination.GAMEPLAY,
-    AppDestination.RECAP -> null
+    AppDestination.GAMEPLAY -> null
     AppDestination.HOME,
     AppDestination.INDIVIDUAL_MAP -> null
 }
 
-@Composable
-private fun RecapRoutePlaceholder(route: AppRoute) {
-    Box(
-        modifier = Modifier
-            .fillMaxSize()
-            .testTag("recap-route")
-            .semantics {
-                stateDescription = if (route is AppRoute.Recap) {
-                    "recap:${route.sessionId}"
-                } else {
-                    "recap"
-                }
-            }
-    )
-}
 
 /** Shared visual shell; destination content is the only keyed subtree. */
 @Composable

@@ -72,7 +72,7 @@ class AppNavigatorTest {
 
         navigator.navigate(AppDestination.MULTIPLAYER_SETUP)
         navigator.navigate(AppDestination.MINIGAMES)
-        navigator.navigate(AppDestination.PODIUM)
+        navigator.navigate(AppDestination.STORE)
 
         assertEquals(true, navigator.popToRoot())
         assertEquals(AppDestination.HOME, navigator.currentDestination.value)

@@ -148,6 +148,7 @@ class IndividualPlaceProgression(
     fun acceptResult(context: GameLaunchContext, result: GameResult): Boolean {
         val placeId = context.placeId ?: return false
         if (context.flow != GameFlow.INDIVIDUAL ||
+            context.contractVersion != CONTRACT_VERSION ||
             result.status != GameResultStatus.COMPLETED ||
             result.sessionId != context.sessionId ||
             result.gameId != context.gameId ||

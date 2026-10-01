@@ -13,6 +13,7 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import mx.tec.a01739511.aprendizajevial.MainActivity
 import mx.tec.a01739511.aprendizajevial.core.navigation.AppDestination
+import mx.tec.a01739511.aprendizajevial.ui.home.productionMapFrameTag
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
@@ -39,7 +40,7 @@ class IndividualMapGestureEvidenceTest {
         val scenario = ActivityScenario.launch<MainActivity>(intent)
         try {
             composeTestRule.waitForTag("individual-map-viewport", 15_000)
-            composeTestRule.waitForTag("individual-map-frame-ready", 30_000)
+            composeTestRule.waitForTag(productionMapFrameTag(), 30_000)
             composeTestRule.waitForTag("individual-map-content-ready", 30_000)
 
             val beforeZoom = composeTestRule.mapFrameBounds()
@@ -110,7 +111,7 @@ class IndividualMapGestureEvidenceTest {
         onNodeWithTag("individual-map-viewport").fetchSemanticsNode().boundsInRoot
 
     private fun ComposeTestRule.mapFrameBounds(): Rect =
-        onNodeWithTag("individual-map-frame-ready").fetchSemanticsNode().boundsInRoot
+        onNodeWithTag(productionMapFrameTag()).fetchSemanticsNode().boundsInRoot
 
     private fun ComposeTestRule.zoom(startHalfDistance: Float, endHalfDistance: Float) {
         onNodeWithTag("individual-map-viewport").performTouchInput {

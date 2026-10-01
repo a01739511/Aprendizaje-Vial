@@ -51,7 +51,6 @@ class C6ApplicationSurfaceIntegrationTest {
                     onMiniGameBack = {},
                     onSelectedMiniGameIdsChange = {},
                     onMiniGamePlay = {},
-                    onPodiumHome = {},
                     onStoreBack = {},
                     onIndividualBack = {},
                     onHomeIndividual = {},

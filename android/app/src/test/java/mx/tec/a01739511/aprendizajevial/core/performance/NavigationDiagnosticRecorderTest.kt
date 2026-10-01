@@ -43,9 +43,9 @@ class NavigationDiagnosticRecorderTest {
         recorder.frameRendered(DiagnosticFrame(190L, 16L, 0L))
         recorder.frameRendered(DiagnosticFrame(200L, 16L, 0L))
 
-        recorder.navigationRequested("PODIUM", 210L)
+        recorder.navigationRequested("GAMEPLAY", 210L)
         recorder.frameRendered(DiagnosticFrame(220L, 16L, 0L))
-        recorder.screenPresented("PODIUM", 230L)
+        recorder.screenPresented("GAMEPLAY", 230L)
         recorder.frameRendered(DiagnosticFrame(240L, 16L, 0L))
         recorder.frameRendered(DiagnosticFrame(250L, 16L, 0L))
 
@@ -53,7 +53,7 @@ class NavigationDiagnosticRecorderTest {
             listOf(
                 DiagnosticScenarioCatalog.HOME_TO_MULTIPLAYER_SETUP,
                 DiagnosticScenarioCatalog.MULTIPLAYER_SETUP_TO_MINIGAMES,
-                DiagnosticScenarioCatalog.MINIGAMES_TO_PODIUM
+                DiagnosticScenarioCatalog.MINIGAMES_TO_GAMEPLAY
             ),
             reports.map { it.metadata.scenario }
         )

@@ -17,6 +17,39 @@ internal data class IllustratedMapTileSnapshot<T : Any>(
         get() = (readyTiles.keys + failedKeys).containsAll(visibleKeys)
 }
 
+/** Whole-viewport publication decision consumed by the illustrated renderer. */
+internal data class IllustratedMapViewportPublication<T : Any>(
+    val snapshot: IllustratedMapTileSnapshot<T>?,
+    val usesOverviewFallback: Boolean
+)
+
+/**
+ * Publishes only a complete viewport. A settled failure keeps the prior
+ * complete viewport and lets the full overview cover missing visible tiles.
+ * A null result means the candidate is still loading or has no visible tiles.
+ */
+internal fun <T : Any> resolveIllustratedMapViewportPublication(
+    previousCompleteSnapshot: IllustratedMapTileSnapshot<T>?,
+    candidate: IllustratedMapTileSnapshot<T>
+): IllustratedMapViewportPublication<T>? {
+    require(previousCompleteSnapshot == null || previousCompleteSnapshot.isComplete) {
+        "Only a complete illustrated-map viewport may be retained."
+    }
+    if (candidate.visibleKeys.isEmpty()) return null
+
+    return when {
+        candidate.isComplete -> IllustratedMapViewportPublication(
+            snapshot = candidate,
+            usesOverviewFallback = false
+        )
+        candidate.isSettled -> IllustratedMapViewportPublication(
+            snapshot = previousCompleteSnapshot,
+            usesOverviewFallback = true
+        )
+        else -> null
+    }
+}
+
 /** Requests only viewport artwork through the app's shared scheduler/cache. */
 internal class IllustratedMapTileRuntime<T : Any>(
     private val provider: WorldMapTileProvider<T>,

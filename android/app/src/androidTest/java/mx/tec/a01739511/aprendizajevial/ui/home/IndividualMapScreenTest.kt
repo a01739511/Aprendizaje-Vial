@@ -167,7 +167,7 @@ class IndividualMapScreenTest {
     }
 
     @Test
-    fun manifestDeclaresAValidDiagnosticRendererMode() {
+    fun manifestDeclaresIllustratedProductionRendererMode() {
         val context = InstrumentationRegistry.getInstrumentation().targetContext
         val applicationInfo = context.packageManager.getApplicationInfo(
             context.packageName,
@@ -177,11 +177,7 @@ class IndividualMapScreenTest {
             MapRendererFeatureFlags.MAP_RENDERER_MODE_METADATA_KEY
         )
 
-        assertTrue(
-            "Manifest renderer mode must be vector, regional or raster, was: $value",
-            value == "vector" || value == "regional" || value == "raster"
-        )
-        assertEquals("Current baseline must keep the production road renderer regional", "regional", value)
+        assertEquals("Current production map renderer", "illustrated", value)
     }
 }
 

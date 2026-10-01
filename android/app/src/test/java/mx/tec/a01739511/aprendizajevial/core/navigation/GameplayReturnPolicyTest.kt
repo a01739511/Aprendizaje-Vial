@@ -6,25 +6,25 @@ import org.junit.Test
 
 class GameplayReturnPolicyTest {
     @Test
-    fun individualResultsReturnToMapAndCupResultsEnterMandatoryRecap() {
+    fun individualResultsReturnToMapAndCompletedCupsReturnToSetup() {
         assertEquals(
             AppDestination.INDIVIDUAL_MAP,
             GameplayReturnPolicy.destinationFor(GameFlow.INDIVIDUAL)
         )
         assertEquals(
-            AppDestination.RECAP,
+            AppDestination.MULTIPLAYER_SETUP,
             GameplayReturnPolicy.destinationFor(GameFlow.MULTIPLAYER)
         )
     }
 
     @Test
-    fun temporaryGameplayExitReturnsIndividualToMapButKeepsMultiplayerPodium() {
+    fun temporaryGameplayExitReturnsIndividualToMapAndMultiplayerToSetup() {
         assertEquals(
             AppDestination.INDIVIDUAL_MAP,
             GameplayReturnPolicy.temporaryExitDestinationFor(GameFlow.INDIVIDUAL)
         )
         assertEquals(
-            AppDestination.PODIUM,
+            AppDestination.MULTIPLAYER_SETUP,
             GameplayReturnPolicy.temporaryExitDestinationFor(GameFlow.MULTIPLAYER)
         )
     }

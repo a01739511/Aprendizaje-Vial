@@ -29,6 +29,7 @@ import androidx.compose.ui.unit.dp
 import kotlin.math.ceil
 import java.lang.Math.floorMod
 import mx.tec.a01739511.aprendizajevial.R
+import mx.tec.a01739511.aprendizajevial.core.animation.AnimationProfile
 import mx.tec.a01739511.aprendizajevial.core.performance.NoOpPatternDiagnosticRecorder
 import mx.tec.a01739511.aprendizajevial.core.performance.PatternDiagnosticRecorder
 import mx.tec.a01739511.aprendizajevial.ui.theme.AdoPurple
@@ -45,7 +46,8 @@ fun MobilityBackground(
     animatePattern: Boolean = true,
     showFocusMask: Boolean = false,
     patternDiagnosticRecorder: PatternDiagnosticRecorder = NoOpPatternDiagnosticRecorder,
-    diagnosticScreen: String = "UNKNOWN"
+    diagnosticScreen: String = "UNKNOWN",
+    animationProfile: AnimationProfile = AnimationProfile.FULL
 ) {
     val context = LocalContext.current
     val officialIcons = remember {
@@ -60,7 +62,8 @@ fun MobilityBackground(
     // items. Animating exactly that period makes the restart frame identical
     // to the first frame, so no seam can be seen at any point in the loop.
     val patternPeriodTiles = officialIcons.size.toFloat()
-    val animatedPhaseState = if (animatePattern) {
+    val patternAnimationEnabled = animatePattern && animationProfile != AnimationProfile.OFF
+    val animatedPhaseState = if (patternAnimationEnabled) {
         val transition = rememberInfiniteTransition(label = "mobility-pattern")
         transition.animateFloat(
             initialValue = 0f,
@@ -86,13 +89,13 @@ fun MobilityBackground(
     // so observing snapshot changes is required to distinguish continuity from
     // a reset when a screen instance is recreated.
     if (patternDiagnosticRecorder !== NoOpPatternDiagnosticRecorder) {
-        LaunchedEffect(patternDiagnosticRecorder, diagnosticScreen, animatePattern) {
+        LaunchedEffect(patternDiagnosticRecorder, diagnosticScreen, patternAnimationEnabled) {
             snapshotFlow { animatedPhaseState?.value ?: 0f }
                 .collect { phase ->
                     patternDiagnosticRecorder.patternPhaseObserved(
                         screen = diagnosticScreen,
                         phaseTiles = phase,
-                        animationEnabled = animatedPhaseState != null,
+                        animationEnabled = patternAnimationEnabled,
                         timestampNanos = System.nanoTime()
                     )
                 }

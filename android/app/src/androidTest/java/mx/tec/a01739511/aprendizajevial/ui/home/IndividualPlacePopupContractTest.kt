@@ -1,10 +1,15 @@
 package mx.tec.a01739511.aprendizajevial.ui.home
 
 import androidx.activity.ComponentActivity
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.size
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.compose.ui.unit.dp
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -23,6 +28,43 @@ import org.junit.runner.RunWith
 class IndividualPlacePopupContractTest {
     @get:Rule
     val composeTestRule = createAndroidComposeRule<ComponentActivity>()
+
+    @Test
+    fun compactAndRegularLandscapeProfilesKeepAllFiveLevelTargetsDisplayed() {
+        val progression = IndividualPlaceProgression(
+            manifest = IndividualPlaceManifest.default(),
+            progress = IndividualProgress(InMemoryIndividualProgressStore())
+        )
+
+        val viewportHeight = mutableStateOf(499.dp)
+        composeTestRule.setContent {
+            Box(Modifier.size(800.dp, viewportHeight.value)) {
+                IndividualPlacePopup(
+                    placeId = "G2",
+                    progression = progression,
+                    onLevelSelected = {},
+                    onDismiss = {}
+                )
+            }
+        }
+        composeTestRule.mainClock.advanceTimeBy(500)
+        composeTestRule.waitForIdle()
+
+        (1..5).forEach { level ->
+            composeTestRule
+                .onNodeWithTag("individual-place-level-G2-$level", useUnmergedTree = true)
+                .assertIsDisplayed()
+        }
+
+        composeTestRule.runOnIdle { viewportHeight.value = 500.dp }
+        composeTestRule.waitForIdle()
+
+        (1..5).forEach { level ->
+            composeTestRule
+                .onNodeWithTag("individual-place-level-G2-$level", useUnmergedTree = true)
+                .assertIsDisplayed()
+        }
+    }
 
     @Test
     fun customSurfaceShowsTwoColumnsFiveLevelsAndPreservesPlaceIdentity() {

@@ -97,12 +97,34 @@ class AudioSessionControllerTest {
         assertFalse(controller.isPlaying)
         controller.setDestination(AudioDestination.CUP_GAMEPLAY)
         assertFalse(controller.isPlaying)
-        controller.setDestination(AudioDestination.RECAP)
-        assertFalse(controller.isPlaying)
-        controller.setDestination(AudioDestination.PODIUM)
-        assertFalse(controller.isPlaying)
         controller.setDestination(AudioDestination.HOME)
         assertTrue(controller.isPlaying)
+    }
+
+    @Test
+    fun musicPolicyIsExplicitForEveryDestination() {
+        val controller = AudioSessionController(
+            playlist = AudioPlaylist(listOf(AudioTrack("track-a")), seed = 1L),
+            output = RecordingAudioOutput()
+        )
+        val musicDestinations = setOf(
+            AudioDestination.HOME,
+            AudioDestination.MULTIPLAYER_SETUP,
+            AudioDestination.MINIGAMES,
+            AudioDestination.STORE,
+            AudioDestination.INDIVIDUAL_MAP
+        )
+        controller.onLifecycleResumed()
+        controller.startAfterIntro()
+
+        AudioDestination.entries.forEach { destination ->
+            controller.setDestination(destination)
+            assertEquals(
+                "Unexpected music policy for $destination",
+                destination in musicDestinations,
+                controller.isPlaying
+            )
+        }
     }
 
     @Test

@@ -57,7 +57,8 @@ fun AprendizajeVialHome(
     onMusicToggle: () -> Unit = {},
     visibleHomeCorners: Set<PlayerCorner> = PlayerCorner.values().toSet(),
     enabledHomeCorners: Set<PlayerCorner> = emptySet(),
-    onHomeCornerClick: (PlayerCorner) -> Unit = {}
+    onHomeCornerClick: (PlayerCorner) -> Unit = {},
+    animationProfile: AnimationProfile = AnimationProfile.FULL
 ) {
     BoxWithConstraints(modifier.fillMaxSize()) {
         val screenWidth = maxWidth
@@ -85,7 +86,8 @@ fun AprendizajeVialHome(
                 MobilityBackground(
                     modifier = Modifier.fillMaxSize(),
                     animatePattern = animateHome,
-                    showFocusMask = true
+                    showFocusMask = true,
+                    animationProfile = animationProfile
                 )
             }
             if (showCorners) {
@@ -217,7 +219,8 @@ fun AprendizajeVialBackground(
             animatePattern = animatePattern,
             showFocusMask = showFocusMask,
             patternDiagnosticRecorder = patternDiagnosticRecorder,
-            diagnosticScreen = diagnosticScreen
+            diagnosticScreen = diagnosticScreen,
+            animationProfile = animationProfile
         )
         if (showCorners) {
             val cornerExitProgress = rememberHomeCornerExitProgress(

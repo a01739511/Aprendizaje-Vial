@@ -6,8 +6,6 @@ enum class AppDestination {
     INDIVIDUAL_MAP,
     MULTIPLAYER_SETUP,
     MINIGAMES,
-    PODIUM,
     STORE,
-    GAMEPLAY,
-    RECAP
+    GAMEPLAY
 }

@@ -159,12 +159,45 @@ class GameContractsTest {
     }
 
     @Test
-    fun cancellingCupSessionClearsPointsAndRejectsLaterResults() {
+    fun cancellationAfterAllCupRoundsIsRejectedAsLate() {
+        val session = CupSession(
+            sessionId = "cup-complete",
+            roundGameIds = listOf("cruza-calle"),
+            activePlayerIds = setOf("P1")
+        )
+
+        assertTrue(
+            session.recordResult(
+                GameResult.completed("cup-complete", "cruza-calle", mapOf("P1" to 5))
+            )
+        )
+        assertFalse(
+            session.recordResult(
+                GameResult.cancelled("cup-complete", "cruza-calle")
+            )
+        )
+        assertFalse(session.isCancelled)
+        assertEquals(1, session.completedRoundCount)
+    }
+
+    @Test
+    fun cancellingCupSessionClearsRoundProgressAndRejectsLaterResults() {
         val session = CupSession(
             sessionId = "cup-1",
             roundGameIds = listOf("cruza-calle", "memorama"),
             activePlayerIds = setOf("P1", "P2")
         )
+
+        assertFalse(
+            session.recordResult(
+                GameResult.completed(
+                    sessionId = "cup-1",
+                    gameId = "cruza-calle",
+                    points = mapOf("UNKNOWN" to 10)
+                )
+            )
+        )
+        assertEquals(0, session.completedRoundCount)
 
         assertTrue(
             session.recordResult(
@@ -175,12 +208,12 @@ class GameContractsTest {
                 )
             )
         )
-        assertEquals(mapOf("P1" to 10, "P2" to 8), session.points)
+        assertEquals(1, session.completedRoundCount)
 
         assertTrue(session.cancel())
         assertTrue(session.isCancelled)
         assertNull(session.activeSessionId)
-        assertTrue(session.points.isEmpty())
+        assertEquals(0, session.completedRoundCount)
         assertFalse(
             session.recordResult(
                 GameResult.completed(
@@ -193,7 +226,7 @@ class GameContractsTest {
 
         val resultCancelledSession = CupSession(
             sessionId = "cup-2",
-            roundGameIds = listOf("cruza-calle"),
+            roundGameIds = listOf("cruza-calle", "memorama"),
             activePlayerIds = setOf("P1")
         )
         assertTrue(
@@ -203,10 +236,10 @@ class GameContractsTest {
         )
         assertTrue(
             resultCancelledSession.recordResult(
-                GameResult.cancelled("cup-2", "cruza-calle")
+                GameResult.cancelled("cup-2", "memorama")
             )
         )
         assertTrue(resultCancelledSession.isCancelled)
-        assertTrue(resultCancelledSession.points.isEmpty())
+        assertEquals(0, resultCancelledSession.completedRoundCount)
     }
 }

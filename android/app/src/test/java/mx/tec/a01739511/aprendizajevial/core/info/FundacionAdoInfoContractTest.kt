@@ -39,7 +39,7 @@ class FundacionAdoInfoContractTest {
         )
         val expanded = FundacionAdoPopupGeometry.forViewport(
             maxWidthDp = 1280f,
-            maxHeightDp = 720f
+            maxHeightDp = 800f
         )
 
         assertEquals(.90f, compact.widthFraction, .0001f)
@@ -52,6 +52,17 @@ class FundacionAdoInfoContractTest {
         assertEquals(.05f, expanded.verticalMarginFraction, .0001f)
         assertTrue(compact.hasEqualOuterMargins())
         assertTrue(expanded.hasEqualOuterMargins())
+    }
+
+    @Test
+    fun compactViewportKeepsItsStrictHeightAndWidthCutoffs() {
+        assertTrue(FundacionAdoPopupGeometry.isCompactViewport(800f, 759f))
+        assertEquals(false, FundacionAdoPopupGeometry.isCompactViewport(800f, 760f))
+        assertEquals(false, FundacionAdoPopupGeometry.isCompactViewport(800f, 761f))
+
+        assertTrue(FundacionAdoPopupGeometry.isCompactViewport(759f, 800f))
+        assertEquals(false, FundacionAdoPopupGeometry.isCompactViewport(760f, 800f))
+        assertEquals(false, FundacionAdoPopupGeometry.isCompactViewport(761f, 800f))
     }
 
     @Test

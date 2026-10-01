@@ -117,9 +117,11 @@ private fun fundacionInfoMetrics(
     maxWidth: androidx.compose.ui.unit.Dp,
     maxHeight: androidx.compose.ui.unit.Dp
 ): FundacionInfoMetrics {
-    // Pixel-sized phones in landscape are short in dp even when their width is large.
-    // Height is therefore the primary breakpoint for this popup.
-    val compact = maxHeight < 600.dp || maxWidth < 760.dp
+    // The local width/height cutoff is shared with the popup geometry contract.
+    val compact = FundacionAdoPopupGeometry.isCompactViewport(
+        maxWidthDp = maxWidth.value,
+        maxHeightDp = maxHeight.value
+    )
     val popupGeometry = FundacionAdoPopupGeometry.forViewport(
         maxWidthDp = maxWidth.value,
         maxHeightDp = maxHeight.value

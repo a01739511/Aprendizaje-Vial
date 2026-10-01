@@ -121,10 +121,10 @@ class C1NavigationContractTest {
         var preparationRan = false
 
         try {
-            sessions.activate(AppDestination.PODIUM)
+            sessions.activate(AppDestination.STORE)
             val scope = requireNotNull(sessions.currentScope)
             val handle: TaskHandle<String> = scheduler.submit(
-                key = TaskKey("navigation:podium:scope"),
+                key = TaskKey("navigation:store:scope"),
                 priority = TaskPriority.VISIBLE,
                 scope = scope
             ) {

@@ -40,7 +40,7 @@ class GameplayTemporaryExitNavigationContractTest {
         val destination = GameplayReturnPolicy.temporaryExitDestinationFor(GameFlow.MULTIPLAYER)
         assertTrue(navigator.replaceCurrent(AppRoute.Standard(destination)))
 
-        assertEquals(AppDestination.PODIUM, navigator.currentDestination.value)
+        assertEquals(AppDestination.MULTIPLAYER_SETUP, navigator.currentDestination.value)
         assertFalse(navigator.snapshot().backStack.contains(AppDestination.GAMEPLAY))
         assertTrue(navigator.back())
         assertEquals(AppDestination.MINIGAMES, navigator.currentDestination.value)

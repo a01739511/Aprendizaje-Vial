@@ -131,7 +131,7 @@ fun IndividualPlacePopup(
     BackHandler(onBack = requestDismiss)
 
     BoxWithConstraints(modifier = modifier.fillMaxSize()) {
-        val compact = maxHeight < 500.dp
+        val compact = IndividualPlacePopupLayoutPolicy.isCompact(maxHeight)
         AdoPopupShell(
             modifier = Modifier
                 .fillMaxSize()

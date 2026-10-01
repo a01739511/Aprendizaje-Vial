@@ -24,6 +24,9 @@ class C4MapInteractionIntegrationTest {
     @get:Rule
     val composeTestRule = createAndroidComposeRule<ComponentActivity>()
 
+    private val mapFrameTag: String
+        get() = productionMapFrameTag()
+
     @Test
     fun mapRemainsVisibleDuringBurstOfPanZoomAndCombinedGestures() {
         val runtime = AppRuntime()
@@ -83,7 +86,7 @@ class C4MapInteractionIntegrationTest {
             }
 
             composeTestRule.waitUntil(15_000) {
-                composeTestRule.onAllNodesWithTag("individual-map-frame-ready")
+                composeTestRule.onAllNodesWithTag(mapFrameTag)
                     .fetchSemanticsNodes()
                     .isNotEmpty() &&
                     composeTestRule.onAllNodesWithTag("individual-map-viewport")
@@ -91,7 +94,7 @@ class C4MapInteractionIntegrationTest {
                         .isNotEmpty()
             }
             val initialBounds = composeTestRule
-                .onNodeWithTag("individual-map-frame-ready")
+                .onNodeWithTag(mapFrameTag)
                 .fetchSemanticsNode()
                 .boundsInRoot
 
@@ -99,7 +102,7 @@ class C4MapInteractionIntegrationTest {
             composeTestRule.waitForIdle()
 
             val zoomedBounds = composeTestRule
-                .onNodeWithTag("individual-map-frame-ready")
+                .onNodeWithTag(mapFrameTag)
                 .fetchSemanticsNode()
                 .boundsInRoot
             assertTrue(
@@ -125,7 +128,7 @@ class C4MapInteractionIntegrationTest {
             }
 
             composeTestRule.waitUntil(15_000) {
-                composeTestRule.onAllNodesWithTag("individual-map-frame-ready")
+                composeTestRule.onAllNodesWithTag(mapFrameTag)
                     .fetchSemanticsNodes()
                     .isNotEmpty() &&
                     composeTestRule.onAllNodesWithTag("individual-map-viewport")
@@ -138,7 +141,7 @@ class C4MapInteractionIntegrationTest {
             composeTestRule.waitForIdle()
             fun measurePan(requestedPan: Float): Float {
                 val beforePan = composeTestRule
-                    .onNodeWithTag("individual-map-frame-ready")
+                    .onNodeWithTag(mapFrameTag)
                     .fetchSemanticsNode()
                     .boundsInRoot
                 composeTestRule.onNodeWithTag("individual-map-viewport")
@@ -152,7 +155,7 @@ class C4MapInteractionIntegrationTest {
                     }
                 composeTestRule.waitForIdle()
                 val afterPan = composeTestRule
-                    .onNodeWithTag("individual-map-frame-ready")
+                    .onNodeWithTag(mapFrameTag)
                     .fetchSemanticsNode()
                     .boundsInRoot
                 return afterPan.left - beforePan.left

@@ -1,10 +1,13 @@
 package mx.tec.a01739511.aprendizajevial.core.gameplay
 
+import android.app.Activity
+import android.content.res.Configuration
 import android.view.View
 import java.util.Collections
 import mx.tec.a01739511.aprendizajevial.core.minigames.GameLaunchContext
 import mx.tec.a01739511.aprendizajevial.core.minigames.GameResult
 import mx.tec.a01739511.aprendizajevial.core.minigames.GameResultStatus
+import mx.tec.a01739511.aprendizajevial.core.minigames.MiniGameCatalog
 
 /** Version shared by the Android boundary and the Godot GDScript envelope. */
 const val GODOT_CONTRACT_VERSION: Int = 1
@@ -51,12 +54,9 @@ class GodotGameRegistry(
     companion object {
         const val TRACER_SCENE_PATH = "res://scenes/Tracer.tscn"
 
-        /**
-         * The three currently selectable Android ids share the tracer scene
-         * until their real scenes are introduced. The strings remain lazy.
-         */
+        /** Every selectable catalog id shares the temporary tracer scene. */
         fun default(): GodotGameRegistry = GodotGameRegistry(
-            listOf("cruza-calle", "puntos-calma", "frena-tiempo", "tracer").map { gameId ->
+            (MiniGameCatalog.default().games.map { it.id } + "tracer").map { gameId ->
                 GodotSceneRegistration(gameId = gameId, scenePath = TRACER_SCENE_PATH)
             }
         )
@@ -191,6 +191,19 @@ interface GodotEngineBridge {
     fun onHostPause() = Unit
 
     fun onHostStop() = Unit
+
+    /** Reattaches the process-owned engine to the Activity currently hosting the app. */
+    fun onHostActivityCreated() = Unit
+
+    /** Detaches the current Activity while preserving the process-owned engine. */
+    fun onHostActivityDestroyed(isChangingConfigurations: Boolean) = Unit
+
+    fun onHostConfigurationChanged(newConfiguration: Configuration) = Unit
+}
+
+/** Supplies a fresh Activity reference without replacing the process-owned engine bridge. */
+interface GodotActivityBoundEngineBridge {
+    fun bindActivity(activity: Activity)
 }
 
 /** Render surface owned by the process host and reused across Compose entries. */

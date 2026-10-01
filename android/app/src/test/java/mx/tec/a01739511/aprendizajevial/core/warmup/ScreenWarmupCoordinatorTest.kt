@@ -44,13 +44,13 @@ class ScreenWarmupCoordinatorTest {
         val scheduler = ControlledTaskScheduler()
         val coordinator = DefaultScreenWarmupCoordinator(scheduler)
         val executions = AtomicInteger()
-        val key = TaskKey("screen:podium")
+        val key = TaskKey("screen:store")
 
         try {
             coordinator.submit(
                 ScreenWarmupSpec(
                     key = key,
-                    destination = AppDestination.PODIUM,
+                    destination = AppDestination.STORE,
                     work = { executions.incrementAndGet() }
                 )
             )
@@ -306,7 +306,7 @@ class ScreenWarmupCoordinatorTest {
                 }
             )
             coordinator.submit(
-                ScreenWarmupSpec(secondKey, AppDestination.PODIUM) {
+                ScreenWarmupSpec(secondKey, AppDestination.STORE) {
                     executions += "second"
                 }
             )
@@ -342,7 +342,7 @@ class ScreenWarmupCoordinatorTest {
         try {
             coordinator.submit(ScreenWarmupSpec(firstKey, AppDestination.STORE) { Unit })
             coordinator.submit(
-                ScreenWarmupSpec(cancelledKey, AppDestination.PODIUM) {
+                ScreenWarmupSpec(cancelledKey, AppDestination.STORE) {
                     executions.incrementAndGet()
                 }
             )

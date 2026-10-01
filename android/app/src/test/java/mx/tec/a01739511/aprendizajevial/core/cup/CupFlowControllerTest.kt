@@ -1,5 +1,6 @@
 package mx.tec.a01739511.aprendizajevial.core.cup
 
+import mx.tec.a01739511.aprendizajevial.core.minigames.GameResult
 import mx.tec.a01739511.aprendizajevial.core.multiplayer.MultiplayerMode
 import mx.tec.a01739511.aprendizajevial.core.multiplayer.configureMultiplayerGame
 import org.junit.Assert.assertEquals
@@ -10,152 +11,103 @@ import org.junit.Test
 class CupFlowControllerTest {
     @Test
     fun startingACupPublishesTheFirstRoundInTheDeclaredOrder() {
-        val configuration = configureMultiplayerGame(
-            playerCount = 2,
-            mode = MultiplayerMode.NO_TEAMS,
-            totalRounds = 3
-        )
-
-        val cup = CupFlowController.start(
-            sessionId = "cup-1",
-            configuration = configuration,
-            roundGameIds = listOf("game-a", "game-b", "game-c")
-        )
+        val cup = startCup("cup-1", listOf("game-a", "game-b", "game-c"))
 
         val snapshot = cup.snapshot()
         assertEquals(CupPhase.GAMEPLAY, snapshot.phase)
         assertEquals(1, snapshot.currentRound)
+        assertEquals(0, snapshot.completedRounds)
         assertEquals("game-a", snapshot.currentGameId)
         assertEquals(listOf("game-a", "game-b", "game-c"), snapshot.roundGameIds)
     }
 
     @Test
-    fun aCompletedRoundRequiresRecapBeforeTheNextRoundAndIgnoresDuplicateResults() {
-        val configuration = configureMultiplayerGame(
-            playerCount = 2,
-            mode = MultiplayerMode.NO_TEAMS,
-            totalRounds = 3
-        )
-        val cup = CupFlowController.start(
-            sessionId = "cup-2",
-            configuration = configuration,
-            roundGameIds = listOf("game-a", "game-b", "game-c")
-        )
-        val result = mx.tec.a01739511.aprendizajevial.core.minigames.GameResult.completed(
+    fun aCompletedRoundImmediatelyAdvancesToTheNextSelectedGame() {
+        val cup = startCup("cup-2", listOf("game-a", "game-b", "game-c"))
+        val result = GameResult.completed(
             sessionId = "cup-2",
             gameId = "game-a",
             points = mapOf("P1" to 10, "P2" to 8)
         )
 
         assertTrue(cup.acceptResult(result))
-        assertEquals(CupPhase.RECAP, cup.snapshot().phase)
         assertFalse(cup.acceptResult(result))
-        assertTrue(cup.continueAfterRecap())
         assertEquals(CupPhase.GAMEPLAY, cup.snapshot().phase)
         assertEquals(2, cup.snapshot().currentRound)
+        assertEquals(1, cup.snapshot().completedRounds)
         assertEquals("game-b", cup.snapshot().currentGameId)
     }
 
     @Test
-    fun teamsAccumulateByTeamAndTheFinalRecapLeadsToThePodium() {
-        val configuration = configureMultiplayerGame(
-            playerCount = 4,
-            mode = MultiplayerMode.TEAMS,
-            totalRounds = 1
-        )
-        val cup = CupFlowController.start(
-            sessionId = "cup-teams",
-            configuration = configuration,
-            roundGameIds = listOf("game-a")
-        )
+    fun completingTheFinalRoundEndsTheCupWithoutASeparatePresentationPhase() {
+        val cup = startCup("cup-final-round", listOf("game-a"))
 
-        assertEquals(setOf("left", "right"), cup.snapshot().scoringTargetIds)
-        assertTrue(
-            cup.acceptResult(
-                mx.tec.a01739511.aprendizajevial.core.minigames.GameResult.completed(
-                    sessionId = "cup-teams",
-                    gameId = "game-a",
-                    points = mapOf("left" to 12, "right" to 9)
-                )
-            )
-        )
-        assertEquals(mapOf("left" to 12, "right" to 9), cup.snapshot().points)
-        assertTrue(cup.continueAfterRecap())
-        assertEquals(CupPhase.PODIUM, cup.snapshot().phase)
+        assertTrue(cup.acceptResult(GameResult.completed("cup-final-round", "game-a")))
+
+        val snapshot = cup.snapshot()
+        assertEquals(CupPhase.COMPLETE, snapshot.phase)
+        assertEquals(1, snapshot.completedRounds)
+        assertEquals(null, snapshot.currentGameId)
     }
 
     @Test
-    fun cancellingTheCupClearsPointsAndRejectsLateOrDuplicateAdvances() {
-        val configuration = configureMultiplayerGame(
-            playerCount = 2,
-            mode = MultiplayerMode.NO_TEAMS,
-            totalRounds = 3
-        )
-        val cup = CupFlowController.start(
-            sessionId = "cup-cancel",
-            configuration = configuration,
-            roundGameIds = listOf("game-a", "game-b", "game-c")
-        )
-        val result = mx.tec.a01739511.aprendizajevial.core.minigames.GameResult.completed(
-            sessionId = "cup-cancel",
-            gameId = "game-a",
-            points = mapOf("P1" to 4)
-        )
+    fun foreignFutureLateAndErrorResultsDoNotAdvanceTheActiveRound() {
+        val cup = startCup("cup-result-identity", listOf("game-a", "game-b", "game-c"))
 
-        assertTrue(cup.acceptResult(result))
+        assertFalse(cup.acceptResult(GameResult.completed("other-session", "game-a")))
+        assertFalse(cup.acceptResult(GameResult.completed("cup-result-identity", "game-b")))
+        assertFalse(
+            cup.acceptResult(
+                GameResult.error("cup-result-identity", "game-a", "engine failed")
+            )
+        )
+        assertEquals("game-a", cup.snapshot().currentGameId)
+
+        assertTrue(cup.acceptResult(GameResult.completed("cup-result-identity", "game-a")))
+        assertFalse(cup.acceptResult(GameResult.completed("cup-result-identity", "game-a")))
+        assertEquals("game-b", cup.snapshot().currentGameId)
+    }
+
+    @Test
+    fun cancellationResultForTheActiveRoundEndsTheCupAndRejectsLateResults() {
+        val cup = startCup("cup-active-cancel", listOf("game-a", "game-b", "game-c"))
+
+        assertTrue(cup.acceptResult(GameResult.completed("cup-active-cancel", "game-a")))
+        assertTrue(cup.acceptResult(GameResult.cancelled("cup-active-cancel", "game-b")))
+        assertEquals(CupPhase.CANCELLED, cup.snapshot().phase)
+        assertEquals(0, cup.snapshot().completedRounds)
+        assertEquals(null, cup.session.activeSessionId)
+        assertFalse(cup.acceptResult(GameResult.completed("cup-active-cancel", "game-b")))
+    }
+
+    @Test
+    fun cancellationFromThePreviousRoundCannotCancelTheCurrentRound() {
+        val cup = startCup("cup-late-cancel", listOf("game-a", "game-b", "game-c"))
+
+        assertTrue(cup.acceptResult(GameResult.completed("cup-late-cancel", "game-a")))
+        assertFalse(cup.acceptResult(GameResult.cancelled("cup-late-cancel", "game-a")))
+        assertEquals(CupPhase.GAMEPLAY, cup.snapshot().phase)
+        assertEquals("game-b", cup.snapshot().currentGameId)
+    }
+
+    @Test
+    fun manuallyCancellingTheCupMakesLateCallbacksInert() {
+        val cup = startCup("cup-cancel", listOf("game-a", "game-b", "game-c"))
+
         assertTrue(cup.cancel())
         assertEquals(CupPhase.CANCELLED, cup.snapshot().phase)
-        assertTrue(cup.snapshot().points.isEmpty())
-        assertFalse(cup.acceptResult(result))
-        assertFalse(cup.continueAfterRecap())
+        assertFalse(cup.acceptResult(GameResult.completed("cup-cancel", "game-a")))
+        assertFalse(cup.cancel())
     }
 
-    @Test
-    fun playerPointsAccumulateAcrossRoundsWithoutChangingTheRoundOrder() {
-        val configuration = configureMultiplayerGame(
-            playerCount = 2,
-            mode = MultiplayerMode.NO_TEAMS,
-            totalRounds = 3
+    private fun startCup(sessionId: String, roundGameIds: List<String>): CupFlowController =
+        CupFlowController.start(
+            sessionId = sessionId,
+            configuration = configureMultiplayerGame(
+                playerCount = 2,
+                mode = MultiplayerMode.NO_TEAMS,
+                totalRounds = roundGameIds.size
+            ),
+            roundGameIds = roundGameIds
         )
-        val cup = CupFlowController.start(
-            sessionId = "cup-points",
-            configuration = configuration,
-            roundGameIds = listOf("game-a", "game-b", "game-c")
-        )
-
-        assertTrue(
-            cup.acceptResult(
-                mx.tec.a01739511.aprendizajevial.core.minigames.GameResult.completed(
-                    sessionId = "cup-points",
-                    gameId = "game-a",
-                    points = mapOf("P1" to 10, "P2" to 8)
-                )
-            )
-        )
-        assertTrue(cup.continueAfterRecap())
-        assertTrue(
-            cup.acceptResult(
-                mx.tec.a01739511.aprendizajevial.core.minigames.GameResult.completed(
-                    sessionId = "cup-points",
-                    gameId = "game-b",
-                    points = mapOf("P1" to 3, "P2" to 4)
-                )
-            )
-        )
-
-        assertEquals(mapOf("P1" to 13, "P2" to 12), cup.snapshot().points)
-        assertTrue(cup.continueAfterRecap())
-        assertEquals(CupPhase.GAMEPLAY, cup.snapshot().phase)
-        assertTrue(
-            cup.acceptResult(
-                mx.tec.a01739511.aprendizajevial.core.minigames.GameResult.completed(
-                    sessionId = "cup-points",
-                    gameId = "game-c",
-                    points = emptyMap()
-                )
-            )
-        )
-        assertTrue(cup.continueAfterRecap())
-        assertEquals(CupPhase.PODIUM, cup.snapshot().phase)
-    }
 }

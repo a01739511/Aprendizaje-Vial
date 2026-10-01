@@ -68,7 +68,7 @@ class GodotGameplayHostContractTest {
             .performClick()
 
         assertEquals(
-            listOf(AppDestination.INDIVIDUAL_MAP, AppDestination.PODIUM),
+            listOf(AppDestination.INDIVIDUAL_MAP, AppDestination.MULTIPLAYER_SETUP),
             destinations
         )
     }

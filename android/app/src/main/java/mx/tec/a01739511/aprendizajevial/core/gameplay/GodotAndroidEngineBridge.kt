@@ -1,8 +1,11 @@
 package mx.tec.a01739511.aprendizajevial.core.gameplay
 
 import android.app.Activity
+import android.content.res.Configuration
+import android.os.Handler
 import android.os.Looper
 import android.widget.FrameLayout
+import android.view.ViewGroup
 import org.godotengine.godot.Godot
 import org.godotengine.godot.GodotHost
 
@@ -11,16 +14,20 @@ import org.godotengine.godot.GodotHost
  * GAMEPLAY start and remains the one process-owned instance for later scenes.
  */
 class GodotAndroidEngineBridge(
-    private val activity: Activity,
-    val renderContainer: FrameLayout = FrameLayout(activity),
+    activity: Activity,
+    renderContainer: FrameLayout = FrameLayout(activity.applicationContext),
     private val onDiagnostic: (String) -> Unit = {}
-) : GodotEngineBridge, GodotHost, GodotRenderSurface {
+) : GodotEngineBridge, GodotHost, GodotRenderSurface, GodotActivityBoundEngineBridge {
     companion object {
         const val CONTRACT_VERSION: Int = GODOT_CONTRACT_VERSION
         const val MAIN_PACK_PATH = "res://godot/la-ciudad-paciente.pck"
 
         fun mainPackCommandLine(): List<String> = listOf("--main-pack", MAIN_PACK_PATH)
     }
+
+    private var activity: Activity? = activity
+    var renderContainer: FrameLayout = renderContainer
+        private set
 
     private var godot: Godot? = null
     private var plugin: GodotProtocolPlugin? = null
@@ -31,8 +38,9 @@ class GodotAndroidEngineBridge(
     private var closed = false
     private var pendingStart: GodotStartMessage? = null
     private var activeListener: ((GodotMessage) -> Boolean)? = null
+    private val mainHandler = Handler(Looper.getMainLooper())
 
-    override fun getActivity(): Activity = activity
+    override fun getActivity(): Activity? = activity
 
     override val renderView: FrameLayout
         get() = renderContainer
@@ -65,6 +73,12 @@ class GodotAndroidEngineBridge(
         }.getOrDefault(false)
     }
 
+    override fun bindActivity(activity: Activity) {
+        checkMainThread()
+        check(!closed) { "A closed Godot bridge cannot bind another Activity." }
+        this.activity = activity
+    }
+
     override fun cancelScene(sessionId: String): Boolean {
         checkMainThread()
         if (closed) return false
@@ -90,8 +104,55 @@ class GodotAndroidEngineBridge(
         activeListener = null
         onHostStop()
         godot?.onDestroy(this)
+        (renderContainer.parent as? ViewGroup)?.removeView(renderContainer)
         renderContainer.removeAllViews()
+        activity = null
         closed = true
+    }
+
+    /** Reuses this bridge, plugin, router, and render container after Activity recreation. */
+    override fun onHostActivityCreated() {
+        checkMainThread()
+        if (!initialized || closed) return
+
+        val currentActivity = checkNotNull(activity) {
+            "Godot Activity must be rebound before the engine view is reattached."
+        }
+        val currentGodot = checkNotNull(godot)
+        hostStarted = false
+        hostResumed = false
+        renderContainer = checkNotNull(
+            currentGodot.onInitRenderView(this, renderContainer)
+        ) {
+            "Godot did not return a render container while rebinding the Activity."
+        }
+        currentGodot.onConfigurationChanged(currentActivity.resources.configuration)
+        diagnose("Godot render host rebound to a new Activity.")
+    }
+
+    /** Mirrors GodotFragment's host detach while retaining the process singleton. */
+    override fun onHostActivityDestroyed(isChangingConfigurations: Boolean) {
+        checkMainThread()
+        if (!closed && initialized) {
+            onHostStop()
+            godot?.onDestroy(this)
+            (renderContainer.parent as? ViewGroup)?.removeView(renderContainer)
+            hostStarted = false
+            hostResumed = false
+        }
+        activity = null
+        diagnose(
+            if (isChangingConfigurations) {
+                "Godot Activity detached for configuration recreation."
+            } else {
+                "Godot Activity detached after the app execution ended."
+            }
+        )
+    }
+
+    override fun onHostConfigurationChanged(newConfiguration: Configuration) {
+        if (!initialized || closed) return
+        godot?.onConfigurationChanged(newConfiguration)
     }
 
     override fun onHostStart() {
@@ -129,7 +190,10 @@ class GodotAndroidEngineBridge(
     private fun ensureEngine() {
         if (initialized) return
 
-        val instance = Godot.getInstance(activity)
+        val currentActivity = checkNotNull(activity) {
+            "Godot Activity must be bound before starting gameplay."
+        }
+        val instance = Godot.getInstance(currentActivity.applicationContext)
         godot = instance
         val runtimePlugin = GodotProtocolPlugin(
             godot = instance,
@@ -140,7 +204,9 @@ class GodotAndroidEngineBridge(
         check(instance.initEngine(this, mainPackCommandLine(), setOf(runtimePlugin))) {
             "Godot.initEngine returned false."
         }
-        instance.onInitRenderView(this, renderContainer)
+        renderContainer = checkNotNull(instance.onInitRenderView(this, renderContainer)) {
+            "Godot did not return a render container after engine initialization."
+        }
         initialized = true
         onHostStart()
         onHostResume()
@@ -182,7 +248,7 @@ class GodotAndroidEngineBridge(
         if (Looper.myLooper() == Looper.getMainLooper()) {
             block()
         } else {
-            activity.runOnUiThread(block)
+            mainHandler.post(block)
         }
     }
 

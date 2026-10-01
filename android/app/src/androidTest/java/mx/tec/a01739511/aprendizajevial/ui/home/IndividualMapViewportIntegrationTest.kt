@@ -35,13 +35,13 @@ class IndividualMapViewportIntegrationTest {
     val composeTestRule = createAndroidComposeRule<ComponentActivity>()
 
     @Test
-    fun wideSurfaceKeepsMapContentHiddenUntilTheInitialTransformExists() {
-        runSurface(width = 320.dp, height = 180.dp)
+    fun compactLandscapeSurfaceKeepsMapContentHiddenUntilTheInitialTransformExists() {
+        runSurface(width = 640.dp, height = 360.dp)
     }
 
     @Test
-    fun tallSurfaceKeepsMapContentHiddenUntilTheInitialTransformExists() {
-        runSurface(width = 180.dp, height = 320.dp)
+    fun regularLandscapeSurfaceKeepsMapContentHiddenUntilTheInitialTransformExists() {
+        runSurface(width = 800.dp, height = 500.dp)
     }
 
     @Test

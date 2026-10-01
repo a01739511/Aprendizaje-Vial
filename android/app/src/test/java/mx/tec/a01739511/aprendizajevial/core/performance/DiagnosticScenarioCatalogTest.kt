@@ -42,7 +42,7 @@ class DiagnosticScenarioCatalogTest {
             "MULTIPLAYER_SETUP_TO_MINIGAMES",
             DiagnosticScenarioCatalog.MULTIPLAYER_SETUP_TO_MINIGAMES
         )
-        assertEquals("MINIGAMES_TO_PODIUM", DiagnosticScenarioCatalog.MINIGAMES_TO_PODIUM)
+        assertEquals("MINIGAMES_TO_GAMEPLAY", DiagnosticScenarioCatalog.MINIGAMES_TO_GAMEPLAY)
         assertEquals(
             "INDIVIDUAL_MAP_GESTURE_SEQUENCE",
             DiagnosticScenarioCatalog.INDIVIDUAL_MAP_GESTURE_SEQUENCE
@@ -56,7 +56,7 @@ class DiagnosticScenarioCatalogTest {
             listOf(
                 DiagnosticScenarioCatalog.HOME_TO_MULTIPLAYER_SETUP,
                 DiagnosticScenarioCatalog.MULTIPLAYER_SETUP_TO_MINIGAMES,
-                DiagnosticScenarioCatalog.MINIGAMES_TO_PODIUM,
+                DiagnosticScenarioCatalog.MINIGAMES_TO_GAMEPLAY,
                 DiagnosticScenarioCatalog.INDIVIDUAL_MAP_GESTURE_SEQUENCE,
                 DiagnosticScenarioCatalog.INDIVIDUAL_MAP_RENDERER_BASELINE_NAME,
                 DiagnosticScenarioCatalog.PATTERN_SCREEN_CONTINUITY

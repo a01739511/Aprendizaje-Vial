@@ -15,9 +15,7 @@ enum class AudioDestination {
     STORE,
     INDIVIDUAL_MAP,
     INDIVIDUAL_GAMEPLAY,
-    CUP_GAMEPLAY,
-    RECAP,
-    PODIUM
+    CUP_GAMEPLAY
 }
 
 /** Centralized interaction effects. Missing resources are intentionally silent. */

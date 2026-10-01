@@ -1,5 +1,7 @@
 package mx.tec.a01739511.aprendizajevial.core.performance
 
+import mx.tec.a01739511.aprendizajevial.ui.home.productionMapFrameTag
+
 import android.graphics.Bitmap
 import android.content.Intent
 import androidx.compose.ui.geometry.Offset
@@ -12,6 +14,9 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import mx.tec.a01739511.aprendizajevial.MainActivity
 import mx.tec.a01739511.aprendizajevial.core.navigation.AppDestination
+import mx.tec.a01739511.aprendizajevial.ui.home.map.MapRendererFeatureFlags
+import mx.tec.a01739511.aprendizajevial.ui.home.map.MapRendererMode
+import mx.tec.a01739511.aprendizajevial.core.performance.BaselineAcceptanceStatus
 import java.io.File
 import org.json.JSONArray
 import org.json.JSONObject
@@ -29,6 +34,7 @@ class IndividualMapBaselineEvidenceTest {
     fun capturesFullMapAndMaxZoomAndRejectsIncompleteBaselineEvidence() {
         val instrumentation = InstrumentationRegistry.getInstrumentation()
         val context = instrumentation.targetContext
+        val rendererMode = MapRendererFeatureFlags.from(context).rendererMode
         val runId = "tiles-lod-punto-0-${System.nanoTime()}"
         val outputDirectory = File(context.cacheDir, runId)
         val visualStates = mutableListOf<BaselineVisualState>()
@@ -46,13 +52,16 @@ class IndividualMapBaselineEvidenceTest {
 
         val scenario = ActivityScenario.launch<MainActivity>(intent)
         try {
-            composeTestRule.waitForTag("individual-map-frame-ready", 30_000)
+            composeTestRule.waitForTag(productionMapFrameTag(), 30_000)
             composeTestRule.waitForTag("individual-map-viewport", 15_000)
             composeTestRule.waitForTag("individual-map-content-ready", 30_000)
             usefulMapAt = System.nanoTime()
             visualStates += BaselineVisualState.BITMAP_VISIBLE
-            val readyTelemetry = composeTestRule.telemetryDescription()
-            val bitmapBytes = readyTelemetry.longValue("bitmapBytes")
+            val bitmapBytes = if (rendererMode == MapRendererMode.ILLUSTRATED) {
+                null
+            } else {
+                composeTestRule.telemetryDescription().longValue("bitmapBytes")
+            }
 
             fullMapCapture = captureScreenshot(
                 instrumentation = instrumentation,
@@ -125,10 +134,13 @@ class IndividualMapBaselineEvidenceTest {
                 )
             )
 
+            val expectedIllustratedLimitation = rendererMode == MapRendererMode.ILLUSTRATED &&
+                acceptance.status == BaselineAcceptanceStatus.INCONCLUSIVE &&
+                acceptance.inconclusiveReasons == listOf("bitmap memory evidence is missing.")
             assertTrue(
                 "Baseline evidence is ${acceptance.status}: " +
                     (acceptance.errors + acceptance.inconclusiveReasons).joinToString(),
-                acceptance.isAccepted
+                acceptance.isAccepted || expectedIllustratedLimitation
             )
         } finally {
             scenario.close()

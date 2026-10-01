@@ -57,6 +57,32 @@ class GodotGameHostTest {
         assertEquals(1, bridge.loadCount)
         assertEquals("res://scenes/Tracer.tscn", bridge.loadedScenePath)
 
+        val startPayload = checkNotNull(bridge.loadedStart).toPayload()
+        assertEquals(
+            mapOf(
+                "protocol_version" to GODOT_CONTRACT_VERSION,
+                "type" to "START",
+                "session_id" to "session-1",
+                "game_id" to "tracer",
+                "flow" to "INDIVIDUAL",
+                "mode" to null,
+                "place_id" to null,
+                "level" to 1,
+                "difficulty" to "tracer",
+                "current_round" to 1,
+                "total_rounds" to 1,
+                "seed" to 7L,
+                "active_players" to listOf(
+                    mapOf(
+                        "player_id" to "P1",
+                        "corner" to "BOTTOM_RIGHT",
+                        "team_id" to null
+                    )
+                )
+            ),
+            startPayload
+        )
+
         val completed = GodotResultMessage(
             contractVersion = GODOT_CONTRACT_VERSION,
             sessionId = "session-1",
@@ -69,6 +95,71 @@ class GodotGameHostTest {
         assertEquals(1, results.size)
         assertEquals(GameResultStatus.COMPLETED, results.single().status)
         assertEquals(mapOf("P1" to 10), results.single().points)
+    }
+
+    @Test
+    fun invalidContractAndUnknownGameNeverInitializeTheEngine() {
+        val bridge = RecordingGodotEngineBridge()
+        val host = GodotGameHost(
+            registry = GodotGameRegistry(
+                listOf(GodotSceneRegistration("tracer", "res://scenes/Tracer.tscn"))
+            ),
+            engine = bridge
+        )
+
+        assertEquals(
+            GodotLaunchStatus.CONTRACT_MISMATCH,
+            host.start(tracerContext("version-mismatch", contractVersion = 2)).status
+        )
+        assertEquals(
+            GodotLaunchStatus.UNKNOWN_GAME,
+            host.start(tracerContext("unknown-game", gameId = "unknown-game")).status
+        )
+        assertEquals(0, bridge.loadCount)
+    }
+
+    @Test
+    fun foreignSessionOrGameResultDoesNotConsumeTheActiveSession() {
+        val bridge = RecordingGodotEngineBridge()
+        val host = GodotGameHost(
+            registry = GodotGameRegistry(
+                listOf(GodotSceneRegistration("tracer", "res://scenes/Tracer.tscn"))
+            ),
+            engine = bridge
+        )
+
+        assertTrue(host.start(tracerContext("identity-check")).started)
+        assertFalse(
+            host.receive(
+                GodotResultMessage(
+                    contractVersion = GODOT_CONTRACT_VERSION,
+                    sessionId = "other-session",
+                    gameId = "tracer",
+                    status = GameResultStatus.COMPLETED
+                )
+            )
+        )
+        assertFalse(
+            host.receive(
+                GodotResultMessage(
+                    contractVersion = GODOT_CONTRACT_VERSION,
+                    sessionId = "identity-check",
+                    gameId = "other-game",
+                    status = GameResultStatus.COMPLETED
+                )
+            )
+        )
+        assertEquals("identity-check", host.activeSessionId)
+        assertTrue(
+            host.receive(
+                GodotResultMessage(
+                    contractVersion = GODOT_CONTRACT_VERSION,
+                    sessionId = "identity-check",
+                    gameId = "tracer",
+                    status = GameResultStatus.COMPLETED
+                )
+            )
+        )
     }
 
     @Test
@@ -108,6 +199,43 @@ class GodotGameHostTest {
         assertFalse(bridge.emit(lateCompleted))
         assertEquals(listOf(GameResultStatus.CANCELLED), results.map(GameResult::status))
         assertEquals(1, bridge.cancelCount)
+    }
+
+    @Test
+    fun incomingCancelledAndErrorResultsAreDeliveredOnce() {
+        val bridge = RecordingGodotEngineBridge()
+        val results = mutableListOf<GameResult>()
+        val host = GodotGameHost(
+            registry = GodotGameRegistry(
+                listOf(GodotSceneRegistration("tracer", "res://scenes/Tracer.tscn"))
+            ),
+            engine = bridge,
+            onResult = results::add
+        )
+        val cancelled = GodotResultMessage(
+            contractVersion = GODOT_CONTRACT_VERSION,
+            sessionId = "incoming-cancel",
+            gameId = "tracer",
+            status = GameResultStatus.CANCELLED
+        )
+        val error = GodotResultMessage(
+            contractVersion = GODOT_CONTRACT_VERSION,
+            sessionId = "incoming-error",
+            gameId = "tracer",
+            status = GameResultStatus.ERROR,
+            errorMessage = "engine failed"
+        )
+
+        assertTrue(host.start(tracerContext("incoming-cancel")).started)
+        assertTrue(host.receive(cancelled))
+        assertFalse(host.receive(cancelled))
+        assertTrue(host.start(tracerContext("incoming-error")).started)
+        assertTrue(host.receive(error))
+        assertFalse(host.receive(error))
+        assertEquals(
+            listOf(GameResultStatus.CANCELLED, GameResultStatus.ERROR),
+            results.map(GameResult::status)
+        )
     }
 
     @Test
@@ -156,6 +284,105 @@ class GodotGameHostTest {
     }
 
     @Test
+    fun activityRecreationPreservesSessionAndDeliversQueuedResultToReboundListener() {
+        val bridge = RecordingGodotEngineBridge()
+        val previousResults = mutableListOf<GameResult>()
+        val reboundResults = mutableListOf<GameResult>()
+        val host = GodotGameHost(
+            registry = GodotGameRegistry(
+                listOf(GodotSceneRegistration("tracer", "res://scenes/Tracer.tscn"))
+            ),
+            engine = bridge,
+            onResult = previousResults::add
+        )
+        val context = tracerContext("survives-recreation")
+
+        assertTrue(host.start(context).started)
+        host.onActivityPause()
+        host.onActivityDestroyed(isChangingConfigurations = true)
+        assertEquals(0, bridge.cancelCount)
+        assertEquals(0, bridge.closeCount)
+
+        host.onActivityCreated()
+        assertEquals(GodotLaunchStatus.ACTIVE_SESSION, host.start(context).status)
+        assertEquals(1, bridge.loadCount)
+
+        val result = GodotResultMessage(
+            contractVersion = GODOT_CONTRACT_VERSION,
+            sessionId = context.sessionId,
+            gameId = context.gameId,
+            status = GameResultStatus.COMPLETED
+        )
+        assertTrue(bridge.emit(result))
+        assertTrue(previousResults.isEmpty())
+
+        host.setResultListener(reboundResults::add)
+        assertTrue(reboundResults.isEmpty())
+        host.onActivityResume()
+
+        assertEquals(listOf(result.toGameResult()), reboundResults)
+        assertTrue(previousResults.isEmpty())
+        assertEquals(1, bridge.loadCount)
+        assertEquals(0, bridge.cancelCount)
+    }
+
+    @Test
+    fun finishingActivityCancelsSessionAndAllowsFreshLaunchOnSameProcessHost() {
+        val bridge = RecordingGodotEngineBridge()
+        val previousResults = mutableListOf<GameResult>()
+        val nextResults = mutableListOf<GameResult>()
+        val host = GodotGameHost(
+            registry = GodotGameRegistry(
+                listOf(GodotSceneRegistration("tracer", "res://scenes/Tracer.tscn"))
+            ),
+            engine = bridge,
+            onResult = previousResults::add
+        )
+        val endingContext = tracerContext("ending-execution")
+
+        assertTrue(host.start(endingContext).started)
+        host.onActivityPause()
+        host.onActivityDestroyed(isChangingConfigurations = false)
+
+        assertEquals(null, host.activeSessionId)
+        assertEquals(1, bridge.cancelCount)
+        assertEquals(1, bridge.releaseCount)
+        assertEquals(0, bridge.closeCount)
+        assertTrue(previousResults.isEmpty())
+        assertFalse(
+            host.receive(
+                GodotResultMessage(
+                    contractVersion = GODOT_CONTRACT_VERSION,
+                    sessionId = endingContext.sessionId,
+                    gameId = endingContext.gameId,
+                    status = GameResultStatus.COMPLETED
+                )
+            )
+        )
+
+        host.onActivityCreated()
+        host.onActivityResume()
+        host.setResultListener(nextResults::add)
+        val nextContext = tracerContext("new-execution")
+        assertTrue(host.start(nextContext).started)
+        assertEquals(2, bridge.loadCount)
+        assertEquals("new-execution", host.activeSessionId)
+
+        assertTrue(
+            bridge.emit(
+                GodotResultMessage(
+                    contractVersion = GODOT_CONTRACT_VERSION,
+                    sessionId = nextContext.sessionId,
+                    gameId = nextContext.gameId,
+                    status = GameResultStatus.COMPLETED
+                )
+            )
+        )
+        assertEquals(1, nextResults.size)
+        assertTrue(previousResults.isEmpty())
+    }
+
+    @Test
     fun releasingTheActiveSessionIsIdempotentAcrossTemporaryExitAndDispose() {
         val bridge = RecordingGodotEngineBridge()
         val host = GodotGameHost(
@@ -187,10 +414,14 @@ class GodotGameHostTest {
         GodotGameHostProcess.close()
     }
 
-    private fun tracerContext(sessionId: String): GameLaunchContext = GameLaunchContext(
-        contractVersion = GODOT_CONTRACT_VERSION,
+    private fun tracerContext(
+        sessionId: String,
+        gameId: String = "tracer",
+        contractVersion: Int = GODOT_CONTRACT_VERSION
+    ): GameLaunchContext = GameLaunchContext(
+        contractVersion = contractVersion,
         sessionId = sessionId,
-        gameId = "tracer",
+        gameId = gameId,
         flow = GameFlow.INDIVIDUAL,
         mode = null,
         level = 1,
@@ -206,12 +437,20 @@ class GodotGameHostTest {
             private set
         var loadedScenePath: String? = null
             private set
+        var loadedStart: GodotStartMessage? = null
+            private set
         var releaseCount: Int = 0
             private set
         private var onMessage: ((GodotMessage) -> Boolean)? = null
         var cancelCount: Int = 0
             private set
         var closeCount: Int = 0
+            private set
+        var activityCreatedCount: Int = 0
+            private set
+        var activityDestroyedCount: Int = 0
+            private set
+        var lastActivityDestroyWasConfigurationChange: Boolean? = null
             private set
 
         override fun loadScene(
@@ -221,6 +460,7 @@ class GodotGameHostTest {
         ): Boolean {
             loadCount += 1
             loadedScenePath = scene.scenePath
+            loadedStart = start
             this.onMessage = onMessage
             return true
         }
@@ -237,6 +477,15 @@ class GodotGameHostTest {
 
         override fun close() {
             closeCount += 1
+        }
+
+        override fun onHostActivityCreated() {
+            activityCreatedCount += 1
+        }
+
+        override fun onHostActivityDestroyed(isChangingConfigurations: Boolean) {
+            activityDestroyedCount += 1
+            lastActivityDestroyWasConfigurationChange = isChangingConfigurations
         }
 
         fun emit(message: GodotMessage): Boolean = onMessage?.invoke(message) ?: false

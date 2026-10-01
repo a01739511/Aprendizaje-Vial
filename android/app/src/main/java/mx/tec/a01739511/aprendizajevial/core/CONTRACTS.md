@@ -2,8 +2,7 @@
 
 Android conserva la autoridad de navegación y estado. Godot 4.7.2 se integra
 únicamente como host lazy de `GAMEPLAY`, con una sola instancia lógica por
-proceso y un PCK separado; no inicializa motor en mapa, popup, selector ni
-recapitulación.
+proceso y un PCK separado; no inicializa motor en mapa, popup ni selector.
 
 ## Registro y lanzamiento
 
@@ -24,9 +23,17 @@ recapitulación.
 - `GameResultDelivery` acepta un único resultado de la combinación
   `sessionId`/`gameId`. Un duplicado, un resultado de otra sesión o cualquier
   resultado posterior a `cancel()` devuelve `false`.
-- `CupSession` conserva rondas sin `gameId` repetido y acumula puntos solo de
-  resultados completados de la ronda actual. `cancel()` invalida
-  `activeSessionId`, limpia puntos y rechaza resultados tardíos.
+- `CupRoundSelector` usa el seed para seleccionar un orden reproducible de
+  `gameId` distintos; exige 1, 3 o 5 rondas y un catálogo suficiente.
+- `CupSession` conserva rondas sin `gameId` repetido y valida los targets de
+  puntuación de `COMPLETED` en la ronda activa. No acumula marcador. Rechaza
+  resultados duplicados, de otra sesión, de otra ronda o tardíos.
+- `CANCELLED` solo cancela si coincide con la sesión y el `gameId` de la ronda
+  activa. La cancelación limpia progreso de ronda y rechaza callbacks posteriores; una
+  cancelación vieja o posterior a la última ronda no cambia la copa.
+- `CupFlowController` avanza de inmediato al siguiente juego; al terminar la
+  última ronda vuelve a `MULTIPLAYER_SETUP`. Este checkpoint no acumula marcador
+  ni contiene pantallas Android de recapitulación o podio.
 
 ## Progreso individual
 
@@ -38,34 +45,73 @@ recapitulación.
   `acceptResult` solo acepta un `GameResult.COMPLETED` que coincida con la
   sesión, juego, contexto individual y lugar; resultados cancelados, erróneos
   o incompletos no conceden progreso.
-- En producción se usa `InMemoryIndividualProgressStore`: el progreso vive
-  durante la sesión de la app y vuelve a valores iniciales al iniciar una nueva
-  ejecución. `SharedPreferencesIndividualProgressStore` permanece disponible
+- En producción `AppExecutionState` crea `InMemoryIndividualProgressStore` y
+  conserva `IndividualPlaceProgression` durante la ejecución, incluidas las
+  recreaciones de Activity por configuración. Un ViewModel nuevo empieza sin
+  progreso. `SharedPreferencesIndividualProgressStore` permanece disponible
   como adaptador no conectado, por si se decide incorporar persistencia futura.
   Su namespace sería `individual_progress` y sus claves
   `max_level_completed.<placeId>`.
 
+## Validación del resultado individual
+
+- `IndividualPlaceProgression.acceptResult` exige
+  `contractVersion == CONTRACT_VERSION`, `GameFlow.INDIVIDUAL`, estado
+  `COMPLETED` y `sessionId`, `gameId`, `placeId`, nivel y dificultad válidos.
+- Un resultado `CANCELLED`, `ERROR`, duplicado, tardío, de sesión o juego
+  ajenos, de lugar bloqueado o de nivel omitido devuelve `false` y no cambia
+  el máximo ni el estado global.
+- El progreso por lugar es monótono. El siguiente nivel queda seleccionable
+  y el siguiente lugar se desbloquea sólo al completar los cinco niveles del
+  lugar anterior.
+
+## Alcance de ejecución y recreación
+
+- `AppExecutionState` es un `ViewModel` asociado a `MainActivity`. Su namespace,
+  progreso individual, estado de copa y controlador de audio sobreviven a una
+  recreación de Activity por configuración. `onCleared()` cierra el audio.
+- El ViewModel no usa `SavedStateHandle` ni almacenamiento externo. Una nueva
+  ejecución crea un namespace aleatorio nuevo, estado inicial de progreso y
+  copa vacía.
+- `AppExecutionStateBoundary` usa el namespace como clave del subárbol Compose
+  que contiene `rememberSaveable` y `rememberSaveableStateHolder`. El mismo
+  namespace restaura ruta, back stack, ajustes y estado de pantallas durante
+  una recreación normal de Activity; un namespace nuevo evita restaurar el
+  Bundle de otra ejecución.
+- No se conecta DataStore, SharedPreferences, base de datos ni backend.
+
 ## Rutas
 
-- `AppDestination` conserva los destinos existentes y añade `GAMEPLAY` y
-  `RECAP`.
-- `AppRoute.Gameplay(GameLaunchContext)` y `AppRoute.Recap(sessionId, result)`
-  son las rutas tipadas. El contexto individual puede transportar `placeId`
-  además de su nivel; `AppNavigator.currentRoute` conserva esos payloads y
-  `AppNavigationSnapshot` puede restaurarlos.
+- `AppDestination` conserva HOME, mapa, setup multijugador, minijuegos, tienda y
+  añade `GAMEPLAY`.
+- `AppRoute.Gameplay(GameLaunchContext)` es la ruta tipada. El contexto individual puede transportar placeId
+  además de su nivel; AppNavigator.currentRoute conserva esos payloads y
+  AppNavigationSnapshot puede restaurarlos.
+- DefaultAppNavigator.replaceCurrent no agrega una entrada al back stack y
+  conserva el payload de la ruta solicitada aunque la entrada previa comparta
+  el mismo destino.
+- MainActivity usa Back/Escape para cerrar primero INFO o LOGIN, cancelar una
+  copa activa y, en los demás destinos, consumir el back stack. En HOME sin
+  overlay el handler no intercepta el back del sistema.
+- En la composición normal, `AppScreenHost` pasa `showSideUtilities = false` a
+  `AprendizajeVialHome`; TIENDA y GUARDAR quedan ocultos. STORE conserva una
+  entrada diagnóstica/de prueba y LOGIN no tiene disparador visible de
+  producción, aunque ambos destinos/superficies estén implementados.
 - `AppScreenHost` mantiene `AppBackgroundLayer` fuera de
-  `AppScreenStateProvider`; gameplay y recapitulación solo cambian el subtree
+  `AppScreenStateProvider`; gameplay solo cambia el subtree
   de destino. La entrada usa el fade-in central de 220 ms, sin fade-out ni
   animación/desmontaje del fondo compartido.
 
 ## Recorridos finales y políticas transversales
 
-- Un resultado individual vuelve a `INDIVIDUAL_MAP`; un resultado de copa entra
-  siempre a `RECAP`. La ruta tipada y la sesión validan `sessionId`/`gameId`,
-  por lo que un duplicado o callback tardío no avanza la navegación.
-- `AudioSessionController` centraliza playlist y SFX. La playlist comienza al
+- Un resultado individual vuelve a `INDIVIDUAL_MAP`; un resultado válido de
+  copa inicia la ronda siguiente, y el último vuelve a `MULTIPLAYER_SETUP`.
+  La ruta tipada y la sesión validan `sessionId`/`gameId`, por lo que un
+  duplicado o callback tardío no avanza la navegación.
+- `AppExecutionState` posee `AudioSessionController`, que centraliza playlist
+  y SFX. La playlist comienza al
   terminar intro/inicio, permanece en destinos normales, se detiene en
-  gameplay individual y durante toda la copa (incluidos recap y podio), y
+  gameplay individual y multijugador, y
   reanuda al volver a `HOME`. Lifecycle pausa/reanuda conservando posición;
   catálogo vacío significa fallback silencioso controlado.
 - `FundacionAdoPopup` es el único popup informativo: usa
@@ -73,17 +119,15 @@ recapitulación.
   conserva logo placeholder y calcula márgenes iguales. `RoundedPressable`
   centraliza pulsación/ripple redondeado de `Cerrar`, `ALEATORIO` y `JUGAR`.
 - `CupRoundSelector` selecciona rondas reproducibles con semilla, sin repetir
-  `gameId`; `CupRecapScreen` es obligatorio y su interacción solo acelera el
-  avance automático. `CupStandings` deriva podio de puntos, conserva empates y
-  separa identidades de jugadores y equipos; cancelar limpia la sesión y
-  vuelve a `HOME`.
+  `gameId`; `CupFlowController` secuencia los resultados aceptados sin pantallas
+  de presentación Android. Cancelar limpia la sesión y vuelve a `HOME`.
 
 ## Lugares individuales (PS-02)
 
 - `IndividualPlaceManifest.default()` es la única fuente de identidad y orden
-  para `G2`, `G9` y `G11`. Sus rectángulos canónicos son
-  `G2=(4808,1224,1888,1888)`, `G9=(1224,3856,1888,2328)` y
-  `G11=(6344,3856,2912,2840)`; `G9` se presenta como la laguna urbana.
+  para `G2`, `G9` y `G11`. Sus bounds canónicos actuales son
+  `G2=(9388,2412,512,512)`, `G9=(2413,8285,512,512)` y
+  `G11=(14304,9003,512,512)`; `G9` se presenta como la laguna urbana.
 - Cada `PlaceDefinition` contiene exactamente cinco niveles consecutivos y
   reutiliza su propio `gameId` con configuraciones de dificultad crecientes.
   `G2` está desbloqueado al inicio; `G9` requiere el nivel 5 de `G2` y `G11`
@@ -103,9 +147,19 @@ recapitulación.
   resolverlos no carga escenas. `GodotGameHost` conserva una sola sesión
   activa, libera la escena anterior y entrega `GameResult` a través de
   `GameResultDelivery`.
+- El registro predeterminado incluye cada ID de `MiniGameCatalog.default()` y
+  resuelve todos hacia la escena tracer temporal. `GodotGameRegistryContractTest`
+  impide que una opción visible quede sin destino registrado.
 - `GodotMessage` usa `GODOT_CONTRACT_VERSION=1` y distingue `START`,
   `COMPLETED`, `CANCELLED` y `ERROR`. El host ignora duplicados, sesiones
   ajenas y mensajes posteriores a cancelación.
+
+- `GodotGameHost.start` devuelve `CONTRACT_MISMATCH` o `UNKNOWN_GAME` sin
+  cargar el bridge; solo un contexto compatible de un registro conocido crea
+  una sesión activa.
+- `GodotGameHost.receive` exige la versión, `sessionId` y `gameId` activos.
+  Entrega una sola vez `COMPLETED`, `CANCELLED` o `ERROR`; callbacks tardíos,
+  duplicados o ajenos no consumen la sesión.
 - `GodotEngineBridge` es el único límite del motor. La implementación Android
   usa `org.godotengine:godot:4.7.2.stable` desde Maven Central y
   `GodotAndroidEngineBridge`; `UnavailableGodotEngineBridge` queda solo como
@@ -113,17 +167,21 @@ recapitulación.
 - `GameplayPlaceholder` compone la superficie Godot detrás de un overlay blanco
   con el texto `Gameplay` y un botón temporal. El callback `onFinish` es el
   punto de sustitución por el host real de cada minijuego; mientras el
-  placeholder exista, ambos flujos dirigen temporalmente al podio.
+  placeholder exista, el flujo individual vuelve al mapa y el multijugador
+  cancela la copa y vuelve a `MULTIPLAYER_SETUP`.
 - `GodotGameHost.releaseActiveSession()` es idempotente: una salida libera la
   sesión y la superficie una sola vez, y una recomposición o disposición
   posterior no vuelve a liberar una sesión ya terminada.
-- El tracer usa viewport lógico `2560x1600`, expansión horizontal y zona segura
-  adaptativa. Solo admite 2D/2.5D ligera: `Node2D`, `CanvasItem`,
-  capas/parallax y shaders 2D pequeños; no usa mundo/cámara 3D, físicas 3D,
-  audio ni assets pesados.
-- El paquete reproducible es
-  `android/app/src/main/assets/godot/la-ciudad-paciente.pck` y se genera con
-  `games/shared/core/build_godot_pack.ps1` usando
-  `Godot_v4.7.2-stable_win64_console.exe`. No contiene `.godot`, no se mezcla
-  con `android/app/src/main/assets/individual-map`, y no se agregan assets
-  definitivos.
+- El detalle interno del tracer no es observable desde este árbol Android. La
+  evidencia Android se limita al registro lazy, al protocolo versionado, al
+  bridge y al placeholder descritos arriba; cualquier afirmación sobre su
+  viewport, nodos, física, audio o assets requiere verificar el contenido
+  externo del PCK y queda pendiente aquí.
+- El paquete consumido por Android es
+  `app/src/main/assets/godot/la-ciudad-paciente.pck`, mediante
+  `GodotAndroidEngineBridge.MAIN_PACK_PATH`. `:app:assembleDebug` lo incluye
+  en el APK en esa ruta; `GodotPckAssetContractTest` confirma que puede abrirse
+  desde los assets de la aplicación y que empieza con la cabecera observada
+  `GDPC`. La procedencia, frescura y contenido interno del PCK son pendientes
+  de un pipeline fuera de este contrato. No se mezcla con
+  `app/src/main/assets/individual-map`.

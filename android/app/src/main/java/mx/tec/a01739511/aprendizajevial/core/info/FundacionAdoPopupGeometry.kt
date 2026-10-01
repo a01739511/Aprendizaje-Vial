@@ -23,14 +23,20 @@ data class FundacionAdoPopupGeometry(
 
     companion object {
         private const val MARGIN_TOLERANCE = 0.0001f
+        private const val REGULAR_MINIMUM_DIMENSION_DP = 760f
 
         fun centeredButtonMarginDp(containerDp: Float, buttonDp: Float): Float {
             require(containerDp >= buttonDp)
             return (containerDp - buttonDp) / 2f
         }
 
+        /** Keeps the full route list and external action within the expanded popup. */
+        fun isCompactViewport(maxWidthDp: Float, maxHeightDp: Float): Boolean =
+            maxHeightDp < REGULAR_MINIMUM_DIMENSION_DP ||
+                maxWidthDp < REGULAR_MINIMUM_DIMENSION_DP
+
         fun forViewport(maxWidthDp: Float, maxHeightDp: Float): FundacionAdoPopupGeometry {
-            val compact = maxHeightDp < 600f || maxWidthDp < 760f
+            val compact = isCompactViewport(maxWidthDp, maxHeightDp)
             return if (compact) {
                 FundacionAdoPopupGeometry(widthFraction = .90f, heightFraction = .94f)
             } else {

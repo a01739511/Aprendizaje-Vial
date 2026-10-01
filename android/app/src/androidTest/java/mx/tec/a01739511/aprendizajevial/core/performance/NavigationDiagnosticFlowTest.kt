@@ -63,11 +63,11 @@ class NavigationDiagnosticFlowTest {
             waitForText("Gameplay")
             onNodeWithTag("gameplay-placeholder-finish", useUnmergedTree = true)
                 .performClick()
-            waitForText("J1")
+            waitForText("CONFIGURA TU PARTIDA")
         }
 
         assertReportContains(result, "MINIGAMES_TO_GAMEPLAY")
-        assertReportContains(result, "GAMEPLAY_TO_PODIUM")
+        assertReportContains(result, "GAMEPLAY_TO_MULTIPLAYER_SETUP")
     }
 
     private fun runDiagnosticFlow(

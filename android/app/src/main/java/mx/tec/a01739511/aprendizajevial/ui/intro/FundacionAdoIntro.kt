@@ -37,11 +37,8 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.core.graphics.PathParser
 import mx.tec.a01739511.aprendizajevial.R
-import kotlin.math.min
 
 private const val INTRO_DURATION_MS = 1750f
-private const val VIEWPORT_WIDTH = 1920f
-private const val VIEWPORT_HEIGHT = 1080f
 private const val ART_TRANSLATE_X = 510f
 private const val ART_TRANSLATE_Y = 214f
 private const val ART_SCALE = 1.03f
@@ -149,15 +146,13 @@ private fun FundacionAdoIntroFrame(
     timeMs: Float
 ) {
     Canvas(modifier = modifier.background(Color.White)) {
-        val viewportScale = min(size.width / VIEWPORT_WIDTH, size.height / VIEWPORT_HEIGHT)
-        val viewportOffsetX = (size.width / viewportScale - VIEWPORT_WIDTH) / 2f
-        val viewportOffsetY = (size.height / viewportScale - VIEWPORT_HEIGHT) / 2f
+        val viewportFit = FundacionAdoIntroLayoutPolicy.fit(size.width, size.height)
         val exit = easeInOut(remap(timeMs, 1185f, 1740f))
         val contentAlpha = 1f - exit
 
         withTransform({
-            translate(viewportOffsetX, viewportOffsetY)
-            scale(viewportScale, viewportScale, pivot = Offset.Zero)
+            translate(viewportFit.offsetX, viewportFit.offsetY)
+            scale(viewportFit.scale, viewportFit.scale, pivot = Offset.Zero)
             translate(0f, exit * EXIT_DISTANCE)
         }) {
             drawIntroTriangles(timeMs, contentAlpha)
@@ -397,13 +392,11 @@ fun FundacionAdoIntroValidationScreen(modifier: Modifier = Modifier) {
 @Composable
 fun FundacionAdoEntryValidationScreen(modifier: Modifier = Modifier) {
     Canvas(modifier = modifier.fillMaxSize().background(Color.White)) {
-        val viewportScale = min(size.width / VIEWPORT_WIDTH, size.height / VIEWPORT_HEIGHT)
-        val viewportOffsetX = (size.width / viewportScale - VIEWPORT_WIDTH) / 2f
-        val viewportOffsetY = (size.height / viewportScale - VIEWPORT_HEIGHT) / 2f
+        val viewportFit = FundacionAdoIntroLayoutPolicy.fit(size.width, size.height)
 
         withTransform({
-            translate(viewportOffsetX, viewportOffsetY)
-            scale(viewportScale, viewportScale, pivot = Offset.Zero)
+            translate(viewportFit.offsetX, viewportFit.offsetY)
+            scale(viewportFit.scale, viewportFit.scale, pivot = Offset.Zero)
         }) {
             drawPath(originalEntryPurpleTop, IntroPurple)
             drawPath(originalEntryPurpleBottom, IntroPurple)
@@ -439,12 +432,10 @@ fun FundacionAdoEntryAnimationValidationScreen(modifier: Modifier = Modifier) {
     Column(modifier.fillMaxSize().background(Color(0xFFEFF1F4))) {
         Box(Modifier.weight(1f).fillMaxWidth()) {
             Canvas(Modifier.fillMaxSize().background(Color.White)) {
-                val viewportScale = min(size.width / VIEWPORT_WIDTH, size.height / VIEWPORT_HEIGHT)
-                val viewportOffsetX = (size.width / viewportScale - VIEWPORT_WIDTH) / 2f
-                val viewportOffsetY = (size.height / viewportScale - VIEWPORT_HEIGHT) / 2f
+                val viewportFit = FundacionAdoIntroLayoutPolicy.fit(size.width, size.height)
                 withTransform({
-                    translate(viewportOffsetX, viewportOffsetY)
-                    scale(viewportScale, viewportScale, pivot = Offset.Zero)
+                    translate(viewportFit.offsetX, viewportFit.offsetY)
+                    scale(viewportFit.scale, viewportFit.scale, pivot = Offset.Zero)
                 }) {
                     drawOriginalEntryAnimation(timeMs)
                 }
@@ -498,12 +489,10 @@ fun FundacionAdoEntryMorphValidationScreen(modifier: Modifier = Modifier) {
     Column(modifier.fillMaxSize().background(Color(0xFFEFF1F4))) {
         Box(Modifier.weight(1f).fillMaxWidth()) {
             Canvas(Modifier.fillMaxSize().background(Color.White)) {
-                val viewportScale = min(size.width / VIEWPORT_WIDTH, size.height / VIEWPORT_HEIGHT)
-                val viewportOffsetX = (size.width / viewportScale - VIEWPORT_WIDTH) / 2f
-                val viewportOffsetY = (size.height / viewportScale - VIEWPORT_HEIGHT) / 2f
+                val viewportFit = FundacionAdoIntroLayoutPolicy.fit(size.width, size.height)
                 withTransform({
-                    translate(viewportOffsetX, viewportOffsetY)
-                    scale(viewportScale, viewportScale, pivot = Offset.Zero)
+                    translate(viewportFit.offsetX, viewportFit.offsetY)
+                    scale(viewportFit.scale, viewportFit.scale, pivot = Offset.Zero)
                 }) {
                     drawEntryToLogoMorph(assets, timeMs)
                 }

@@ -17,4 +17,8 @@ Ejecutar desde esta carpeta:
 .\gradlew.bat assembleDebug
 ```
 
+La documentación canónica está en [`docs/`](docs/README.md). Las pruebas
+instrumentadas y el macrobenchmark requieren un dispositivo o emulador y se
+describen en esa entrada.
+
 Los cambios de esta plataforma deben usar ramas `android/<tema>` y commits `android: ...`. No añadir aquí archivos de Xcode, Swift o SwiftUI.

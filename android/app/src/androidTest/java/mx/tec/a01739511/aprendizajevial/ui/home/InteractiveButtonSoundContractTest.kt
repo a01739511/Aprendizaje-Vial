@@ -1,0 +1,68 @@
+package mx.tec.a01739511.aprendizajevial.ui.home
+
+import androidx.activity.ComponentActivity
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.size
+import androidx.compose.material3.Button
+import androidx.compose.material3.Text
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.unit.dp
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+
+@RunWith(AndroidJUnit4::class)
+class InteractiveButtonSoundContractTest {
+    @get:Rule
+    val composeTestRule = createAndroidComposeRule<ComponentActivity>()
+
+    @Test
+    fun eachEnabledInteractionPlaysOneSoundAndRunsOneAction() {
+        composeTestRule.setContent {
+            var actions by remember { mutableIntStateOf(0) }
+            var sounds by remember { mutableIntStateOf(0) }
+            CompositionLocalProvider(LocalInteractiveButtonSound provides { sounds += 1 }) {
+                Column {
+                    Box(
+                        Modifier
+                            .size(80.dp)
+                            .interactiveClickable { actions += 1 }
+                            .testTag("surface-action")
+                    )
+                    Button(
+                        onClick = interactiveButtonAction { actions += 1 },
+                        modifier = Modifier.testTag("wrapped-button-action")
+                    ) {
+                        Text("Ejecutar")
+                    }
+                    Box(
+                        Modifier
+                            .size(80.dp)
+                            .interactiveClickable(enabled = false) { actions += 1 }
+                            .testTag("disabled-action")
+                    )
+                    Text("actions:$actions sounds:$sounds")
+                }
+            }
+        }
+
+        composeTestRule.onNodeWithTag("surface-action").performClick()
+        composeTestRule.onNodeWithTag("wrapped-button-action").performClick()
+        composeTestRule.onNodeWithTag("disabled-action").assertIsNotEnabled()
+        composeTestRule.onNodeWithText("actions:2 sounds:2").assertIsDisplayed()
+    }
+}

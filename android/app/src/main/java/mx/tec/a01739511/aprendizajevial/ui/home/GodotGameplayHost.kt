@@ -12,7 +12,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Button
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
@@ -80,11 +79,9 @@ fun GodotGameplayHost(
         } else if (route is AppRoute.Gameplay) {
             GodotLaunchStatus.ENGINE_UNAVAILABLE
         } else {
+            host?.releaseActiveSession()
             null
         }
-    }
-    DisposableEffect(host) {
-        onDispose { host?.releaseActiveSession() }
     }
 
     val state = when (status) {

@@ -24,16 +24,35 @@ import androidx.compose.ui.graphics.drawscope.Fill
 import androidx.compose.ui.graphics.drawscope.clipPath
 import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.graphics.drawscope.withTransform
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.core.graphics.PathParser
-import kotlin.math.min
 
-private const val VIEW_W = 1920f
-private const val VIEW_H = 1080f
 private const val DURATION_MS = 1680L
 private const val TIMELINE_START_MS = 60f
 private const val TIMELINE_END_MS = 1740f
 private const val PURPLE = 0xFF481653
 private const val RED = 0xFFD30611
+
+internal data class FundacionAdoIntroFit(
+    val scale: Float,
+    val offsetX: Float,
+    val offsetY: Float
+)
+
+/** Aspect-preserving fit shared by the two native intro canvases. */
+internal object FundacionAdoIntroLayoutPolicy {
+    private const val VIEW_WIDTH = 1_920f
+    private const val VIEW_HEIGHT = 1_080f
+
+    fun fit(width: Float, height: Float): FundacionAdoIntroFit {
+        val scale = minOf(width / VIEW_WIDTH, height / VIEW_HEIGHT)
+        return FundacionAdoIntroFit(
+            scale = scale,
+            offsetX = (width - VIEW_WIDTH * scale) / 2f,
+            offsetY = (height - VIEW_HEIGHT * scale) / 2f
+        )
+    }
+}
 
 private data class PreparedPath(
     val path: Path,
@@ -89,14 +108,26 @@ fun FundacionAdoIntroCanvas(
         }
     }
 
-    Canvas(modifier.fillMaxSize().background(Color.White)) {
-        val scale = min(size.width / VIEW_W, size.height / VIEW_H)
-        val offsetX = (size.width - VIEW_W * scale) / 2f
-        val offsetY = (size.height - VIEW_H * scale) / 2f
+    Canvas(
+        modifier
+            .fillMaxSize()
+            .background(Color.White)
+            // The home tree is composed underneath this canvas before it is
+            // shown. Own pointer input for the whole intro so taps cannot
+            // activate controls that are still transparent.
+            .pointerInput(Unit) {
+                awaitPointerEventScope {
+                    while (true) {
+                        awaitPointerEvent().changes.forEach { it.consume() }
+                    }
+                }
+            }
+    ) {
+        val fit = FundacionAdoIntroLayoutPolicy.fit(size.width, size.height)
 
         withTransform({
-            translate(offsetX, offsetY)
-            scale(scale, scale, pivot = Offset.Zero)
+            translate(fit.offsetX, fit.offsetY)
+            scale(fit.scale, fit.scale, pivot = Offset.Zero)
         }) {
             drawAnimation(artwork, elapsedMs.toFloat())
         }

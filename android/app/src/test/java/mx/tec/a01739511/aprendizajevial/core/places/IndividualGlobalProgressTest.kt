@@ -118,6 +118,136 @@ class IndividualGlobalProgressTest {
     }
 
     @Test
+    fun futureContractVersionDoesNotAdvanceIndividualProgress() {
+        val progression = IndividualPlaceProgression(
+            manifest = IndividualPlaceManifest.default(),
+            progress = IndividualProgress(InMemoryIndividualProgressStore())
+        )
+        val route = checkNotNull(
+            progression.selectLevel(
+                placeId = "G2",
+                level = 1,
+                sessionId = "individual-g2-future-contract"
+            )
+        )
+        val futureContext = GameLaunchContext(
+            contractVersion = route.context.contractVersion + 1,
+            sessionId = route.context.sessionId,
+            gameId = route.context.gameId,
+            flow = route.context.flow,
+            mode = route.context.mode,
+            level = route.context.level,
+            difficulty = route.context.difficulty,
+            activePlayers = route.context.activePlayers,
+            currentRound = route.context.currentRound,
+            totalRounds = route.context.totalRounds,
+            seed = route.context.seed,
+            placeId = route.context.placeId
+        )
+
+        assertTrue(
+            !progression.acceptResult(
+                context = futureContext,
+                result = GameResult.completed(
+                    futureContext.sessionId,
+                    futureContext.gameId
+                )
+            )
+        )
+        assertEquals(0, progression.maxLevelCompleted("G2"))
+    }
+
+    @Test
+    fun foreignIdentityPlaceAndSkippedLevelDoNotAdvanceProgress() {
+        val progression = IndividualPlaceProgression(
+            manifest = IndividualPlaceManifest.default(),
+            progress = IndividualProgress(InMemoryIndividualProgressStore())
+        )
+        val route = checkNotNull(
+            progression.selectLevel(
+                placeId = "G2",
+                level = 1,
+                sessionId = "individual-g2-identity"
+            )
+        )
+        val completed = GameResult.completed(
+            route.context.sessionId,
+            route.context.gameId
+        )
+
+        assertTrue(
+            !progression.acceptResult(
+                context = contextFrom(route.context, sessionId = "other-session"),
+                result = completed
+            )
+        )
+        assertTrue(
+            !progression.acceptResult(
+                context = route.context,
+                result = GameResult.completed(
+                    route.context.sessionId,
+                    "puntos-calma"
+                )
+            )
+        )
+        val foreignPlace = contextFrom(
+            route.context,
+            sessionId = "individual-g9-identity",
+            gameId = "puntos-calma",
+            placeId = "G9"
+        )
+        assertTrue(
+            !progression.acceptResult(
+                context = foreignPlace,
+                result = GameResult.completed(
+                    foreignPlace.sessionId,
+                    foreignPlace.gameId
+                )
+            )
+        )
+        val skippedLevel = contextFrom(
+            route.context,
+            sessionId = "individual-g2-skipped",
+            level = 2,
+            difficulty = "nivel-2"
+        )
+        assertTrue(
+            !progression.acceptResult(
+                context = skippedLevel,
+                result = GameResult.completed(
+                    skippedLevel.sessionId,
+                    skippedLevel.gameId
+                )
+            )
+        )
+        assertEquals(0, progression.maxLevelCompleted("G2"))
+        assertEquals(0, progression.maxLevelCompleted("G9"))
+    }
+
+    private fun contextFrom(
+        base: GameLaunchContext,
+        contractVersion: Int = base.contractVersion,
+        sessionId: String = base.sessionId,
+        gameId: String = base.gameId,
+        level: Int = base.level,
+        difficulty: String = base.difficulty,
+        placeId: String? = base.placeId
+    ): GameLaunchContext = GameLaunchContext(
+        contractVersion = contractVersion,
+        sessionId = sessionId,
+        gameId = gameId,
+        flow = base.flow,
+        mode = base.mode,
+        level = level,
+        difficulty = difficulty,
+        activePlayers = base.activePlayers,
+        currentRound = base.currentRound,
+        totalRounds = base.totalRounds,
+        seed = base.seed,
+        placeId = placeId
+    )
+
+    @Test
     fun globalStateKeepsOrderedLevelAndMonotonicPlaceMaximums() {
         val progression = IndividualPlaceProgression(
             manifest = IndividualPlaceManifest.default(),

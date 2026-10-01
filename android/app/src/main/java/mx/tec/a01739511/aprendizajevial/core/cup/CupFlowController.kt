@@ -5,15 +5,14 @@ import mx.tec.a01739511.aprendizajevial.core.minigames.GameResultStatus
 import mx.tec.a01739511.aprendizajevial.core.multiplayer.MultiplayerMode
 import mx.tec.a01739511.aprendizajevial.core.multiplayer.MultiplayerSetupConfiguration
 
-/** Android-owned phase of the active cup round. */
+/** State of Android's round sequence; game presentations are owned by the game host. */
 enum class CupPhase {
     GAMEPLAY,
-    RECAP,
-    PODIUM,
+    COMPLETE,
     CANCELLED
 }
 
-/** Immutable public view consumed by Compose and navigation tests. */
+/** Read-only state required to launch and validate the active cup round. */
 data class CupFlowSnapshot(
     val sessionId: String,
     val configuration: MultiplayerSetupConfiguration,
@@ -21,74 +20,51 @@ data class CupFlowSnapshot(
     val phase: CupPhase,
     val currentRound: Int,
     val completedRounds: Int,
-    val currentGameId: String?,
-    val lastResult: GameResult?,
-    val points: Map<String, Int>,
-    val scoringTargetIds: Set<String>,
-    val podium: CupPodiumData
+    val currentGameId: String?
 )
 
-/** State machine for one ordered local cup. */
+/** Sequences the selected multiplayer games and accepts one result per round. */
 class CupFlowController private constructor(
     val session: CupSession,
     val configuration: MultiplayerSetupConfiguration
 ) {
     private val lock = Any()
-    private var phase: CupPhase = CupPhase.GAMEPLAY
-    private var lastResult: GameResult? = null
+    private var phase = CupPhase.GAMEPLAY
 
     fun snapshot(): CupFlowSnapshot = synchronized(lock) {
-        val currentRound = session.currentRound
         CupFlowSnapshot(
             sessionId = session.sessionId,
             configuration = configuration,
             roundGameIds = session.roundGameIds,
             phase = phase,
-            currentRound = currentRound,
+            currentRound = session.currentRound,
             completedRounds = session.completedRoundCount,
             currentGameId = if (phase == CupPhase.GAMEPLAY) {
                 session.roundGameIds.getOrNull(session.completedRoundCount)
             } else {
                 null
-            },
-            lastResult = lastResult,
-            points = session.points,
-            scoringTargetIds = session.activePlayerIds,
-            podium = CupStandings.from(configuration, session.points)
+            }
         )
     }
 
-    /** Accepts exactly one terminal result for the active gameplay round. */
+    /** Accepts one matching terminal result and advances immediately to the next game. */
     fun acceptResult(result: GameResult): Boolean = synchronized(lock) {
         if (phase != CupPhase.GAMEPLAY) return false
         if (!session.recordResult(result)) return false
 
-        lastResult = result
-        phase = if (result.status == GameResultStatus.CANCELLED) {
-            CupPhase.CANCELLED
-        } else {
-            CupPhase.RECAP
+        phase = when {
+            result.status == GameResultStatus.CANCELLED -> CupPhase.CANCELLED
+            session.isComplete -> CupPhase.COMPLETE
+            else -> CupPhase.GAMEPLAY
         }
         true
     }
 
-    /** Leaves recap only after its result has been accepted. */
-    fun continueAfterRecap(): Boolean = synchronized(lock) {
-        if (phase != CupPhase.RECAP) return false
-        phase = if (session.isComplete) {
-            CupPhase.PODIUM
-        } else {
-            CupPhase.GAMEPLAY
-        }
-        true
-    }
-
-    /** Cancels the active cup and makes late engine callbacks inert. */
+    /** Cancels the sequence and makes late engine callbacks inert. */
     fun cancel(): Boolean = synchronized(lock) {
-        if (phase == CupPhase.CANCELLED) return false
+        if (phase == CupPhase.CANCELLED || phase == CupPhase.COMPLETE) return false
         session.cancel()
         phase = CupPhase.CANCELLED
-        lastResult = null
         true
     }
 

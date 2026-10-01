@@ -31,14 +31,14 @@ class C5PatternContinuityContractTest {
             timestampNanos = 200L
         )
         recorder.patternPhaseObserved("MINIGAMES", phaseTiles = 0.5f, timestampNanos = 300L)
-        recorder.patternPhaseObserved("PODIUM", phaseTiles = 0.75f, timestampNanos = 400L)
+        recorder.patternPhaseObserved("STORE", phaseTiles = 0.75f, timestampNanos = 400L)
         recorder.patternPhaseObserved("HOME", phaseTiles = 1f, timestampNanos = 500L)
 
         recorder.close()
 
         val report = reports.single()
         assertEquals(
-            listOf("HOME", "MULTIPLAYER_SETUP", "MINIGAMES", "PODIUM", "HOME"),
+            listOf("HOME", "MULTIPLAYER_SETUP", "MINIGAMES", "STORE", "HOME"),
             report.samples.map { it.screen }
         )
         assertEquals(

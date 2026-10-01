@@ -88,7 +88,7 @@ class DefaultAppNavigator(
             val previousRoute = backStackRoutes.lastOrNull()
             if (previousRoute?.destination == route.destination) {
                 backStackRoutes.removeLast()
-                routeState.value = previousRoute
+                routeState.value = route
                 destinationState.value = previousRoute.destination
                 return true
             }

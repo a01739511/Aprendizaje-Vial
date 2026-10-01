@@ -4,6 +4,7 @@ import android.content.Intent
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createEmptyComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
@@ -13,6 +14,7 @@ import androidx.test.platform.app.InstrumentationRegistry
 import mx.tec.a01739511.aprendizajevial.core.navigation.AppDestination
 import mx.tec.a01739511.aprendizajevial.MainActivity
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -74,6 +76,38 @@ class C6ActivityLifecycleIntegrationTest {
             scenario.onActivity { activity ->
                 assertFalse("Back must not finish the Activity from the map", activity.isFinishing)
             }
+        } finally {
+            scenario.close()
+        }
+    }
+
+    @Test
+    fun C6_systemBackDismissesInfoOverlayBeforeKeepingHome() {
+        val scenario = launchMainActivity()
+
+        try {
+            waitForText("MULTIJUGADOR")
+            assertTrue(
+                composeTestRule.onAllNodesWithText("TIENDA", useUnmergedTree = true)
+                    .fetchSemanticsNodes().isEmpty()
+            )
+            assertTrue(
+                composeTestRule.onAllNodesWithText("GUARDAR", useUnmergedTree = true)
+                    .fetchSemanticsNodes().isEmpty()
+            )
+            composeTestRule.onNodeWithContentDescription("INFO").performClick()
+            waitForText("NUESTRAS RUTAS")
+
+            scenario.onActivity { activity ->
+                activity.onBackPressedDispatcher.onBackPressed()
+                assertFalse("Back on INFO must not finish the Activity", activity.isFinishing)
+            }
+
+            composeTestRule.waitUntil(5_000) {
+                composeTestRule.onAllNodesWithText("NUESTRAS RUTAS", useUnmergedTree = true)
+                    .fetchSemanticsNodes().isEmpty()
+            }
+            waitForText("MULTIJUGADOR")
         } finally {
             scenario.close()
         }

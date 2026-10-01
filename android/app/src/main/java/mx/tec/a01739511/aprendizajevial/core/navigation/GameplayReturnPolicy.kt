@@ -6,12 +6,12 @@ import mx.tec.a01739511.aprendizajevial.core.minigames.GameFlow
 object GameplayReturnPolicy {
     fun destinationFor(flow: GameFlow): AppDestination = when (flow) {
         GameFlow.INDIVIDUAL -> AppDestination.INDIVIDUAL_MAP
-        GameFlow.MULTIPLAYER -> AppDestination.RECAP
+        GameFlow.MULTIPLAYER -> AppDestination.MULTIPLAYER_SETUP
     }
 
     /** Temporary placeholder exit used until each real minigame owns its result flow. */
     fun temporaryExitDestinationFor(flow: GameFlow): AppDestination = when (flow) {
         GameFlow.INDIVIDUAL -> AppDestination.INDIVIDUAL_MAP
-        GameFlow.MULTIPLAYER -> AppDestination.PODIUM
+        GameFlow.MULTIPLAYER -> AppDestination.MULTIPLAYER_SETUP
     }
 }

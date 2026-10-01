@@ -12,7 +12,6 @@ class CupSession(
 ) {
     private val lock = Any()
     private val completedGames = mutableSetOf<String>()
-    private val pointsByTarget = mutableMapOf<String, Int>()
     private var cancelled = false
 
     val roundGameIds: List<String> =
@@ -39,11 +38,6 @@ class CupSession(
     val isCancelled: Boolean
         get() = synchronized(lock) { cancelled }
 
-    val points: Map<String, Int>
-        get() = synchronized(lock) {
-            Collections.unmodifiableMap(pointsByTarget.toMap())
-        }
-
     init {
         require(sessionId.isNotBlank()) { "Cup session id cannot be blank." }
         require(roundGameIds.isNotEmpty()) { "A cup must contain at least one round." }
@@ -63,6 +57,8 @@ class CupSession(
         if (cancelled) return false
         if (result.sessionId != sessionId) return false
         if (result.status == GameResultStatus.CANCELLED) {
+            val activeGameId = roundGameIds.getOrNull(completedGames.size)
+            if (activeGameId == null || result.gameId != activeGameId) return false
             cancelLocked()
             return true
         }
@@ -73,14 +69,11 @@ class CupSession(
             return false
         }
 
-        result.points.forEach { (targetId, score) ->
-            pointsByTarget[targetId] = (pointsByTarget[targetId] ?: 0) + score
-        }
         completedGames += result.gameId
         true
     }
 
-    /** Cancels the cup and removes all accumulated scoring state. */
+    /** Cancels the cup and clears accepted-round state. */
     fun cancel(): Boolean = synchronized(lock) {
         if (cancelled) return false
         cancelLocked()
@@ -89,7 +82,6 @@ class CupSession(
 
     private fun cancelLocked() {
         cancelled = true
-        pointsByTarget.clear()
         completedGames.clear()
     }
 }

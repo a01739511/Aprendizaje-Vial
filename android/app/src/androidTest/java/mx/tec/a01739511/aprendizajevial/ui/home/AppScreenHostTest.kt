@@ -112,7 +112,6 @@ class AppScreenHostTest {
                     onMiniGameBack = {},
                     onSelectedMiniGameIdsChange = {},
                     onMiniGamePlay = {},
-                    onPodiumHome = {},
                     onStoreBack = {},
                     onIndividualBack = {},
                     onHomeIndividual = {},
@@ -129,8 +128,7 @@ class AppScreenHostTest {
                 listOf(
                     "multiplayer:setup:catalog",
                     "minigames:catalog",
-                    "minigames:artwork:catalog",
-                    "podium:catalog"
+                    "minigames:artwork:catalog"
                 ).all { key ->
                     runtime.warmupCoordinator.state(TaskKey(key)) != WarmupState.NOT_SUBMITTED
                 }
@@ -144,7 +142,7 @@ class AppScreenHostTest {
                 WarmupState.NOT_SUBMITTED,
                 runtime.warmupCoordinator.state(TaskKey("minigames:catalog"))
             )
-            assertNotEquals(
+            assertEquals(
                 WarmupState.NOT_SUBMITTED,
                 runtime.warmupCoordinator.state(TaskKey("podium:catalog"))
             )
@@ -179,7 +177,6 @@ class AppScreenHostTest {
                     onMiniGameBack = {},
                     onSelectedMiniGameIdsChange = {},
                     onMiniGamePlay = {},
-                    onPodiumHome = {},
                     onStoreBack = {},
                     onIndividualBack = {},
                     onHomeIndividual = {},

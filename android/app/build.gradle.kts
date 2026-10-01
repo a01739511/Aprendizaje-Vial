@@ -1,6 +1,15 @@
 plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.compose)
+    alias(libs.plugins.dokka)
+}
+
+dokka {
+    moduleName.set("Aprendizaje Vial Android")
+    dokkaPublications.html {
+        outputDirectory.set(layout.buildDirectory.dir("dokka/html"))
+        failOnWarning.set(false)
+    }
 }
 
 android {
@@ -23,7 +32,11 @@ android {
     }
 
     buildTypes {
+        debug {
+            buildConfigField("boolean", "ALLOW_DIAGNOSTIC_INTENT_EXTRAS", "true")
+        }
         release {
+            buildConfigField("boolean", "ALLOW_DIAGNOSTIC_INTENT_EXTRAS", "false")
             optimization {
                 enable = true
             }
@@ -32,6 +45,7 @@ android {
             initWith(getByName("release"))
             signingConfig = signingConfigs.getByName("debug")
             isDebuggable = false
+            buildConfigField("boolean", "ALLOW_DIAGNOSTIC_INTENT_EXTRAS", "true")
             matchingFallbacks += listOf("release")
         }
     }
@@ -41,6 +55,7 @@ android {
     }
     buildFeatures {
         compose = true
+        buildConfig = true
     }
 }
 
@@ -55,6 +70,7 @@ dependencies {
     implementation(libs.androidx.core.ktx)
     implementation(libs.androidx.lifecycle.runtime.ktx)
     implementation(libs.androidx.lifecycle.runtime.compose)
+    implementation(libs.androidx.lifecycle.viewmodel)
     implementation(libs.androidx.profileinstaller)
     implementation(libs.godot.android)
     testImplementation(libs.junit)
