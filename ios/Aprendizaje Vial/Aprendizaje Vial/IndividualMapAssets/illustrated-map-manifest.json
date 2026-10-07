@@ -1,0 +1,98 @@
+{
+  "schemaVersion": 1,
+  "mapVersion": "individual-terra-illustrated-v3",
+  "sourceLayers": {
+    "map": "mapa-completo-transparente-11508x7924.png"
+  },
+  "sourceSize": [
+    11508,
+    7924
+  ],
+  "sourceCityCrop": [
+    890,
+    890,
+    10618,
+    7034
+  ],
+  "sourcePixelsPerWorldUnit": 0.5,
+  "composition": {
+    "layerOrder": [
+      "single-transparent-map-image"
+    ]
+  },
+  "overview": {
+    "file": "map-overview.webp",
+    "size": [
+      2432,
+      1536
+    ],
+    "totalBytes": 1341412
+  },
+  "worldWidth": 19456,
+  "worldHeight": 12288,
+  "baseTileWorldSize": 1024,
+  "tilePixelSize": 512,
+  "paddingWorld": 64,
+  "minimumLod": -4,
+  "maximumLod": 0,
+  "tileCount": 311,
+  "totalBytes": 23989158,
+  "format": "webp-lossless",
+  "lods": [
+    {
+      "lod": -4,
+      "columns": 2,
+      "rows": 1,
+      "tilePixelSize": 512,
+      "paddingWorld": 64,
+      "haloPixels": 2,
+      "tileCount": 2,
+      "totalBytes": 178294,
+      "indexSha256": "416b11afca85261746a79c545d95d91817c208075801c6355b9ad57c088f408b"
+    },
+    {
+      "lod": -3,
+      "columns": 3,
+      "rows": 2,
+      "tilePixelSize": 512,
+      "paddingWorld": 64,
+      "haloPixels": 4,
+      "tileCount": 6,
+      "totalBytes": 487086,
+      "indexSha256": "c43f5e421f992ea53c61333f3ae15469844c584ed26afc40707c6722c14fd450"
+    },
+    {
+      "lod": -2,
+      "columns": 5,
+      "rows": 3,
+      "tilePixelSize": 512,
+      "paddingWorld": 64,
+      "haloPixels": 8,
+      "tileCount": 15,
+      "totalBytes": 1454540,
+      "indexSha256": "659920d4179eafa1e9c068bca435ed664dd2a7823a04a80cbc3c403b47523082"
+    },
+    {
+      "lod": -1,
+      "columns": 10,
+      "rows": 6,
+      "tilePixelSize": 512,
+      "paddingWorld": 64,
+      "haloPixels": 16,
+      "tileCount": 60,
+      "totalBytes": 4828504,
+      "indexSha256": "14b22a94df3ca154a412763f8b54c06041af3ca075c6c5d8214c5c209bf60396"
+    },
+    {
+      "lod": 0,
+      "columns": 19,
+      "rows": 12,
+      "tilePixelSize": 512,
+      "paddingWorld": 64,
+      "haloPixels": 32,
+      "tileCount": 228,
+      "totalBytes": 17040734,
+      "indexSha256": "1a43170545485f8eaaac98681d51399fd02c26440fc1400701affcf6b87bee3a"
+    }
+  ]
+}

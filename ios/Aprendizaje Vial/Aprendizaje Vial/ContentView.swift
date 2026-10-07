@@ -8,120 +8,225 @@
 //
 
 import SwiftUI
+import AVFoundation
 
 // MARK: - App shell
 
-private enum AppScreen {
-    case intro
-    case home
-    case individual
-    case multiplayerSetup
-    case miniGames
-    case podium
-    case store
-}
-
-private struct MiniGame: Identifiable, Hashable {
-    let id: String
-    let title: String
-    let color: Color
-}
-
-private let miniGames = [
-    MiniGame(id: "pulso-rapido", title: "Pulso rápido", color: Color(red: 0.09, green: 0.66, blue: 0.81)),
-    MiniGame(id: "memoria-expres", title: "Memoria exprés", color: Color(red: 0.48, green: 0.27, blue: 0.65)),
-    MiniGame(id: "reto-ritmo", title: "Reto de ritmo", color: Color(red: 1.00, green: 0.75, blue: 0.09)),
-    MiniGame(id: "carrera-relampago", title: "Carrera relámpago", color: Color(red: 0.91, green: 0.18, blue: 0.27)),
-    MiniGame(id: "punto-exacto", title: "Punto exacto", color: Color(red: 0.46, green: 0.78, blue: 0.21)),
-    MiniGame(id: "orden-sorpresa", title: "Orden sorpresa", color: Color(red: 1.00, green: 0.53, blue: 0.09)),
-    MiniGame(id: "sincronia", title: "Sincronía", color: Color(red: 0.11, green: 0.71, blue: 0.74)),
-    MiniGame(id: "adivina-primero", title: "Adivina primero", color: Color(red: 0.51, green: 0.29, blue: 0.68))
-]
+private let miniGames = MiniGameCatalog.android.games
 
 struct ContentView: View {
-    @State private var screen: AppScreen = .intro
-    @State private var musicEnabled = true
-    @State private var players = 2
-    @State private var teams = false
-    @State private var rounds = 3
-    @State private var selectedMiniGameIDs: [String] = []
-    @State private var showInfo = false
-    @State private var showLogin = false
+    private let dependencies: AppDependencies
+    private let homeActionEffects: HomeActionEffects
+    @ObservedObject private var composition: AppComposition
+    @ObservedObject private var audioSession: AudioSessionController
+    @Environment(\.accessibilityReduceMotion) private var reduceMotionRequested
+    @Environment(\.scenePhase) private var scenePhase
+    @State private var powerSaveMode = ProcessInfo.processInfo.isLowPowerModeEnabled
+
+    init(
+        dependencies: AppDependencies = .live,
+        composition: AppComposition = AppComposition()
+    ) {
+        self.dependencies = dependencies
+        self.homeActionEffects = HomeActionEffects {
+            composition.audioSession.playSFX(.confirm)
+        }
+        self.composition = composition
+        self.audioSession = composition.audioSession
+    }
+
+    private var motionProfile: MotionProfile {
+        MotionProfileResolver.resolve(
+            MotionSystemSignals(
+                powerSaveMode: powerSaveMode,
+                reduceMotionRequested: reduceMotionRequested
+            )
+        )
+    }
 
     var body: some View {
         ZStack {
-            switch screen {
-            case .intro:
-                AdoIntroView {
-                    // The Android intro hands the frame to Home atomically;
-                    // avoid retaining both full-screen layers during a fade.
-                    screen = .home
+            ZStack {
+                AdoBackground(profile: motionProfile, homeVisible: !composition.introVisible && composition.route != .individual)
+                    .opacity(composition.route == .individual ? 0 : 1)
+                    .accessibilityHidden(true)
+    
+                Group {
+                    switch composition.route {
+                    case .home:
+                        HomeScreen(
+                            musicEnabled: composition.settings.musicEnabled,
+                            muteProgress: audioSession.muteProgress,
+                            onIndividual: {
+                                homeActionEffects.perform { open(.individual) }
+                            },
+                            onMultiplayer: {
+                                homeActionEffects.perform { open(.multiplayerSetup) }
+                            },
+                            onInfo: {
+                                homeActionEffects.perform { composition.presentInfo() }
+                            },
+                            onMusicToggle: {
+                                homeActionEffects.perform {
+                                    composition.toggleMusic(animationProfile: motionProfile)
+                                }
+                            }
+                        )
+                    case .individual:
+                        IndividualMapView(
+                            composition: composition,
+                            homeActionEffects: homeActionEffects,
+                            onBack: navigateBack,
+                            motionProfile: motionProfile
+                        )
+                    case .individualGameplay:
+                        IndividualGameplayPlaceholderView(
+                            onFinish: { _ = composition.finishIndividualGameplayPlaceholder() }
+                        )
+                    case .cupGameplay:
+                        if let context = composition.cupGameplayContext {
+                            CupGameplayPlaceholderView(
+                                currentRound: context.currentRound,
+                                totalRounds: context.totalRounds,
+                                gameID: context.gameID,
+                                onFinish: { _ = composition.finishCupGameplayPlaceholder() },
+                                onBack: navigateBack
+                            )
+                        }
+                    case .multiplayerSetup:
+                        MultiplayerSetupView(
+                            players: $composition.settings.playerCount,
+                            teams: teamsBinding,
+                            rounds: $composition.settings.roundCount,
+                            musicEnabled: composition.settings.musicEnabled,
+                            muteProgress: audioSession.muteProgress,
+                            onMusicToggle: {
+                                homeActionEffects.perform {
+                                    composition.toggleMusic(animationProfile: motionProfile)
+                                }
+                            },
+                            onBack: navigateBack,
+                            onNext: { open(.miniGames) }
+                        )
+                    case .miniGames:
+                        if let configuration = composition.multiplayerConfiguration {
+                            MiniGamesView(
+                                players: configuration.playerCount,
+                                teams: configuration.mode == .teams,
+                                rounds: configuration.totalRounds,
+                                musicEnabled: composition.settings.musicEnabled,
+                                muteProgress: audioSession.muteProgress,
+                                onMusicToggle: {
+                                    homeActionEffects.perform {
+                                        composition.toggleMusic(animationProfile: motionProfile)
+                                    }
+                                },
+                                selectedIDs: selectionBinding,
+                                onBack: navigateBack,
+                                nextRandomSeed: dependencies.nextMiniGameSeed,
+                                onPlay: { ids in
+                                    _ = composition.confirmMiniGameSelection(ids) { roundGameIDs in
+                                        _ = composition.startMultiplayerCup(roundGameIDs: roundGameIDs)
+                                    }
+                                }
+                            )
+                        }
+                    }
                 }
-            case .home:
-                HomeScreen(
-                    musicEnabled: $musicEnabled,
-                    onIndividual: { open(.individual) },
-                    onMultiplayer: {
-                        players = 2
-                        teams = false
-                        rounds = 3
-                        selectedMiniGameIDs = []
-                        open(.multiplayerSetup)
-                    },
-                    onStore: { open(.store) },
-                    onInfo: { showInfo = true },
-                    onLogin: { showLogin = true }
-                )
-            case .individual:
-                IndividualMapView(onBack: { open(.home) })
-            case .multiplayerSetup:
-                MultiplayerSetupView(
-                    players: $players,
-                    teams: $teams,
-                    rounds: $rounds,
-                    musicEnabled: $musicEnabled,
-                    onBack: { open(.home) },
-                    onNext: { open(.miniGames) }
-                )
-            case .miniGames:
-                MiniGamesView(
-                    players: players,
-                    teams: teams,
-                    rounds: rounds,
-                    musicEnabled: $musicEnabled,
-                    selectedIDs: $selectedMiniGameIDs,
-                    onBack: { open(.multiplayerSetup) },
-                    onPlay: { open(.podium) }
-                )
-            case .podium:
-                PodiumView(players: players, teams: teams, rounds: rounds, onHome: { open(.home) })
-            case .store:
-                StoreView(musicEnabled: $musicEnabled, onBack: { open(.home) })
+                .id(composition.route)
+                .transition(.asymmetric(insertion: .opacity, removal: .identity))
+            }
+            .opacity(composition.introVisible ? 0 : 1)
+            .animation(.linear(duration: MotionAnimationPolicy.introHomeFadeDuration), value: composition.introVisible)
+            .allowsHitTesting(!composition.introVisible)
+            .accessibilityHidden(composition.introVisible)
+
+            if composition.introVisible {
+                AdoIntroView(
+                    completionDelay: dependencies.introCompletionDelay,
+                    holdsForUITests: dependencies.holdsIntroForUITests
+                ) {
+                    withAnimation(.linear(duration: MotionAnimationPolicy.introHomeFadeDuration)) {
+                        composition.finishIntro()
+                    }
+                }
+                .transition(.opacity)
+                .zIndex(1)
             }
         }
         .preferredColorScheme(.dark)
+        .onReceive(NotificationCenter.default.publisher(for: .NSProcessInfoPowerStateDidChange)) { _ in
+            powerSaveMode = ProcessInfo.processInfo.isLowPowerModeEnabled
+        }
+        .onAppear {
+            composition.setAppActive(scenePhase == .active)
+            composition.setAudioAnimationProfile(motionProfile)
+        }
+        .onChange(of: scenePhase) { phase in
+            composition.setAppActive(phase == .active)
+        }
+        .onChange(of: motionProfile) { profile in
+            composition.setAudioAnimationProfile(profile)
+        }
+        .onReceive(NotificationCenter.default.publisher(for: AVAudioSession.interruptionNotification)) { notification in
+            composition.handleAudioInterruption(notification)
+        }
         .overlay {
-            if showInfo {
-                InfoOverlay { showInfo = false }
-            }
-            if showLogin {
-                LoginOverlay { showLogin = false }
+            if composition.overlay == .info {
+                InfoOverlay(
+                    onDismiss: navigateBack,
+                    linkAction: FundacionAdoInfoLinkAction(
+                        dependencies: dependencies,
+                        signalConfirmationSFX: { composition.audioSession.playSFX(.confirm) }
+                    ),
+                    motionProfile: motionProfile
+                )
             }
         }
     }
 
-    private func open(_ destination: AppScreen) {
-        withAnimation(.easeInOut(duration: 0.25)) { screen = destination }
+    private func open(_ destination: AppRoute) {
+        let transition = AppDestinationTransitionPolicy.entering(destination)
+        withAnimation(.easeInOut(duration: transition.duration)) {
+            _ = composition.navigate(to: destination)
+        }
+    }
+
+    private func navigateBack() {
+        guard composition.overlay == nil else {
+            _ = composition.handleBack()
+            return
+        }
+
+        let transition = AppDestinationTransitionPolicy.entering(composition.route)
+        withAnimation(.easeInOut(duration: transition.duration)) {
+            _ = composition.handleBack()
+        }
+    }
+
+    private var teamsBinding: Binding<Bool> {
+        Binding(
+            get: { composition.settings.teamMode == .teams },
+            set: { composition.settings.teamMode = $0 ? .teams : .noTeams }
+        )
+    }
+
+    private var selectionBinding: Binding<[String]> {
+        Binding(
+            get: { composition.selectionStore.selectedIDs },
+            set: { composition.selectionStore.selectedIDs = $0 }
+        )
     }
 }
 
 // MARK: - Design tokens
 
-private extension Color {
+extension Color {
     static let adoPurple = Color(red: 0.38, green: 0.10, blue: 0.40)
     static let adoPurpleDeep = Color(red: 0.16, green: 0.08, blue: 0.19)
     static let adoHomeBackground = Color(red: 0.37, green: 0.13, blue: 0.40)
     static let adoPurpleLight = Color(red: 0.61, green: 0.35, blue: 0.63)
+    static let adoPurpleMuted = Color(red: 0.478431, green: 0.247059, blue: 0.501961)
     static let adoRed = Color(red: 0.86, green: 0.10, blue: 0.11)
     static let adoRedLight = Color(red: 0.94, green: 0.32, blue: 0.33)
     static let adoGold = Color(red: 1.00, green: 0.77, blue: 0.24)
@@ -132,11 +237,12 @@ private extension Color {
 
 // Explicit ShapeStyle members keep custom brand colors usable with SwiftUI's
 // concise modifier syntax on the Swift 5 language mode used by this target.
-private extension ShapeStyle where Self == Color {
+extension ShapeStyle where Self == Color {
     static var adoPurple: Color { Color.adoPurple }
     static var adoPurpleDeep: Color { Color.adoPurpleDeep }
     static var adoHomeBackground: Color { Color.adoHomeBackground }
     static var adoPurpleLight: Color { Color.adoPurpleLight }
+    static var adoPurpleMuted: Color { Color.adoPurpleMuted }
     static var adoRed: Color { Color.adoRed }
     static var adoRedLight: Color { Color.adoRedLight }
     static var adoGold: Color { Color.adoGold }
@@ -145,7 +251,7 @@ private extension ShapeStyle where Self == Color {
     static var setupGreen: Color { Color.setupGreen }
 }
 
-private struct AndroidAssetImage: View {
+struct AndroidAssetImage: View {
     let name: String
 
     var body: some View {
@@ -155,7 +261,7 @@ private struct AndroidAssetImage: View {
     }
 }
 
-private struct AdoLogoLockup: View {
+struct AdoLogoLockup: View {
     var compact = false
     var width: CGFloat?
 
@@ -169,34 +275,17 @@ private struct AdoLogoLockup: View {
 }
 
 private struct AdoBackground: View {
-    var body: some View {
-        TimelineView(.animation(minimumInterval: 1.0 / 30.0)) { timeline in
-            GeometryReader { geometry in
-                let tile: CGFloat = 92
-                let period = tile * 4
-                let elapsed = timeline.date.timeIntervalSinceReferenceDate
-                let phase = CGFloat(elapsed.truncatingRemainder(dividingBy: 16.0) / 16.0) * period
-                let tiles = makePatternTiles(size: geometry.size, tile: tile, phase: phase)
+    var profile: MotionProfile = .full
+    var homeVisible = true
 
-                ZStack {
-                    Color.adoHomeBackground
-                    ForEach(tiles) { tile in
-                        BackgroundPatternTileView(tile: tile, size: 92)
-                    }
-                    Canvas { context, size in
-                        let center = CGPoint(x: size.width * 0.50, y: size.height * 0.48)
-                        let radius = max(size.width, size.height) * 0.374
-                        context.fill(
-                            Path(CGRect(x: center.x - radius, y: center.y - radius, width: radius * 2, height: radius * 2)),
-                            with: .radialGradient(
-                                Gradient(colors: [.adoHomeBackground.opacity(0.975), .adoHomeBackground.opacity(0.91), .adoHomeBackground.opacity(0.58), .clear]),
-                                center: center,
-                                startRadius: 0,
-                                endRadius: radius
-                            )
-                        )
-                    }
+    var body: some View {
+        Group {
+            if MotionAnimationPolicy.movesHomeBackground(profile: profile, homeVisible: homeVisible) {
+                TimelineView(.animation(minimumInterval: 1.0 / 30.0)) { timeline in
+                    pattern(at: timeline.date.timeIntervalSinceReferenceDate)
                 }
+            } else {
+                pattern(at: 0)
             }
         }
         .ignoresSafeArea()
@@ -204,6 +293,35 @@ private struct AdoBackground: View {
     }
 
     private static let patternAssets = ["AdoChallenge", "AdoFocus", "AdoAction", "AdoResults"]
+
+    private func pattern(at elapsed: TimeInterval) -> some View {
+        GeometryReader { geometry in
+            let tile: CGFloat = 92
+            let period = tile * 4
+            let phase = CGFloat(elapsed.truncatingRemainder(dividingBy: 16.0) / 16.0) * period
+            let tiles = makePatternTiles(size: geometry.size, tile: tile, phase: phase)
+
+            ZStack {
+                Color.adoHomeBackground
+                ForEach(tiles) { tile in
+                    BackgroundPatternTileView(tile: tile, size: 92)
+                }
+                Canvas { context, size in
+                    let center = CGPoint(x: size.width * 0.50, y: size.height * 0.48)
+                    let radius = max(size.width, size.height) * 0.374
+                    context.fill(
+                        Path(CGRect(x: center.x - radius, y: center.y - radius, width: radius * 2, height: radius * 2)),
+                        with: .radialGradient(
+                            Gradient(colors: [.adoHomeBackground.opacity(0.975), .adoHomeBackground.opacity(0.91), .adoHomeBackground.opacity(0.58), .clear]),
+                            center: center,
+                            startRadius: 0,
+                            endRadius: radius
+                        )
+                    )
+                }
+            }
+        }
+    }
 
     private func makePatternTiles(size: CGSize, tile: CGFloat, phase: CGFloat) -> [BackgroundPatternTile] {
         let visibleColumns = Int(ceil(size.width / tile)) + 4
@@ -268,7 +386,7 @@ private struct BackgroundPatternTileView: View {
     }
 }
 
-private struct CornerQuarters: View {
+struct CornerQuarters: View {
     @State private var topStartExitProgress: CGFloat = 0
     @State private var topEndExitProgress: CGFloat = 0
     @State private var bottomEndExitProgress: CGFloat = 0
@@ -373,201 +491,201 @@ private struct CornerQuarter: View {
 
 // MARK: - Intro
 
+@MainActor
 private struct AdoIntroView: View {
+    let completionDelay: TimeInterval
+    let holdsForUITests: Bool
     let onFinished: () -> Void
-    @State private var revealed = false
+    @StateObject private var playback: IntroPlayback
+
+    init(completionDelay: TimeInterval, holdsForUITests: Bool, onFinished: @escaping () -> Void) {
+        self.completionDelay = completionDelay
+        self.holdsForUITests = holdsForUITests
+        self.onFinished = onFinished
+        let clock: IntroFrameClock = holdsForUITests ? HeldIntroFrameClock() : DisplayLinkIntroFrameClock()
+        _playback = StateObject(wrappedValue: IntroPlayback(duration: completionDelay, clock: clock))
+    }
 
     var body: some View {
-        ZStack {
-            Color.white.ignoresSafeArea()
-            Image("IntroArtwork")
-                .resizable()
-                .scaledToFit()
-                .frame(maxWidth: .infinity, maxHeight: .infinity)
-                .scaleEffect(revealed ? 1 : 0.72)
-                .opacity(revealed ? 1 : 0)
-                .animation(.easeOut(duration: 0.75), value: revealed)
+        Canvas { context, size in
+            context.fill(Path(CGRect(origin: .zero, size: size)), with: .color(.white))
+            let fit = IntroCanvasLayoutPolicy.fit(width: size.width, height: size.height)
+            var canvas = context
+            canvas.translateBy(x: fit.offsetX, y: fit.offsetY)
+            canvas.scaleBy(x: fit.scale, y: fit.scale)
+            drawAnimation(in: canvas, elapsed: playback.elapsedTime)
         }
-        .onAppear {
-            revealed = true
-            DispatchQueue.main.asyncAfter(deadline: .now() + 1.75) {
-                onFinished()
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .background(Color.white.ignoresSafeArea())
+        .contentShape(Rectangle())
+        .onTapGesture {}
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel("Fundación ADO introduction")
+        .accessibilityIdentifier("ado.intro.overlay")
+        .onAppear { playback.start(onFinished: onFinished) }
+    }
+
+    private func drawAnimation(in context: GraphicsContext, elapsed: TimeInterval) {
+        let time = min(60 + Float(elapsed * 1_000), 1_740)
+        let topStart: Float = 674
+        let topEnd: Float = 930
+        let bottomDuration: Float = 175
+        let bottomStart = topStart + (topEnd - topStart) * inverseEaseInOut(0.75)
+        let redDuration: Float = 158
+        let redStart = bottomStart + bottomDuration * inverseEaseInOut(0.25)
+        let textEnd = redStart + redDuration
+        let exit = easeInOut(remap(time, 1_185, 1_740))
+
+        var animation = context
+        animation.translateBy(x: 0, y: CGFloat(exit * (95 * 2 / 3)))
+        let groupAlpha = 1 - exit
+        let redProgress = easeInOut(remap(time, 70, 553))
+        let bottomProgress = easeInOut(remap(time, 145, 604))
+        let topProgress = easeInOut(remap(time, 187, 646))
+        let redOpacity = remap(time, 60, 105) * groupAlpha
+        let bottomOpacity = remap(time, 135, 180) * groupAlpha
+        let topOpacity = remap(time, 177, 222) * groupAlpha
+
+        drawTriangle(
+            points: [CGPoint(x: 0, y: 0), CGPoint(x: 141, y: 68), CGPoint(x: 0, y: 132)],
+            color: Color(red: 211.0 / 255, green: 6.0 / 255, blue: 17.0 / 255),
+            x: lerp(390, 986, redProgress),
+            y: lerp(384, 357, redProgress),
+            scale: lerp(0.08, 1, redProgress),
+            alpha: redOpacity,
+            wipe: easeInOut(remap(time, redStart, redStart + redDuration)),
+            in: animation
+        )
+        drawTriangle(
+            points: [CGPoint(x: 0, y: 0), CGPoint(x: 170, y: 87), CGPoint(x: 0, y: 166)],
+            color: Color(red: 72.0 / 255, green: 22.0 / 255, blue: 83.0 / 255),
+            x: lerp(410, 814, bottomProgress),
+            y: lerp(470, 403, bottomProgress),
+            scale: lerp(0.08, 1, bottomProgress),
+            alpha: bottomOpacity,
+            wipe: easeInOut(remap(time, bottomStart, bottomStart + bottomDuration)),
+            in: animation
+        )
+        drawTriangle(
+            points: [CGPoint(x: 0, y: 0), CGPoint(x: 170, y: 81), CGPoint(x: 0, y: 147)],
+            color: Color(red: 72.0 / 255, green: 22.0 / 255, blue: 83.0 / 255),
+            x: lerp(400, 814, topProgress),
+            y: lerp(320, 276, topProgress),
+            scale: lerp(0.08, 1, topProgress),
+            alpha: topOpacity,
+            wipe: easeInOut(remap(time, topStart, topEnd)),
+            in: animation
+        )
+
+        drawMorphLayers(
+            IntroMorphComposition.frame(atTimelineMilliseconds: time),
+            in: animation
+        )
+
+        let reveal = easeInOut(remap(time, 674, textEnd))
+        animation.fill(
+            Path(CGRect(x: 585, y: 590, width: 535 * (1 - CGFloat(reveal)), height: 180)),
+            with: .color(.white)
+        )
+        animation.fill(
+            Path(CGRect(x: 1_120 + 275 * CGFloat(reveal), y: 590, width: 275 * (1 - CGFloat(reveal)), height: 180)),
+            with: .color(.white)
+        )
+    }
+
+    private func drawMorphLayers(_ frame: IntroMorphFrame, in context: GraphicsContext) {
+        let red = Color(red: 211.0 / 255, green: 6.0 / 255, blue: 17.0 / 255)
+        let purple = Color(red: 72.0 / 255, green: 22.0 / 255, blue: 83.0 / 255)
+
+        for layer in frame.layers {
+            switch layer.kind {
+            case .finalArtwork:
+                var artwork = context
+                artwork.opacity = layer.opacity
+                artwork.translateBy(x: 510, y: 214)
+                artwork.scaleBy(x: 1.03, y: 1.03)
+                artwork.draw(Image("IntroArtwork"), in: CGRect(x: 0, y: 0, width: 907, height: 556))
+            case .cleanRed:
+                var cleanRed = context
+                cleanRed.translateBy(x: 986, y: 0)
+                cleanRed.scaleBy(x: 0.985, y: 1)
+                cleanRed.translateBy(x: -986, y: 0)
+                cleanRed.translateBy(x: 1_945.5, y: -901.5)
+                cleanRed.rotate(by: .degrees(-90))
+                cleanRed.scaleBy(x: 2.094, y: 2.043)
+                cleanRed.opacity = layer.opacity
+                cleanRed.fill(IntroMorphArtwork.cleanRed, with: .color(red))
+            case .cleanRedCounter:
+                var counter = context
+                counter.translateBy(x: 986, y: 0)
+                counter.scaleBy(x: 0.985, y: 1)
+                counter.translateBy(x: -986, y: 0)
+                counter.translateBy(x: 1_945.5, y: -901.5)
+                counter.rotate(by: .degrees(-90))
+                counter.scaleBy(x: 2.094, y: 2.043)
+                counter.opacity = layer.opacity
+                counter.fill(IntroMorphArtwork.cleanRedCounter, with: .color(.white))
+            case .cleanPurple:
+                var cleanPurple = context
+                cleanPurple.translateBy(x: 510, y: 214)
+                cleanPurple.scaleBy(x: 1.03, y: 1.03)
+                cleanPurple.clip(to: IntroMorphArtwork.cleanPurpleClip)
+                cleanPurple.opacity = layer.opacity
+                for path in IntroMorphArtwork.cleanPurplePaths {
+                    cleanPurple.fill(path, with: .color(purple))
+                }
+            case .purpleMorphBar:
+                var purpleBar = context
+                purpleBar.translateBy(x: 510, y: 214)
+                purpleBar.scaleBy(x: 1.03, y: 1.03)
+                purpleBar.opacity = layer.opacity
+                purpleBar.fill(
+                    Path(CGRect(x: 436.53, y: 408.1, width: 10.63, height: 61)),
+                    with: .color(purple)
+                )
             }
         }
     }
-}
 
-private struct IntroTriangle: View {
-    let color: Color
-    let rotation: Double
-    let offset: CGFloat
-
-    var body: some View {
-        TriangleShape()
-            .fill(color.opacity(0.88))
-            .frame(width: 150, height: 125)
-            .rotationEffect(.degrees(rotation))
-            .offset(x: offset, y: offset * 0.35)
-            .animation(.easeInOut(duration: 0.95), value: offset)
-    }
-}
-
-private struct TriangleShape: Shape {
-    func path(in rect: CGRect) -> Path {
+    private func drawTriangle(
+        points: [CGPoint], color: Color, x: Float, y: Float, scale: Float,
+        alpha: Float, wipe: Float, in context: GraphicsContext
+    ) {
         var path = Path()
-        path.move(to: CGPoint(x: rect.midX, y: rect.minY))
-        path.addLine(to: CGPoint(x: rect.maxX, y: rect.maxY))
-        path.addLine(to: CGPoint(x: rect.minX, y: rect.maxY))
+        path.addLines(points)
         path.closeSubpath()
-        return path
-    }
-}
-
-// MARK: - Home
-
-private struct HomeScreen: View {
-    @Binding var musicEnabled: Bool
-    let onIndividual: () -> Void
-    let onMultiplayer: () -> Void
-    let onStore: () -> Void
-    let onInfo: () -> Void
-    let onLogin: () -> Void
-
-    var body: some View {
-        GeometryReader { geometry in
-            ZStack {
-                AdoBackground()
-                CornerQuarters()
-
-                if geometry.size.width > geometry.size.height * 1.10 {
-                    landscapeHome(for: geometry.size)
-                } else {
-                    portraitHome
-                }
-            }
-        }
-        .ignoresSafeArea()
+        let bounds = path.boundingRect
+        var triangle = context
+        triangle.translateBy(x: CGFloat(x), y: CGFloat(y))
+        triangle.scaleBy(x: CGFloat(scale), y: CGFloat(scale))
+        triangle.clip(to: Path(CGRect(
+            x: bounds.minX + bounds.width * CGFloat(wipe),
+            y: bounds.minY,
+            width: bounds.width * CGFloat(1 - wipe),
+            height: bounds.height
+        )))
+        triangle.opacity = Double(alpha)
+        triangle.fill(path, with: .color(color))
     }
 
-    private func landscapeHome(for size: CGSize) -> some View {
-        let logoWidth = min(max(min(size.width * 0.90, size.height * 1.40), 340), 720)
-        let cardHeight = size.height * 0.22
-        let logoLabelSize = min(max(size.height * 0.028, 18), 24)
-        let modeIconSize = min(max(size.height * 0.065, 52), 64)
-        let utilityButtonSize = min(max(min(size.height * 0.16, size.width * 0.11), 76), 112)
-
-        return ZStack {
-            VStack(spacing: size.height * 0.006) {
-                AdoLogoLockup(width: logoWidth)
-                HStack(spacing: 18) {
-                    ModeCard(title: "INDIVIDUAL", iconAsset: "IconPerson", backgroundAsset: "BgSingle", color: .adoRed, iconSize: modeIconSize, labelSize: logoLabelSize, onTap: onIndividual)
-                    ModeCard(title: "MULTIJUGADOR", iconAsset: "IconGroup", backgroundAsset: "BgGroup", color: .adoPurple, iconSize: modeIconSize, labelSize: logoLabelSize, onTap: onMultiplayer)
-                }
-                .frame(width: size.width * 0.60, height: cardHeight)
-            }
-
-            HStack(spacing: 18) {
-                UtilityTile(title: "INFO", assetName: "AdoIconInfo", showLabel: false, showBorder: false, onTap: onInfo)
-                    .frame(width: utilityButtonSize, height: utilityButtonSize * 0.82)
-                UtilityTile(title: "MÚSICA", assetName: musicEnabled ? "AdoIconMusicOn" : "AdoIconMusicOff", showLabel: false, showBorder: false) {
-                    musicEnabled.toggle()
-                }
-                .frame(width: utilityButtonSize, height: utilityButtonSize * 0.82)
-            }
-            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottom)
-            .padding(.bottom, size.height * 0.025)
-        }
+    private func remap(_ value: Float, _ start: Float, _ end: Float) -> Float {
+        min(max((value - start) / (end - start), 0), 1)
     }
 
-    private var portraitHome: some View {
-        ScrollView(showsIndicators: false) {
-            VStack(spacing: 22) {
-                AdoLogoLockup(compact: true)
-                    .padding(.top, 38)
-                ModeCard(title: "INDIVIDUAL", iconAsset: "IconPerson", backgroundAsset: "BgSingle", color: .adoRed, onTap: onIndividual)
-                    .frame(maxWidth: 340)
-                    .frame(height: 150)
-                ModeCard(title: "MULTIJUGADOR", iconAsset: "IconGroup", backgroundAsset: "BgGroup", color: .adoPurple, onTap: onMultiplayer)
-                    .frame(maxWidth: 340)
-                    .frame(height: 150)
-                HStack(spacing: 14) {
-                    UtilityTile(title: "INFO", assetName: "AdoIconInfo", showLabel: false, showBorder: false, onTap: onInfo)
-                    UtilityTile(title: "MÚSICA", assetName: musicEnabled ? "AdoIconMusicOn" : "AdoIconMusicOff", showLabel: false, showBorder: false) {
-                        musicEnabled.toggle()
-                    }
-                }
-                .padding(.bottom, 28)
-            }
-            .frame(maxWidth: .infinity)
-            .padding(.horizontal, 22)
-        }
+    private func lerp(_ start: Float, _ end: Float, _ fraction: Float) -> Float {
+        start + (end - start) * fraction
     }
-}
 
-private struct ModeCard: View {
-    let title: String
-    let iconAsset: String
-    let backgroundAsset: String
-    let color: Color
-    var iconSize: CGFloat = 72
-    var labelSize: CGFloat = 19
-    let onTap: () -> Void
-
-    var body: some View {
-        Button { onTap() } label: {
-            GeometryReader { geometry in
-                VStack(spacing: 0) {
-                    ZStack {
-                        color
-                        AndroidAssetImage(name: backgroundAsset)
-                            .scaledToFill()
-                            .clipped()
-                            .opacity(0.22)
-                        AndroidAssetImage(name: iconAsset)
-                            .frame(width: iconSize, height: iconSize)
-                    }
-                    .frame(maxWidth: .infinity)
-                    .frame(height: geometry.size.height * 0.55)
-                    Text(title)
-                        .font(.system(size: labelSize, weight: .black, design: .rounded))
-                        .foregroundColor(.adoInk)
-                        .frame(maxWidth: .infinity)
-                        .frame(height: geometry.size.height * 0.45)
-                        .background(.adoWhite)
-                }
-            }
-            .clipShape(RoundedRectangle(cornerRadius: 20))
-            .overlay(RoundedRectangle(cornerRadius: 20).stroke(.adoWhite, lineWidth: 2))
-        }
-        .buttonStyle(.plain)
-        .accessibilityLabel(title.capitalized)
+    private func easeInOut(_ value: Float) -> Float {
+        let t = min(max(value, 0), 1)
+        if t < 0.5 { return 4 * t * t * t }
+        return 1 - pow(-2 * t + 2, 3) / 2
     }
-}
 
-private struct UtilityTile: View {
-    let title: String
-    let assetName: String
-    var showLabel = true
-    var showBorder = true
-    let onTap: () -> Void
-
-    var body: some View {
-        Button { onTap() } label: {
-            VStack(spacing: 4) {
-                AndroidAssetImage(name: assetName)
-                    .frame(width: 42, height: 42)
-                if showLabel {
-                    Text(title)
-                        .font(.system(size: 12, weight: .bold, design: .rounded))
-                }
-            }
-            .foregroundColor(.adoWhite)
-            .frame(maxWidth: .infinity, minHeight: showLabel ? 84 : 66)
-            .padding(.horizontal, 6)
-            .background(Color.clear)
-            .overlay(RoundedRectangle(cornerRadius: 18).stroke(.adoWhite.opacity(showBorder ? 0.95 : 0), lineWidth: 2))
-        }
-        .buttonStyle(.plain)
+    private func inverseEaseInOut(_ value: Float) -> Float {
+        let p = min(max(value, 0), 1)
+        if p < 0.5 { return pow(p / 4, 1.0 / 3.0) }
+        return 1 - pow((1 - p) * 2, 1.0 / 3.0) / 2
     }
 }
 
@@ -586,6 +704,8 @@ private struct ScreenHeader: View {
                     .overlay(RoundedRectangle(cornerRadius: 16).stroke(.adoWhite.opacity(0.72), lineWidth: 1))
             }
             .buttonStyle(.plain)
+            .accessibilityLabel("Back")
+            .accessibilityIdentifier("navigation.back")
             Spacer()
             Text(title)
                 .font(.system(size: 27, weight: .black, design: .rounded))
@@ -599,10 +719,30 @@ private struct ScreenHeader: View {
 
 private struct MusicButton: View {
     @Binding var enabled: Bool
+    var muteProgress: CGFloat? = nil
+    private let onToggle: (() -> Void)?
+
+    init(enabled: Binding<Bool>) {
+        _enabled = enabled
+        muteProgress = nil
+        onToggle = nil
+    }
+
+    init(enabled: Bool, muteProgress: CGFloat, onToggle: @escaping () -> Void) {
+        _enabled = .constant(enabled)
+        self.muteProgress = muteProgress
+        self.onToggle = onToggle
+    }
 
     var body: some View {
-        Button { enabled.toggle() } label: {
-            AndroidAssetImage(name: enabled ? "AdoIconMusicOn" : "AdoIconMusicOff")
+        Button {
+            if let onToggle {
+                onToggle()
+            } else {
+                enabled.toggle()
+            }
+        } label: {
+            HomeMusicGlyph(isEnabled: enabled, muteProgress: muteProgress)
                 .frame(width: 38, height: 38)
                 .frame(width: 72, height: 62)
         }
@@ -617,46 +757,47 @@ private struct MultiplayerSetupView: View {
     @Binding var players: Int
     @Binding var teams: Bool
     @Binding var rounds: Int
-    @Binding var musicEnabled: Bool
+    let musicEnabled: Bool
+    let muteProgress: CGFloat
+    let onMusicToggle: () -> Void
     let onBack: () -> Void
     let onNext: () -> Void
 
     var body: some View {
         GeometryReader { geometry in
-            let compact = geometry.size.width < 760 || geometry.size.height < 600
-            let spacing: CGFloat = compact ? 10 : 36
-            let rowWidth = geometry.size.width * (compact ? 0.90 : 0.89)
-            let cardWidth = compact
-                ? (rowWidth - spacing * 2) / 3
-                : min(geometry.size.width * 0.27, 500)
-            let cardHeight = compact
-                ? min(max(geometry.size.height * 0.43, 154), 190)
-                : min(max(geometry.size.height * 0.48, 390), 540)
+            let layout = AppWindowLayoutPolicy.multiplayerSetup(for: geometry.size)
+            let compact = layout.sizeClass == .compact
 
             ZStack {
-                AdoBackground()
-
                 ScreenHeader(title: "CONFIGURA TU PARTIDA", onBack: onBack)
                     .padding(.horizontal, compact ? 14 : 42)
                     .padding(.top, compact ? 8 : 18)
                     .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
 
-                HStack(spacing: spacing) {
+                HStack(spacing: layout.cardGap) {
                     setupCard(title: "JUGADORES", subtitle: "¿Cuántos van a jugar?", iconAsset: "SetupIconPlayers", color: .adoRed, patternAsset: "SetupPatternPlayers", patternTint: .adoRed, compact: compact) {
-                        SegmentedChoice(options: [2, 3, 4], selection: $players, compact: compact)
+                        SegmentedChoice(
+                            options: MultiplayerSetupCatalog.android.playerCounts,
+                            selection: $players,
+                            accessibilityIdentifierPrefix: "multiplayer.setup.players",
+                            compact: compact
+                        )
                     }
-                    .frame(width: cardWidth)
+                    .frame(width: layout.cardWidth)
                     setupCard(title: "EQUIPOS", subtitle: "¿Se juega por equipos?", iconAsset: "SetupIconTeams", color: .adoPurpleDeep, patternAsset: "SetupPatternTeams", patternTint: .adoPurple, compact: compact) {
                         TeamChoice(selection: $teams, compact: compact)
                     }
-                    .frame(width: cardWidth)
+                    .frame(width: layout.cardWidth)
                     setupCard(title: "RONDAS", subtitle: "¿Cuántas rondas?", iconAsset: "SetupIconRounds", color: .setupGreen, patternAsset: "SetupPatternRounds", patternTint: .adoWhite, patternAlpha: 0.14, compact: compact) {
                         RoundsChoice(selection: $rounds, compact: compact)
                     }
-                    .frame(width: cardWidth)
+                    .frame(width: layout.cardWidth)
                 }
-                .frame(width: rowWidth, height: cardHeight)
-                .position(x: geometry.size.width / 2 - (compact ? 24 : 0), y: geometry.size.height * (compact ? 0.50 : 0.48))
+                .frame(width: layout.rowWidth, height: layout.cardHeight)
+                .position(
+                    x: geometry.size.width / 2,
+                    y: layout.rowTop + layout.cardHeight / 2
+                )
 
                 Button(action: onNext) {
                     HStack(spacing: compact ? 10 : 18) {
@@ -666,17 +807,20 @@ private struct MultiplayerSetupView: View {
                             .frame(width: compact ? 32 : 44, height: compact ? 28 : 38)
                     }
                     .foregroundColor(.adoWhite)
-                    .frame(width: compact ? min(geometry.size.width * 0.38, 330) : geometry.size.width * 0.28, height: compact ? 56 : 82)
+                    .frame(width: layout.actionButtonWidth, height: layout.actionButtonHeight)
                     .background(.adoRed)
                     .clipShape(RoundedRectangle(cornerRadius: 22))
                     .overlay(RoundedRectangle(cornerRadius: 22).stroke(.adoWhite, lineWidth: 2))
                 }
                 .buttonStyle(.plain)
-                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottom)
-                .offset(x: compact ? -24 : 0)
-                .padding(.bottom, compact ? 20 : 54)
+                .accessibilityLabel("Siguiente")
+                .accessibilityIdentifier("multiplayer.setup.next")
+                .position(
+                    x: geometry.size.width / 2,
+                    y: layout.actionButtonCenterY
+                )
 
-                MusicButton(enabled: $musicEnabled)
+                MusicButton(enabled: musicEnabled, muteProgress: muteProgress, onToggle: onMusicToggle)
                     .scaleEffect(compact ? 0.72 : 1)
                     .frame(width: compact ? 60 : 84, height: compact ? 60 : 84)
                     .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottomTrailing)
@@ -690,6 +834,13 @@ private struct MultiplayerSetupView: View {
     @ViewBuilder
     private func setupCard<Content: View>(title: String, subtitle: String, iconAsset: String, color: Color, patternAsset: String, patternTint: Color, patternAlpha: Double = 0.34, compact: Bool = false, @ViewBuilder content: @escaping () -> Content) -> some View {
         GeometryReader { geometry in
+            let headerHeight = geometry.size.height * (compact ? 0.42 : 0.46)
+            let iconHeight = compact
+                ? (iconAsset == "SetupIconRounds" ? 80 : 62)
+                : min(iconAsset == "SetupIconRounds" ? 130 : 82, headerHeight * 0.82)
+            let iconWidth = compact
+                ? (iconAsset == "SetupIconRounds" ? 68 : 86)
+                : min(iconAsset == "SetupIconRounds" ? 132 : 150, geometry.size.width * 0.72)
             VStack(spacing: 0) {
                 ZStack {
                     color
@@ -699,15 +850,12 @@ private struct MultiplayerSetupView: View {
                         .scaledToFill()
                         .clipped()
                         .foregroundColor(patternTint)
-                        .opacity(patternAlpha)
+                    .opacity(patternAlpha)
                     AndroidAssetImage(name: iconAsset)
-                        .frame(
-                            width: compact ? (iconAsset == "SetupIconRounds" ? 68 : 86) : (iconAsset == "SetupIconRounds" ? 132 : 150),
-                            height: compact ? (iconAsset == "SetupIconRounds" ? 80 : 62) : (iconAsset == "SetupIconRounds" ? 130 : 82)
-                        )
+                        .frame(width: iconWidth, height: iconHeight)
                 }
                 .frame(maxWidth: .infinity)
-                .frame(height: geometry.size.height * (compact ? 0.42 : 0.46))
+                .frame(height: headerHeight)
                 VStack(spacing: compact ? 2 : 8) {
                     Text(title)
                         .font(.system(size: compact ? 13 : 24, weight: .black, design: .rounded))
@@ -734,6 +882,7 @@ private struct MultiplayerSetupView: View {
 private struct SegmentedChoice<Value: Hashable>: View {
     let options: [Value]
     @Binding var selection: Value
+    let accessibilityIdentifierPrefix: String
     var compact = false
 
     var body: some View {
@@ -751,6 +900,9 @@ private struct SegmentedChoice<Value: Hashable>: View {
                         .overlay(RoundedRectangle(cornerRadius: compact ? 10 : 16).stroke(selection == option ? .adoWhite : .clear, lineWidth: compact ? 1 : 2))
                 }
                 .buttonStyle(.plain)
+                .accessibilityLabel(String(describing: option))
+                .accessibilityIdentifier("\(accessibilityIdentifierPrefix).\(String(describing: option))")
+                .accessibilityValue(selection == option ? "Seleccionado" : "No seleccionado")
                 if index < options.count - 1 {
                     Rectangle().fill(.adoInk).frame(width: compact ? 1 : 2, height: compact ? 22 : 44)
                 }
@@ -767,7 +919,7 @@ private struct SegmentedChoice<Value: Hashable>: View {
 private struct RoundsChoice: View {
     @Binding var selection: Int
     let compact: Bool
-    private let values = [1, 3, 5]
+    private let values = MultiplayerSetupCatalog.android.roundCounts
 
     var body: some View {
         GeometryReader { geometry in
@@ -806,6 +958,21 @@ private struct RoundsChoice: View {
             )
         }
         .frame(height: compact ? 44 : 58)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel("Número de rondas")
+        .accessibilityValue("\(selection)")
+        .accessibilityIdentifier("multiplayer.setup.rounds")
+        .accessibilityAdjustableAction { direction in
+            let currentIndex = values.firstIndex(of: selection) ?? 0
+            switch direction {
+            case .increment:
+                selection = values[min(currentIndex + 1, values.count - 1)]
+            case .decrement:
+                selection = values[max(currentIndex - 1, 0)]
+            @unknown default:
+                break
+            }
+        }
     }
 
     private func updateSelection(locationX: CGFloat, width: CGFloat, inset: CGFloat) {
@@ -826,9 +993,17 @@ private struct TeamChoice: View {
             let pointerHeight: CGFloat = compact ? 9 : 18
             ZStack(alignment: .topLeading) {
                 HStack(spacing: 0) {
-                    teamButton("NO", selected: !selection) { selection = false }
+                    teamButton(
+                        "NO",
+                        identifier: "multiplayer.setup.teams.no",
+                        selected: !selection
+                    ) { selection = false }
                     Rectangle().fill(.adoInk).frame(width: compact ? 1 : 2, height: compact ? 22 : 44)
-                    teamButton("SÍ", selected: selection) { selection = true }
+                    teamButton(
+                        "SÍ",
+                        identifier: "multiplayer.setup.teams.yes",
+                        selected: selection
+                    ) { selection = true }
                 }
                 .padding(2)
                 .frame(width: geometry.size.width, height: controlHeight)
@@ -847,7 +1022,12 @@ private struct TeamChoice: View {
         .frame(height: compact ? 47 : 86)
     }
 
-    private func teamButton(_ title: String, selected: Bool, action: @escaping () -> Void) -> some View {
+    private func teamButton(
+        _ title: String,
+        identifier: String,
+        selected: Bool,
+        action: @escaping () -> Void
+    ) -> some View {
         Button(action: action) {
             Text(title)
                 .font(.system(size: compact ? 14 : 25, weight: .black, design: .rounded))
@@ -858,6 +1038,8 @@ private struct TeamChoice: View {
                 .overlay(RoundedRectangle(cornerRadius: compact ? 10 : 16).stroke(selected ? .adoWhite : .clear, lineWidth: compact ? 1 : 2))
         }
         .buttonStyle(.plain)
+        .accessibilityIdentifier(identifier)
+        .accessibilityValue(selected ? "Seleccionado" : "No seleccionado")
     }
 }
 
@@ -876,24 +1058,48 @@ private struct TeamSelectionPointer: View {
     }
 }
 
+private struct TriangleShape: Shape {
+    func path(in rect: CGRect) -> Path {
+        var path = Path()
+        path.move(to: CGPoint(x: rect.midX, y: rect.minY))
+        path.addLine(to: CGPoint(x: rect.maxX, y: rect.maxY))
+        path.addLine(to: CGPoint(x: rect.minX, y: rect.maxY))
+        path.closeSubpath()
+        return path
+    }
+}
+
 private struct MiniGamesView: View {
     let players: Int
     let teams: Bool
     let rounds: Int
-    @Binding var musicEnabled: Bool
+    let musicEnabled: Bool
+    let muteProgress: CGFloat
+    let onMusicToggle: () -> Void
     @Binding var selectedIDs: [String]
     let onBack: () -> Void
-    let onPlay: () -> Void
+    let nextRandomSeed: () -> UInt64
+    let onPlay: ([String]) -> Void
 
-    private var selectionLimit: Int { min(max(rounds, 1), miniGames.count) }
+    private var selectionLimit: Int {
+        MiniGameRoundSelector.supportedRoundCounts.contains(rounds) && rounds <= miniGames.count
+            ? rounds
+            : 0
+    }
+    private var selectionState: MiniGameSelectionState {
+        MiniGameSelectionState.normalized(
+            selectedIDs: selectedIDs,
+            availableIDs: Set(miniGames.map(\.id)),
+            requiredCount: selectionLimit
+        )
+    }
     @State private var showRandom = false
+    @State private var randomSeed: UInt64 = 0
 
     var body: some View {
         GeometryReader { geometry in
-            let compact = geometry.size.width < 760 || geometry.size.height < 600
+            let compact = AppWindowLayoutPolicy.sizeClass(for: geometry.size) == .compact
             ZStack {
-                AdoBackground()
-
                 if compact {
                     VStack(spacing: 6) {
                         ScreenHeader(title: "MINIJUEGOS", onBack: onBack)
@@ -901,6 +1107,7 @@ private struct MiniGamesView: View {
                             .padding(.top, 8)
                         MiniGameGridPanel(
                             selectedIDs: selectedIDs,
+                            requiredCount: selectionLimit,
                             onToggle: toggle,
                             games: miniGames,
                             compact: true
@@ -924,6 +1131,7 @@ private struct MiniGamesView: View {
                         Spacer(minLength: 10)
                         MiniGameGridPanel(
                             selectedIDs: selectedIDs,
+                            requiredCount: selectionLimit,
                             onToggle: toggle,
                             games: miniGames
                         )
@@ -942,7 +1150,7 @@ private struct MiniGamesView: View {
                     .padding(.bottom, 42)
                 }
 
-                MusicButton(enabled: $musicEnabled)
+                MusicButton(enabled: musicEnabled, muteProgress: muteProgress, onToggle: onMusicToggle)
                     .scaleEffect(compact ? 0.72 : 1)
                     .frame(width: compact ? 58 : 84, height: compact ? 58 : 84)
                     .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottomTrailing)
@@ -953,9 +1161,11 @@ private struct MiniGamesView: View {
                     MiniGameRandomView(
                         games: miniGames,
                         rounds: selectionLimit,
+                        seed: randomSeed,
                         onComplete: { ids in
-                            onPlay()
                             selectedIDs = ids
+                            onPlay(ids)
+                            showRandom = false
                         }
                     )
                     .transition(.opacity)
@@ -963,6 +1173,9 @@ private struct MiniGamesView: View {
             }
         }
         .ignoresSafeArea()
+        .onAppear {
+            selectedIDs = selectionState.selectedIDs
+        }
     }
 
     private func settingsBar(compact: Bool) -> some View {
@@ -979,6 +1192,7 @@ private struct MiniGamesView: View {
 
     private func randomButton(compact: Bool) -> some View {
         Button {
+            randomSeed = nextRandomSeed()
             showRandom = true
         } label: {
             Text("AL AZAR")
@@ -993,17 +1207,17 @@ private struct MiniGamesView: View {
     }
 
     private func playButton(compact: Bool) -> some View {
-        Button(action: onPlay) {
+        Button(action: { onPlay(selectionState.selectedIDs) }) {
             Text("JUGAR")
                 .font(.system(size: compact ? 10 : 15, weight: .black, design: .rounded))
                 .foregroundColor(.adoWhite)
                 .frame(width: compact ? 84 : 112, height: compact ? 44 : 58)
-                .background(selectedIDs.count == selectionLimit ? .adoRed : .adoPurpleDeep.opacity(0.45))
+                .background(selectionState.canPlay ? .adoRed : .adoPurpleDeep.opacity(0.45))
                 .clipShape(RoundedRectangle(cornerRadius: 22))
                 .overlay(RoundedRectangle(cornerRadius: 22).stroke(.adoWhite.opacity(0.72), lineWidth: 1))
         }
         .buttonStyle(.plain)
-        .disabled(selectedIDs.count != selectionLimit)
+        .disabled(!selectionState.canPlay)
     }
 
     private func settingLabel(_ text: String, compact: Bool) -> some View {
@@ -1016,36 +1230,42 @@ private struct MiniGamesView: View {
             .overlay(alignment: .trailing) { Rectangle().fill(.adoWhite.opacity(0.7)).frame(width: 1, height: compact ? 22 : 28) }
     }
 
-    private func toggle(_ game: MiniGame) {
-        if let index = selectedIDs.firstIndex(of: game.id) {
-            selectedIDs.remove(at: index)
-        } else if selectedIDs.count < selectionLimit {
-            selectedIDs.append(game.id)
-        } else {
-            selectedIDs.removeFirst()
-            selectedIDs.append(game.id)
-        }
+    private func toggle(_ game: MiniGameDefinition) {
+        selectedIDs = selectionState.toggling(
+            game.id,
+            availableIDs: Set(miniGames.map(\.id))
+        ).selectedIDs
     }
 }
 
 private struct MiniGameGridPanel: View {
     let selectedIDs: [String]
-    let onToggle: (MiniGame) -> Void
-    let games: [MiniGame]
+    let requiredCount: Int
+    let onToggle: (MiniGameDefinition) -> Void
+    let games: [MiniGameDefinition]
     var compact = false
 
     var body: some View {
-        VStack(spacing: compact ? 8 : 16) {
-            ForEach(0..<2, id: \.self) { row in
-                HStack(spacing: compact ? 10 : 16) {
-                    ForEach(Array(games[(row * 4)..<min(row * 4 + 4, games.count)])) { game in
+        ScrollView(.horizontal, showsIndicators: false) {
+            HStack(spacing: compact ? 10 : 16) {
+                ForEach(Array(stride(from: 0, to: games.count, by: 2)), id: \.self) { start in
+                    VStack(spacing: compact ? 8 : 16) {
+                        ForEach(Array(games[start..<min(start + 2, games.count)])) { game in
                         let order = selectedIDs.firstIndex(of: game.id).map { $0 + 1 }
-                        MiniGameCard(game: game, selectedOrder: order, compact: compact) { onToggle(game) }
-                            .frame(maxWidth: .infinity)
+                        MiniGameCard(
+                            game: game,
+                            selectedOrder: order,
+                            requiredCount: requiredCount,
+                            compact: compact
+                        ) { onToggle(game) }
+                                .frame(width: compact ? 92 : 142)
+                        }
                     }
+                    .frame(maxHeight: .infinity)
                 }
-                .frame(maxWidth: .infinity, maxHeight: .infinity)
             }
+            .frame(minWidth: compact ? nil : 6 * 142 + 5 * 16)
+            .frame(maxHeight: .infinity)
         }
         .padding(.horizontal, compact ? 18 : 66)
         .padding(.vertical, compact ? 10 : 34)
@@ -1056,15 +1276,22 @@ private struct MiniGameGridPanel: View {
 }
 
 private struct MiniGameRandomView: View {
-    let games: [MiniGame]
+    let games: [MiniGameDefinition]
     let rounds: Int
+    let seed: UInt64
     let onComplete: ([String]) -> Void
     @State private var indexes: [Int]
     @State private var isSpinning = true
 
-    init(games: [MiniGame], rounds: Int, onComplete: @escaping ([String]) -> Void) {
+    init(
+        games: [MiniGameDefinition],
+        rounds: Int,
+        seed: UInt64,
+        onComplete: @escaping ([String]) -> Void
+    ) {
         self.games = games
         self.rounds = rounds
+        self.seed = seed
         self.onComplete = onComplete
         _indexes = State(initialValue: Array(0..<max(rounds, 1)).map { $0 % max(games.count, 1) })
     }
@@ -1072,7 +1299,6 @@ private struct MiniGameRandomView: View {
     var body: some View {
         GeometryReader { geometry in
             ZStack {
-                AdoBackground()
                 let count = max(rounds, 1)
                 let square = min(geometry.size.width * (count <= 3 ? 0.22 : 0.20), geometry.size.height * 0.47)
                 let rows: [[Int]] = count <= 3
@@ -1099,6 +1325,9 @@ private struct MiniGameRandomView: View {
             }
         }
         .ignoresSafeArea()
+        .accessibilityElement(children: .contain)
+        .accessibilityIdentifier("minigame.random")
+        .accessibilityLabel("Selección aleatoria en curso")
         .task {
             guard !games.isEmpty else { return }
             for frame in 0..<18 {
@@ -1106,9 +1335,13 @@ private struct MiniGameRandomView: View {
                 if Task.isCancelled { return }
                 indexes = indexes.map { ($0 + 1) % games.count }
             }
-            var result = Array(games.shuffled().prefix(min(rounds, games.count))).map { games.firstIndex(of: $0) ?? 0 }
-            if result.count < max(rounds, 1) {
-                result += Array(0..<max(rounds, 1) - result.count)
+            let selectedIDs = MiniGameRoundSelector.selectGameIDs(
+                availableGameIDs: games.map(\.id),
+                totalRounds: rounds,
+                seed: seed
+            ) ?? []
+            let result = selectedIDs.compactMap { selectedID in
+                games.firstIndex { $0.id == selectedID }
             }
             for index in result.indices {
                 try? await Task.sleep(nanoseconds: 260 * 1_000_000)
@@ -1118,25 +1351,27 @@ private struct MiniGameRandomView: View {
             isSpinning = false
             try? await Task.sleep(nanoseconds: 900 * 1_000_000)
             if !Task.isCancelled {
-                onComplete(result.map { games[$0 % games.count].id })
+                onComplete(selectedIDs)
             }
         }
     }
 }
 
 private struct MiniGameCard: View {
-    let game: MiniGame
+    let game: MiniGameDefinition
     let selectedOrder: Int?
+    let requiredCount: Int
     var compact = false
     let onTap: () -> Void
 
     var body: some View {
-        Button(action: onTap) {
+        ZStack {
             VStack(spacing: compact ? 4 : 8) {
                 ZStack(alignment: .topLeading) {
-                    RoundedRectangle(cornerRadius: compact ? 8 : 14)
-                        .fill(game.color)
+                    MiniGameArtworkImage(artworkKey: game.artworkKey)
                         .aspectRatio(1, contentMode: .fit)
+                        .background(game.color)
+                        .clipShape(RoundedRectangle(cornerRadius: compact ? 8 : 14))
                     if let selectedOrder {
                         Text("\(selectedOrder)")
                             .font(.system(size: compact ? 12 : 17, weight: .black, design: .rounded))
@@ -1155,24 +1390,74 @@ private struct MiniGameCard: View {
                     .lineLimit(1)
                     .minimumScaleFactor(0.65)
             }
+            .allowsHitTesting(false)
+
+            Button(action: onTap) {
+                Color.clear
+                    .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .accessibilityIdentifier("minigame.option.\(game.id)")
+            .accessibilityLabel(game.title)
+            .accessibilityValue(
+                selectedOrder.map { "Seleccionado \($0) de \(requiredCount)" }
+                    ?? "No seleccionado"
+            )
         }
-        .buttonStyle(.plain)
+    }
+}
+
+private struct MiniGameArtworkImage: View {
+    let artworkKey: String
+
+    var body: some View {
+        Group {
+            if let url = Bundle.main.url(
+                forResource: artworkKey,
+                withExtension: "png",
+                subdirectory: "MiniGameAssets"
+            ), let image = UIImage(contentsOfFile: url.path) {
+                Image(uiImage: image)
+                    .resizable()
+                    .scaledToFill()
+            } else {
+                Color.clear
+            }
+        }
+        .accessibilityElement(children: .ignore)
+        .accessibilityIdentifier("minigame.artwork.\(artworkKey)")
+        .accessibilityLabel("Arte de minijuego")
+    }
+}
+
+private extension MiniGameDefinition {
+    var color: Color {
+        Color(
+            red: Double((accentARGB >> 16) & 0xFF) / 255,
+            green: Double((accentARGB >> 8) & 0xFF) / 255,
+            blue: Double(accentARGB & 0xFF) / 255,
+            opacity: Double((accentARGB >> 24) & 0xFF) / 255
+        )
     }
 }
 
 // MARK: - Individual map
 
 private struct IndividualMapView: View {
+    @ObservedObject var composition: AppComposition
+    let homeActionEffects: HomeActionEffects
     let onBack: () -> Void
+    let motionProfile: MotionProfile
 
     var body: some View {
-        ZStack {
-            // Android renders this route over the white root surface and only
-            // paints the road network. Keep that same canvas composition here.
+        ZStack(alignment: .top) {
             Color.white.ignoresSafeArea()
-            NativeCityMapCanvas()
+            IllustratedMapRenderer(
+                motionProfile: motionProfile,
+                unlockedPlaceIDs: composition.individualProgression.unlockedPlaceIDs,
+                onPlaceSelected: composition.presentIndividualPlacePopup
+            )
                 .ignoresSafeArea()
-            VStack {
                 HStack {
                     Button(action: onBack) {
                         AndroidAssetImage(name: "AdoIconBack")
@@ -1183,6 +1468,8 @@ private struct IndividualMapView: View {
                             .overlay(RoundedRectangle(cornerRadius: 16).stroke(.adoPurpleDeep, lineWidth: 1))
                     }
                     .buttonStyle(.plain)
+                    .accessibilityLabel("Back")
+                    .accessibilityIdentifier("navigation.back")
                     Spacer()
                     Text("RUTA INDIVIDUAL")
                         .font(.system(size: 26, weight: .black, design: .rounded))
@@ -1192,17 +1479,30 @@ private struct IndividualMapView: View {
                         .background(.adoWhite.opacity(0.96))
                         .clipShape(RoundedRectangle(cornerRadius: 16))
                     Spacer()
-                    Text("NIVEL 1  ·  0%")
+                    Text("NIVEL \(composition.individualProgression.globalProgress.nextLevel)  ·  \(composition.individualProgression.globalProgress.percentage)%")
                         .font(.system(size: 14, weight: .bold, design: .rounded))
                         .foregroundColor(.adoPurple)
                         .frame(width: 150, height: 44)
                         .background(.adoWhite)
                         .clipShape(Capsule())
                         .overlay(Capsule().stroke(.adoPurpleLight, lineWidth: 1))
+                        .accessibilityIdentifier("individual.map.globalProgress")
                 }
                 .padding(.horizontal, 42)
                 .padding(.top, 18)
-                Spacer()
+
+            if let placeID = composition.individualPopupPlaceID,
+               let popupState = composition.individualProgression.popupState(for: placeID) {
+                IndividualPlacePopupView(
+                    state: popupState,
+                    motionProfile: motionProfile,
+                    homeActionEffects: homeActionEffects,
+                    onDismiss: composition.dismissIndividualPlacePopup,
+                    onLevelSelected: { level in
+                        composition.launchIndividualGameplay(placeID: placeID, level: level)
+                    }
+                )
+                .zIndex(2)
             }
         }
     }
@@ -1653,6 +1953,27 @@ private struct StoreItemCard: View {
 
 private struct InfoOverlay: View {
     let onDismiss: () -> Void
+    let linkAction: FundacionAdoInfoLinkAction
+    let motionProfile: MotionProfile
+
+    @State private var externalLinkError: String?
+    @State private var popupAlpha: Double
+    @State private var popupScale: CGFloat
+    @State private var isDismissing = false
+
+    init(
+        onDismiss: @escaping () -> Void,
+        linkAction: FundacionAdoInfoLinkAction,
+        motionProfile: MotionProfile
+    ) {
+        self.onDismiss = onDismiss
+        self.linkAction = linkAction
+        self.motionProfile = motionProfile
+        let openingPlan = InfoPopupTransitionPolicy.plan(profile: motionProfile, direction: .open)
+        _externalLinkError = State(initialValue: nil)
+        _popupAlpha = State(initialValue: openingPlan.start.alpha)
+        _popupScale = State(initialValue: openingPlan.start.scale)
+    }
 
     private let routes = [
         ("DESARROLLO DE MUJERES", "Impulsamos grupos de mujeres organizadas para consolidar emprendimientos productivos.", "FundacionRouteWomen"),
@@ -1663,13 +1984,14 @@ private struct InfoOverlay: View {
 
     var body: some View {
         GeometryReader { geometry in
-            let compact = geometry.size.height < 600
+            let layout = InfoPopupLayoutPolicy.metrics(for: geometry.size)
+            let compact = layout.isCompact
             ZStack {
                 Color.black.opacity(0.58)
                     .ignoresSafeArea()
-                    .onTapGesture(perform: onDismiss)
+                    .onTapGesture(perform: requestDismiss)
                 VStack(spacing: 0) {
-                    InfoModalHeader(compact: compact, onDismiss: onDismiss)
+                    InfoModalHeader(compact: compact, onDismiss: requestDismiss)
                     ScrollView(showsIndicators: false) {
                         VStack(spacing: compact ? 10 : 18) {
                             Text("Trabajamos por comunidades sostenibles en el Sur, Golfo y Sureste de México.")
@@ -1689,7 +2011,7 @@ private struct InfoOverlay: View {
                                     InfoRouteCard(route: route, compact: compact)
                                 }
                             }
-                            Link(destination: URL(string: "https://fundacionado.org")!) {
+                            Button(action: openCanonicalLink) {
                                 Text("CONOCE MÁS")
                                     .font(.system(size: compact ? 12 : 16, weight: .black, design: .rounded))
                                     .foregroundColor(.adoWhite)
@@ -1697,21 +2019,102 @@ private struct InfoOverlay: View {
                                     .background(.adoRed)
                                     .clipShape(Capsule())
                             }
+                            .buttonStyle(.plain)
+                            .accessibilityIdentifier("info.externalLink")
+
+                            if let externalLinkError {
+                                Text(externalLinkError)
+                                    .font(.system(size: 11, weight: .medium, design: .rounded))
+                                    .foregroundColor(.adoRed)
+                                    .multilineTextAlignment(.center)
+                                    .accessibilityIdentifier("info.link.fallback")
+                            }
                         }
                         .padding(.horizontal, compact ? 18 : 54)
                         .padding(.vertical, compact ? 10 : 32)
                     }
                     .background(.adoWhite)
                 }
-                .frame(width: geometry.size.width * (compact ? 0.90 : 0.82), height: geometry.size.height * (compact ? 0.94 : 0.90))
+                .frame(
+                    width: geometry.size.width * layout.widthFraction,
+                    height: geometry.size.height * layout.heightFraction
+                )
                 .background(.adoWhite)
                 .clipShape(RoundedRectangle(cornerRadius: 8))
                 .overlay(RoundedRectangle(cornerRadius: 8).stroke(.adoPurpleLight.opacity(0.70), lineWidth: 1))
                 .contentShape(Rectangle())
                 .onTapGesture { }
+                .scaleEffect(popupScale)
+                .opacity(popupAlpha)
             }
         }
         .ignoresSafeArea()
+        .accessibilityAction(.escape) { requestDismiss() }
+        .onAppear(perform: animateEntrance)
+    }
+
+    private func openCanonicalLink() {
+        linkAction.perform { message in
+            DispatchQueue.main.async {
+                externalLinkError = message
+            }
+        }
+    }
+
+    private func animateEntrance() {
+        let plan = InfoPopupTransitionPolicy.plan(profile: motionProfile, direction: .open)
+        guard !plan.isImmediate else {
+            popupAlpha = plan.end.alpha
+            popupScale = plan.end.scale
+            return
+        }
+
+        let duration = Double(plan.durationMilliseconds) / 1_000
+        let overshootDuration = duration * Double(plan.overshootFraction)
+        let overshootCurve = plan.overshootTimingCurve
+        withAnimation(.timingCurve(
+            overshootCurve.x1,
+            overshootCurve.y1,
+            overshootCurve.x2,
+            overshootCurve.y2,
+            duration: overshootDuration
+        )) {
+            popupAlpha = plan.end.alpha
+            popupScale = plan.overshootScale
+        }
+        DispatchQueue.main.asyncAfter(deadline: .now() + overshootDuration) {
+            guard !isDismissing else { return }
+            let settleCurve = plan.settleTimingCurve
+            withAnimation(.timingCurve(
+                settleCurve.x1,
+                settleCurve.y1,
+                settleCurve.x2,
+                settleCurve.y2,
+                duration: duration - overshootDuration
+            )) {
+                popupScale = plan.end.scale
+            }
+        }
+    }
+
+    private func requestDismiss() {
+        guard !isDismissing else { return }
+        isDismissing = true
+
+        let plan = InfoPopupTransitionPolicy.plan(profile: motionProfile, direction: .close)
+        guard !plan.isImmediate else {
+            onDismiss()
+            return
+        }
+
+        let duration = Double(plan.durationMilliseconds) / 1_000
+        withAnimation(.linear(duration: duration)) {
+            popupAlpha = plan.end.alpha
+            popupScale = plan.end.scale
+        }
+        DispatchQueue.main.asyncAfter(deadline: .now() + duration) {
+            onDismiss()
+        }
     }
 }
 
@@ -1726,7 +2129,7 @@ private struct InfoModalHeader: View {
             AndroidAssetImage(name: "FundacionAdoWordmarkHeader")
                 .frame(width: compact ? 160 : 222, height: compact ? 28 : 38)
             Spacer(minLength: 8)
-            Text("La parte más humana de MOBILITY ADO")
+            Text("La parte más humana de MOBILITY ADO®")
                 .font(.system(size: compact ? 12 : 18, weight: .medium, design: .rounded))
                 .foregroundColor(.adoWhite)
                 .lineLimit(1)
@@ -1739,6 +2142,9 @@ private struct InfoModalHeader: View {
                     .clipShape(Circle())
             }
             .buttonStyle(.plain)
+            .keyboardShortcut(.cancelAction)
+            .accessibilityLabel("Cerrar información")
+            .accessibilityIdentifier("info.close")
         }
         .padding(.horizontal, compact ? 18 : 28)
         .frame(height: compact ? 68 : 114)
@@ -1899,7 +2305,13 @@ private struct OutlinedField: View {
 }
 
 private struct InfoSheet: View {
-    var body: some View { InfoOverlay(onDismiss: {}) }
+    var body: some View {
+        InfoOverlay(
+            onDismiss: {},
+            linkAction: FundacionAdoInfoLinkAction(dependencies: .test),
+            motionProfile: .off
+        )
+    }
 }
 
 private struct LoginSheet: View {

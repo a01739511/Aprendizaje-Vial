@@ -1,0 +1,193 @@
+import Combine
+import Foundation
+import UIKit
+
+enum MotionProfile: Equatable {
+    case full
+    case reduced
+    case off
+}
+
+struct MotionSystemSignals: Equatable {
+    let powerSaveMode: Bool
+    let reduceMotionRequested: Bool
+
+    init(powerSaveMode: Bool = false, reduceMotionRequested: Bool = false) {
+        self.powerSaveMode = powerSaveMode
+        self.reduceMotionRequested = reduceMotionRequested
+    }
+}
+
+enum MotionProfileResolver {
+    static func resolve(_ signals: MotionSystemSignals) -> MotionProfile {
+        if signals.reduceMotionRequested { return .off }
+        if signals.powerSaveMode { return .reduced }
+        return .full
+    }
+}
+
+enum AndroidMotionConsumer: String, CaseIterable {
+    case destinationTransitions
+    case homeCornerReentry
+    case individualMapLayerReveal
+    case individualPlacePopup
+    case utilityPopups
+    case multiplayerSelectionAndSetup
+    case miniGamePlayGuidance
+    case musicMuteLine
+    case homeMobilityBackground
+}
+
+struct MotionTokenContract: Equatable {
+    let durationMilliseconds: Int
+    let distance: CGFloat
+
+    init(durationMilliseconds: Int, distance: CGFloat = 0) {
+        self.durationMilliseconds = durationMilliseconds
+        self.distance = distance
+    }
+}
+
+enum AndroidMotionContract {
+    static let profileAwareConsumers = Set(AndroidMotionConsumer.allCases.map(\.rawValue))
+
+    static let profileAwareTokens: [String: MotionTokenContract] = [
+        "ContentFadeIn": MotionTokenContract(durationMilliseconds: 220),
+        "Selection": MotionTokenContract(durationMilliseconds: 220),
+        "PopupTransition": MotionTokenContract(durationMilliseconds: 150),
+        "MusicMuteLine": MotionTokenContract(durationMilliseconds: 143),
+        "HomeCornerReentry": MotionTokenContract(durationMilliseconds: 500, distance: 1),
+        "MiniGamePlayGuidanceTransition": MotionTokenContract(durationMilliseconds: 220, distance: 32)
+    ]
+
+    static let nonAnimationTimeouts: [String: TimeInterval] = [
+        "MiniGamePlayGuidanceTimeout": 2.5
+    ]
+}
+
+enum MotionAnimationPolicy {
+    static let introDuration: TimeInterval = 1.68
+    static let introHomeFadeDuration: TimeInterval = 0.42
+
+    static func movesHomeBackground(profile: MotionProfile, homeVisible: Bool) -> Bool {
+        homeVisible && profile != .off
+    }
+}
+
+struct IntroCanvasFit: Equatable {
+    let scale: CGFloat
+    let offsetX: CGFloat
+    let offsetY: CGFloat
+}
+
+enum IntroCanvasLayoutPolicy {
+    static let viewbox = CGSize(width: 1_920, height: 1_080)
+
+    static func fit(width: CGFloat, height: CGFloat) -> IntroCanvasFit {
+        let scale = min(width / viewbox.width, height / viewbox.height)
+        return IntroCanvasFit(
+            scale: scale,
+            offsetX: (width - viewbox.width * scale) / 2,
+            offsetY: (height - viewbox.height * scale) / 2
+        )
+    }
+}
+
+@MainActor
+protocol IntroFrameClock: AnyObject {
+    var now: TimeInterval { get }
+    func start(_ onFrame: @escaping (TimeInterval) -> Void)
+    func stop()
+}
+
+@MainActor
+final class DisplayLinkIntroFrameClock: NSObject, IntroFrameClock {
+    private var displayLink: CADisplayLink?
+    private var onFrame: ((TimeInterval) -> Void)?
+
+    var now: TimeInterval { CACurrentMediaTime() }
+
+    func start(_ onFrame: @escaping (TimeInterval) -> Void) {
+        stop()
+        self.onFrame = onFrame
+        let displayLink = CADisplayLink(target: self, selector: #selector(displayLinkDidFire(_:)))
+        displayLink.add(to: .main, forMode: .common)
+        self.displayLink = displayLink
+    }
+
+    func stop() {
+        displayLink?.invalidate()
+        displayLink = nil
+        onFrame = nil
+    }
+
+    @objc private func displayLinkDidFire(_ displayLink: CADisplayLink) {
+        onFrame?(displayLink.timestamp)
+    }
+}
+
+@MainActor
+final class HeldIntroFrameClock: IntroFrameClock {
+    var now: TimeInterval { 0 }
+    func start(_ onFrame: @escaping (TimeInterval) -> Void) {}
+    func stop() {}
+}
+
+@MainActor
+final class IntroPlayback: ObservableObject {
+    enum Phase: Equatable {
+        case idle
+        case playing
+        case finalWhite
+        case completed
+    }
+
+    @Published private(set) var phase = Phase.idle
+    @Published private(set) var elapsedTime: TimeInterval = 0
+
+    let duration: TimeInterval
+    private let clock: IntroFrameClock
+    private var startedAt: TimeInterval?
+    private var completion: (() -> Void)?
+
+    var presentsFinalWhiteFrame: Bool { phase == .finalWhite }
+
+    init(duration: TimeInterval, clock: IntroFrameClock) {
+        self.duration = max(0, duration)
+        self.clock = clock
+    }
+
+    func start(onFinished: @escaping () -> Void) {
+        guard phase == .idle else { return }
+
+        completion = onFinished
+        startedAt = clock.now
+        phase = .playing
+        clock.start { [weak self] frameTime in
+            self?.advance(to: frameTime)
+        }
+    }
+
+    private func advance(to frameTime: TimeInterval) {
+        guard phase == .playing || phase == .finalWhite,
+              let startedAt else { return }
+
+        let elapsed = max(0, frameTime - startedAt)
+        guard elapsed >= duration else {
+            elapsedTime = elapsed
+            return
+        }
+
+        elapsedTime = duration
+        if phase == .playing {
+            phase = .finalWhite
+            return
+        }
+
+        phase = .completed
+        clock.stop()
+        let finished = completion
+        completion = nil
+        finished?()
+    }
+}

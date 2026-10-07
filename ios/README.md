@@ -1,22 +1,50 @@
-# iOS
+# Aprendizaje Vial para iOS
 
-Aplicación nativa de Aprendizaje Vial para iPhone y iPad, construida con Xcode, Swift y SwiftUI.
+Cliente nativo en Swift y SwiftUI para iPhone y iPad. El target requiere iOS 15.0 o posterior y admite únicamente orientación horizontal.
 
-## Estado actual
+## Alcance del checkpoint
 
-La primera vertical funcional ya incluye:
+La app incluye intro ADO, HOME con Individual, Multijugador, INFO y música, mapa individual con progreso por niveles, configuración y selección multijugador, y un placeholder temporal de gameplay. El estado de progreso y la sesión existen sólo en memoria. Los minijuegos reales y el runtime Godot no forman parte de este checkpoint.
 
-- Intro animada de Fundación ADO.
-- Home responsive para iPhone/iPad, con formato vertical y horizontal.
-- Fondo de movilidad animado, accesos de Individual, Multijugador, Tienda, Guardar, Info y música.
-- Configuración multijugador, selección de minijuegos y podio.
-- Primera versión nativa del mapa del modo Individual.
-- Target mínimo iOS 15.0 y familia de dispositivos `1,2` (iPhone y iPad).
+Las superficies de compra, guardado, autenticación, recapitulación, podio y minijuegos reales no están disponibles en producción. El código y la prueba de rutas actuales están descritos en [desviaciones conocidas](docs/known-deviations.md).
 
-Los minijuegos reales, persistencia, autenticación y el resto de la lógica de producto se incorporarán por etapas siguiendo la implementación Android.
+## Documentación
 
-## Desarrollo
+- [Vista general](docs/overview.md)
+- [Arquitectura](docs/architecture.md)
+- [Mapa de pantallas y estado](docs/screen-state-map.md)
+- [Contratos de dominio](docs/domain-contracts.md)
+- [Layouts responsive](docs/responsive-layouts.md)
+- [Pipeline de assets](docs/asset-pipeline.md)
+- [Audio y movimiento](docs/audio-motion.md)
+- [Límite de Godot](docs/godot-boundary.md)
+- [Build y pruebas](docs/build-test.md)
+- [Aceptación manual](docs/manual-acceptance.md)
+- [Desviaciones conocidas](docs/known-deviations.md)
+- [Trazabilidad Android–iOS](docs/traceability.md)
+- [Matriz de aceptación PS‑16](docs/acceptance-matrix.md)
+- [Referencia generada con DocC](<Aprendizaje Vial/Aprendizaje Vial/AprendizajeVial.docc/AprendizajeVial.md>)
 
-Abrir `Aprendizaje Vial.xcodeproj` en Xcode. La raíz del proyecto está dentro de esta carpeta; no añadir archivos Gradle, módulos Android ni código Kotlin aquí.
+## Desarrollo y validación
 
-Los cambios de esta plataforma deben usar ramas `ios/<tema>` y commits `ios: ...`.
+Abre `Aprendizaje Vial/Aprendizaje Vial.xcodeproj` con Xcode y usa el scheme `Aprendizaje Vial`. Desde la raíz de la copia de trabajo:
+
+```sh
+xcodebuild test \
+  -project 'ios/Aprendizaje Vial/Aprendizaje Vial.xcodeproj' \
+  -scheme 'Aprendizaje Vial' \
+  -destination 'platform=iOS Simulator,name=iPhone 17 Pro,OS=26.5' \
+  -parallel-testing-enabled NO
+
+xcodebuild docbuild \
+  -project 'ios/Aprendizaje Vial/Aprendizaje Vial.xcodeproj' \
+  -scheme 'Aprendizaje Vial' \
+  -destination 'generic/platform=iOS Simulator' \
+  -derivedDataPath /tmp/av-ios-docs
+
+python3 ios/tools/validate_documentation.py
+python3 -m unittest discover -s ios/tools/tests -v
+python3 ios/tools/copy_illustrated_map_assets.py --check
+```
+
+La guía [asset pipeline](docs/asset-pipeline.md) explica cuándo regenerar el mapa; la opción `--check` compara el paquete generado con el que está en iOS y no reemplaza archivos.

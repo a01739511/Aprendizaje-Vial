@@ -6,13 +6,37 @@
 	objectVersion = 77;
 	objects = {
 
+/* Begin PBXBuildFile section */
+		A10000000000000000000007 /* AppConfigurationTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A10000000000000000000005 /* AppConfigurationTests.swift */; };
+		A10000000000000000000008 /* HomeLaunchTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A10000000000000000000006 /* HomeLaunchTests.swift */; };
+		A20000000000000000000001 /* ExecutionCompositionTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20000000000000000000002 /* ExecutionCompositionTests.swift */; };
+		A30000000000000000000001 /* IndividualMapViewportTransformTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A30000000000000000000002 /* IndividualMapViewportTransformTests.swift */; };
+		A40000000000000000000001 /* IllustratedMapLODSelectionTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A40000000000000000000002 /* IllustratedMapLODSelectionTests.swift */; };
+		A50000000000000000000001 /* IllustratedMapTileSelectionTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A50000000000000000000002 /* IllustratedMapTileSelectionTests.swift */; };
+		A60000000000000000000001 /* IllustratedMapTileRuntimeTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A60000000000000000000002 /* IllustratedMapTileRuntimeTests.swift */; };
+/* End PBXBuildFile section */
+
 /* Begin PBXFileReference section */
 		46F258663049E7C10055CF9C /* Aprendizaje Vial.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = "Aprendizaje Vial.app"; sourceTree = BUILT_PRODUCTS_DIR; };
+		A10000000000000000000003 /* Aprendizaje Vial Tests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = "Aprendizaje Vial Tests.xctest"; sourceTree = BUILT_PRODUCTS_DIR; };
+		A10000000000000000000004 /* Aprendizaje Vial UI Tests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = "Aprendizaje Vial UI Tests.xctest"; sourceTree = BUILT_PRODUCTS_DIR; };
+		A10000000000000000000005 /* AppConfigurationTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppConfigurationTests.swift; sourceTree = "<group>"; };
+		A10000000000000000000006 /* HomeLaunchTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HomeLaunchTests.swift; sourceTree = "<group>"; };
+		A20000000000000000000002 /* ExecutionCompositionTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ExecutionCompositionTests.swift; sourceTree = "<group>"; };
+		A30000000000000000000002 /* IndividualMapViewportTransformTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = IndividualMapViewportTransformTests.swift; sourceTree = "<group>"; };
+		A40000000000000000000002 /* IllustratedMapLODSelectionTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = IllustratedMapLODSelectionTests.swift; sourceTree = "<group>"; };
+		A50000000000000000000002 /* IllustratedMapTileSelectionTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = IllustratedMapTileSelectionTests.swift; sourceTree = "<group>"; };
+		A60000000000000000000002 /* IllustratedMapTileRuntimeTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = IllustratedMapTileRuntimeTests.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFileSystemSynchronizedRootGroup section */
 		46F258683049E7C10055CF9C /* Aprendizaje Vial */ = {
 			isa = PBXFileSystemSynchronizedRootGroup;
+			explicitFileTypes = {};
+			explicitFolders = (
+				IndividualMapAssets,
+				MiniGameAssets,
+			);
 			path = "Aprendizaje Vial";
 			sourceTree = "<group>";
 		};
@@ -26,6 +50,8 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		A1000000000000000000000D /* Unit test Frameworks */ = {isa = PBXFrameworksBuildPhase; buildActionMask = 2147483647; files = (); runOnlyForDeploymentPostprocessing = 0; };
+		A1000000000000000000000E /* UI test Frameworks */ = {isa = PBXFrameworksBuildPhase; buildActionMask = 2147483647; files = (); runOnlyForDeploymentPostprocessing = 0; };
 /* End PBXFrameworksBuildPhase section */
 
 /* Begin PBXGroup section */
@@ -33,6 +59,8 @@
 			isa = PBXGroup;
 			children = (
 				46F258683049E7C10055CF9C /* Aprendizaje Vial */,
+				A10000000000000000000009 /* Aprendizaje Vial Tests */,
+				A1000000000000000000000A /* Aprendizaje Vial UI Tests */,
 				46F258673049E7C10055CF9C /* Products */,
 			);
 			sourceTree = "<group>";
@@ -41,10 +69,14 @@
 			isa = PBXGroup;
 			children = (
 				46F258663049E7C10055CF9C /* Aprendizaje Vial.app */,
+				A10000000000000000000003 /* Aprendizaje Vial Tests.xctest */,
+				A10000000000000000000004 /* Aprendizaje Vial UI Tests.xctest */,
 			);
 			name = Products;
 			sourceTree = "<group>";
 		};
+		A10000000000000000000009 /* Aprendizaje Vial Tests */ = {isa = PBXGroup; children = (A10000000000000000000005 /* AppConfigurationTests.swift */, A20000000000000000000002 /* ExecutionCompositionTests.swift */, A30000000000000000000002 /* IndividualMapViewportTransformTests.swift */, A40000000000000000000002 /* IllustratedMapLODSelectionTests.swift */, A50000000000000000000002 /* IllustratedMapTileSelectionTests.swift */, A60000000000000000000002 /* IllustratedMapTileRuntimeTests.swift */,); path = "../Aprendizaje Vial Tests"; sourceTree = "<group>"; };
+		A1000000000000000000000A /* Aprendizaje Vial UI Tests */ = {isa = PBXGroup; children = (A10000000000000000000006 /* HomeLaunchTests.swift */,); path = "../Aprendizaje Vial UI Tests"; sourceTree = "<group>"; };
 /* End PBXGroup section */
 
 /* Begin PBXNativeTarget section */
@@ -70,7 +102,58 @@
 			productReference = 46F258663049E7C10055CF9C /* Aprendizaje Vial.app */;
 			productType = "com.apple.product-type.application";
 		};
+		A10000000000000000000011 /* Aprendizaje Vial Tests */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = A10000000000000000000017 /* Build configuration list for PBXNativeTarget "Aprendizaje Vial Tests" */;
+			buildPhases = (A1000000000000000000000B /* Sources */, A1000000000000000000000D /* Frameworks */, A1000000000000000000000F /* Resources */, A1000000000000000000001D /* Copy app Info.plist for configuration test */,);
+			buildRules = ();
+			dependencies = (A10000000000000000000015 /* PBXTargetDependency */,);
+			name = "Aprendizaje Vial Tests";
+			productName = "Aprendizaje Vial Tests";
+			productReference = A10000000000000000000003 /* Aprendizaje Vial Tests.xctest */;
+			productType = "com.apple.product-type.bundle.unit-test";
+		};
+		A10000000000000000000012 /* Aprendizaje Vial UI Tests */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = A10000000000000000000018 /* Build configuration list for PBXNativeTarget "Aprendizaje Vial UI Tests" */;
+			buildPhases = (A1000000000000000000000C /* Sources */, A1000000000000000000000E /* Frameworks */, A10000000000000000000010 /* Resources */,);
+			buildRules = ();
+			dependencies = (A10000000000000000000016 /* PBXTargetDependency */,);
+			name = "Aprendizaje Vial UI Tests";
+			productName = "Aprendizaje Vial UI Tests";
+			productReference = A10000000000000000000004 /* Aprendizaje Vial UI Tests.xctest */;
+			productType = "com.apple.product-type.bundle.ui-testing";
+		};
 /* End PBXNativeTarget section */
+
+/* Begin PBXContainerItemProxy section */
+		A10000000000000000000013 /* Unit test app proxy */ = {isa = PBXContainerItemProxy; containerPortal = 46F2585E3049E7C10055CF9C; proxyType = 1; remoteGlobalIDString = 46F258653049E7C10055CF9C; remoteInfo = "Aprendizaje Vial"; };
+		A10000000000000000000014 /* UI test app proxy */ = {isa = PBXContainerItemProxy; containerPortal = 46F2585E3049E7C10055CF9C; proxyType = 1; remoteGlobalIDString = 46F258653049E7C10055CF9C; remoteInfo = "Aprendizaje Vial"; };
+/* End PBXContainerItemProxy section */
+/* Begin PBXTargetDependency section */
+		A10000000000000000000015 /* Unit test app dependency */ = {isa = PBXTargetDependency; target = 46F258653049E7C10055CF9C /* Aprendizaje Vial */; targetProxy = A10000000000000000000013 /* Unit test app proxy */; };
+		A10000000000000000000016 /* UI test app dependency */ = {isa = PBXTargetDependency; target = 46F258653049E7C10055CF9C /* Aprendizaje Vial */; targetProxy = A10000000000000000000014 /* UI test app proxy */; };
+/* End PBXTargetDependency section */
+
+/* Begin PBXShellScriptBuildPhase section */
+		A1000000000000000000001D /* Copy app Info.plist for configuration test */ = {
+			isa = PBXShellScriptBuildPhase;
+			buildActionMask = 2147483647;
+			files = ();
+			inputFileListPaths = ();
+			inputPaths = (
+				"$(BUILT_PRODUCTS_DIR)/Aprendizaje Vial.app/Info.plist",
+			);
+			name = "Copy app Info.plist for configuration test";
+			outputFileListPaths = ();
+			outputPaths = (
+				"$(TARGET_BUILD_DIR)/$(UNLOCALIZED_RESOURCES_FOLDER_PATH)/AppUnderTest-Info.plist",
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+			shellPath = /bin/sh;
+			shellScript = "cp \"$SCRIPT_INPUT_FILE_0\" \"$SCRIPT_OUTPUT_FILE_0\"\n";
+		};
+/* End PBXShellScriptBuildPhase section */
 
 /* Begin PBXProject section */
 		46F2585E3049E7C10055CF9C /* Project object */ = {
@@ -83,6 +166,8 @@
 					46F258653049E7C10055CF9C = {
 						CreatedOnToolsVersion = 26.6;
 					};
+					A10000000000000000000011 = {CreatedOnToolsVersion = 26.6;};
+					A10000000000000000000012 = {CreatedOnToolsVersion = 26.6; TestTargetID = 46F258653049E7C10055CF9C;};
 				};
 			};
 			buildConfigurationList = 46F258613049E7C10055CF9C /* Build configuration list for PBXProject "Aprendizaje Vial" */;
@@ -100,6 +185,8 @@
 			projectRoot = "";
 			targets = (
 				46F258653049E7C10055CF9C /* Aprendizaje Vial */,
+				A10000000000000000000011 /* Aprendizaje Vial Tests */,
+				A10000000000000000000012 /* Aprendizaje Vial UI Tests */,
 			);
 		};
 /* End PBXProject section */
@@ -112,6 +199,8 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		A1000000000000000000000F /* Unit test Resources */ = {isa = PBXResourcesBuildPhase; buildActionMask = 2147483647; files = (); runOnlyForDeploymentPostprocessing = 0; };
+		A10000000000000000000010 /* UI test Resources */ = {isa = PBXResourcesBuildPhase; buildActionMask = 2147483647; files = (); runOnlyForDeploymentPostprocessing = 0; };
 /* End PBXResourcesBuildPhase section */
 
 /* Begin PBXSourcesBuildPhase section */
@@ -122,6 +211,8 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		A1000000000000000000000B /* Unit test Sources */ = {isa = PBXSourcesBuildPhase; buildActionMask = 2147483647; files = (A10000000000000000000007 /* AppConfigurationTests.swift in Sources */, A20000000000000000000001 /* ExecutionCompositionTests.swift in Sources */, A30000000000000000000001 /* IndividualMapViewportTransformTests.swift in Sources */, A40000000000000000000001 /* IllustratedMapLODSelectionTests.swift in Sources */, A50000000000000000000001 /* IllustratedMapTileSelectionTests.swift in Sources */, A60000000000000000000001 /* IllustratedMapTileRuntimeTests.swift in Sources */,); runOnlyForDeploymentPostprocessing = 0; };
+		A1000000000000000000000C /* UI test Sources */ = {isa = PBXSourcesBuildPhase; buildActionMask = 2147483647; files = (A10000000000000000000008 /* HomeLaunchTests.swift in Sources */,); runOnlyForDeploymentPostprocessing = 0; };
 /* End PBXSourcesBuildPhase section */
 
 /* Begin XCBuildConfiguration section */
@@ -306,6 +397,48 @@
 			};
 			name = Release;
 		};
+		A10000000000000000000019 /* Debug */ = {isa = XCBuildConfiguration; buildSettings = {BUNDLE_LOADER = "$(TEST_HOST)";
+CODE_SIGN_STYLE = Automatic;
+GENERATE_INFOPLIST_FILE = YES;
+IPHONEOS_DEPLOYMENT_TARGET = 15.0;
+PRODUCT_NAME = "$(TARGET_NAME)";
+SWIFT_VERSION = 5.0;
+TARGETED_DEVICE_FAMILY = "1,2";
+ENABLE_TESTABILITY = YES;
+LD_RUNPATH_SEARCH_PATHS = "$(inherited) @loader_path/Frameworks @executable_path/Frameworks";
+PRODUCT_BUNDLE_IDENTIFIER = "mx.tec.a01739511.Aprendizaje-VialTests";
+TEST_HOST = "$(BUILT_PRODUCTS_DIR)/Aprendizaje Vial.app/Aprendizaje Vial";
+}; name = Debug; };
+		A1000000000000000000001A /* Release */ = {isa = XCBuildConfiguration; buildSettings = {BUNDLE_LOADER = "$(TEST_HOST)";
+CODE_SIGN_STYLE = Automatic;
+GENERATE_INFOPLIST_FILE = YES;
+IPHONEOS_DEPLOYMENT_TARGET = 15.0;
+PRODUCT_NAME = "$(TARGET_NAME)";
+SWIFT_VERSION = 5.0;
+TARGETED_DEVICE_FAMILY = "1,2";
+ENABLE_TESTABILITY = YES;
+LD_RUNPATH_SEARCH_PATHS = "$(inherited) @loader_path/Frameworks @executable_path/Frameworks";
+PRODUCT_BUNDLE_IDENTIFIER = "mx.tec.a01739511.Aprendizaje-VialTests";
+TEST_HOST = "$(BUILT_PRODUCTS_DIR)/Aprendizaje Vial.app/Aprendizaje Vial";
+}; name = Release; };
+		A1000000000000000000001B /* Debug */ = {isa = XCBuildConfiguration; buildSettings = {CODE_SIGN_STYLE = Automatic;
+GENERATE_INFOPLIST_FILE = YES;
+IPHONEOS_DEPLOYMENT_TARGET = 15.0;
+PRODUCT_NAME = "$(TARGET_NAME)";
+SWIFT_VERSION = 5.0;
+TARGETED_DEVICE_FAMILY = "1,2";
+LD_RUNPATH_SEARCH_PATHS = "$(inherited) @executable_path/Frameworks @loader_path/Frameworks";
+PRODUCT_BUNDLE_IDENTIFIER = "mx.tec.a01739511.Aprendizaje-VialUITests";
+TEST_TARGET_NAME = "Aprendizaje Vial";}; name = Debug; };
+		A1000000000000000000001C /* Release */ = {isa = XCBuildConfiguration; buildSettings = {CODE_SIGN_STYLE = Automatic;
+GENERATE_INFOPLIST_FILE = YES;
+IPHONEOS_DEPLOYMENT_TARGET = 15.0;
+PRODUCT_NAME = "$(TARGET_NAME)";
+SWIFT_VERSION = 5.0;
+TARGETED_DEVICE_FAMILY = "1,2";
+LD_RUNPATH_SEARCH_PATHS = "$(inherited) @executable_path/Frameworks @loader_path/Frameworks";
+PRODUCT_BUNDLE_IDENTIFIER = "mx.tec.a01739511.Aprendizaje-VialUITests";
+TEST_TARGET_NAME = "Aprendizaje Vial";}; name = Release; };
 /* End XCBuildConfiguration section */
 
 /* Begin XCConfigurationList section */
@@ -327,6 +460,8 @@
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;
 		};
+		A10000000000000000000017 /* Unit test configuration list */ = {isa = XCConfigurationList; buildConfigurations = (A10000000000000000000019 /* Debug */, A1000000000000000000001A /* Release */,); defaultConfigurationIsVisible = 0; defaultConfigurationName = Release; };
+		A10000000000000000000018 /* UI test configuration list */ = {isa = XCConfigurationList; buildConfigurations = (A1000000000000000000001B /* Debug */, A1000000000000000000001C /* Release */,); defaultConfigurationIsVisible = 0; defaultConfigurationName = Release; };
 /* End XCConfigurationList section */
 	};
 	rootObject = 46F2585E3049E7C10055CF9C /* Project object */;

@@ -1,0 +1,39 @@
+{
+  "source": "android/app/src/main/res/drawable-nodpi",
+  "copyPolicy": "byte-for-byte; no transformation",
+  "license": "not documented in the repository",
+  "artworks": [
+    {
+      "key": "minigame_memorama",
+      "file": "minigame_memorama.png",
+      "bytes": 1688783,
+      "sha256": "d963232367471661a1fb56d6520596b28c453d60e0d6a5dbf6fa030af037f166",
+      "pixelWidth": 1254,
+      "pixelHeight": 1254
+    },
+    {
+      "key": "minigame_cruza_calle",
+      "file": "minigame_cruza_calle.png",
+      "bytes": 1710788,
+      "sha256": "3a46c255b1f99168c8150a77d39da330ceacd3ca830900a0f05870c32e1d1141",
+      "pixelWidth": 1254,
+      "pixelHeight": 1254
+    },
+    {
+      "key": "minigame_puntos_calma",
+      "file": "minigame_puntos_calma.png",
+      "bytes": 1765669,
+      "sha256": "bd9ef01266e00b22b2e27e969bb11493fb92c5a7fdd18951aabf9b5a2a7d3e48",
+      "pixelWidth": 1254,
+      "pixelHeight": 1254
+    },
+    {
+      "key": "minigame_frena_tiempo",
+      "file": "minigame_frena_tiempo.png",
+      "bytes": 1936008,
+      "sha256": "f4b64fec3b6eaa0b40f5413034f03c4d69b2f01177cd9507162c7674eb55d7ce",
+      "pixelWidth": 1254,
+      "pixelHeight": 1254
+    }
+  ]
+}
