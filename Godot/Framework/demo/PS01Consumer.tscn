@@ -1,0 +1,10 @@
+[gd_scene load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://demo/ps01_consumer.gd" id="1_ps01"]
+[ext_resource type="Script" path="res://demo/ps01_connector.gd" id="2_connector"]
+
+[node name="PS01Consumer" type="Node2D"]
+script = ExtResource("1_ps01")
+
+[node name="Connector" type="Node" parent="."]
+script = ExtResource("2_connector")

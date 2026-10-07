@@ -1,0 +1,23 @@
+; Godot project used to run the shared framework's contract checks.
+; It contains only the framework package and its deterministic demo scenes.
+
+config_version=5
+
+[application]
+
+config/name="Vial Minigame Framework"
+run/main_scene="res://demo/PS01Consumer.tscn"
+config/features=PackedStringArray("4.7")
+
+[display]
+
+window/size/viewport_width=1280
+window/size/viewport_height=800
+window/size/window_width_override=1280
+window/size/window_height_override=800
+
+[rendering]
+
+renderer/rendering_method="gl_compatibility"
+renderer/rendering_method.mobile="gl_compatibility"
+
