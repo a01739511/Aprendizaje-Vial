@@ -1,0 +1,11 @@
+[gd_scene format=3 uid="uid://h41qejgs1eak"]
+
+[ext_resource type="Script" uid="uid://dbdkdcfdlikkb" path="res://scripts/distraction.gd" id="1_rqyey"]
+
+[node name="Distraction" type="Node2D" unique_id=1341180089]
+script = ExtResource("1_rqyey")
+
+[node name="ColorRect" type="ColorRect" parent="." unique_id=2014487014]
+offset_right = 180.0
+offset_bottom = 100.0
+color = Color(1, 0.2784093, 0.21802102, 1)

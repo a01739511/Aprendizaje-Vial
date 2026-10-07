@@ -30,6 +30,23 @@ func register_missed_crosswalk():
 	break_calm_streak()
 	print("Cruce ignorado. Multiplicador: ", patience_multiplier)
 	
+func register_distraction(time_taken: float):
+	var base_points = 10
+	
+	if time_taken < 1.0:
+		base_points = 100
+	elif time_taken < 2.0:
+		base_points = 75
+	elif time_taken < 3.0:
+		base_points = 50
+	elif time_taken < 4.0:
+		base_points = 25
+	
+	add_calm_points(base_points)
+	
+	print("Distracción eliminada en ", time_taken, " segundos")
+	print("Puntos base: ", base_points)
+	
 func register_ideal_behavior():
 	calm_streak += 1
 	
