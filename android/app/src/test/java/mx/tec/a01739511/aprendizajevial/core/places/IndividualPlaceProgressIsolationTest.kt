@@ -13,9 +13,9 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-class IndividualGlobalProgressTest {
+class IndividualPlaceProgressIsolationTest {
     @Test
-    fun completedIndividualResultAdvancesOnlyItsPlaceAndGlobalState() {
+    fun completedIndividualResultAdvancesOnlyItsPlace() {
         val progression = IndividualPlaceProgression(
             manifest = IndividualPlaceManifest.default(),
             progress = IndividualProgress(InMemoryIndividualProgressStore())
@@ -42,9 +42,8 @@ class IndividualGlobalProgressTest {
 
         assertEquals(1, progression.maxLevelCompleted("G2"))
         assertEquals(0, progression.maxLevelCompleted("G9"))
-        assertEquals(1, progression.globalState.value.completedLevels)
-        assertEquals(2, progression.globalState.value.nextLevel)
-        assertEquals(7, progression.globalState.value.percentage)
+        assertTrue(progression.isPlaceUnlocked("G9"))
+        assertEquals(listOf(1), progression.selectableLevels("G9"))
     }
 
     @Test
@@ -112,9 +111,6 @@ class IndividualGlobalProgressTest {
         )
 
         assertEquals(0, progression.maxLevelCompleted("G2"))
-        assertEquals(0, progression.globalState.value.completedLevels)
-        assertEquals(1, progression.globalState.value.nextLevel)
-        assertEquals(0, progression.globalState.value.percentage)
     }
 
     @Test
@@ -248,56 +244,45 @@ class IndividualGlobalProgressTest {
     )
 
     @Test
-    fun globalStateKeepsOrderedLevelAndMonotonicPlaceMaximums() {
+    fun levelsAdvanceIndependentlyWithinEachPlace() {
         val progression = IndividualPlaceProgression(
             manifest = IndividualPlaceManifest.default(),
             progress = IndividualProgress(InMemoryIndividualProgressStore())
         )
-        val first = checkNotNull(progression.selectLevel("G2", 1, "individual-g2-1"))
+        val secondPlace = checkNotNull(
+            progression.selectLevel("G9", 1, "individual-g9-1")
+        )
 
         assertTrue(
             progression.acceptResult(
-                first.context,
-                GameResult.completed(first.context.sessionId, first.context.gameId)
+                secondPlace.context,
+                GameResult.completed(
+                    secondPlace.context.sessionId,
+                    secondPlace.context.gameId
+                )
             )
         )
         assertTrue(
             !progression.acceptResult(
-                first.context,
-                GameResult.completed(first.context.sessionId, first.context.gameId)
-            )
-        )
-
-        (2..5).forEach { level ->
-            assertTrue(progression.completeLevel("G2", level))
-        }
-        assertEquals(5, progression.globalState.value.maxLevelsCompletedByPlace["G2"])
-        assertEquals(6, progression.globalState.value.nextLevel)
-        assertEquals(33, progression.globalState.value.percentage)
-
-        val secondPlace = checkNotNull(
-            progression.selectLevel("G9", 1, "individual-g9-1")
-        )
-        assertTrue(
-            progression.acceptResult(
                 secondPlace.context,
-                GameResult.completed(secondPlace.context.sessionId, secondPlace.context.gameId)
+                GameResult.completed(
+                    secondPlace.context.sessionId,
+                    secondPlace.context.gameId
+                )
             )
         )
         assertEquals(1, progression.maxLevelCompleted("G9"))
-        assertEquals(0, progression.maxLevelCompleted("G11"))
-        assertEquals(7, progression.globalState.value.nextLevel)
-        assertEquals(40, progression.globalState.value.percentage)
+        assertEquals(0, progression.maxLevelCompleted("G2"))
+        assertEquals(listOf(1), progression.selectableLevels("G2"))
 
         (2..5).forEach { level ->
             assertTrue(progression.completeLevel("G9", level))
         }
-        (1..5).forEach { level ->
-            assertTrue(progression.completeLevel("G11", level))
-        }
-        assertEquals(15, progression.globalState.value.completedLevels)
-        assertEquals(15, progression.globalState.value.nextLevel)
-        assertEquals(100, progression.globalState.value.percentage)
-        assertTrue(progression.globalState.value.isComplete)
+        assertEquals(5, progression.maxLevelCompleted("G9"))
+
+        assertTrue(progression.completeLevel("G2", 1))
+        assertEquals(1, progression.maxLevelCompleted("G2"))
+        assertEquals(5, progression.maxLevelCompleted("G9"))
+        assertEquals(listOf(1, 2), progression.selectableLevels("G2"))
     }
 }

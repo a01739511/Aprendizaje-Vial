@@ -53,9 +53,8 @@ internal class MiniGameArtworkWarmupRepository(
     private companion object {
         val ArtworkResourceIds = linkedMapOf(
             "minigame_memorama" to R.drawable.minigame_memorama,
-            "minigame_cruza_calle" to R.drawable.minigame_cruza_calle,
-            "minigame_puntos_calma" to R.drawable.minigame_puntos_calma,
-            "minigame_frena_tiempo" to R.drawable.minigame_frena_tiempo
+            // Temporary cover until Carrera de Reacciones receives its own artwork.
+            "minigame_carrera_reacciones" to R.drawable.minigame_frena_tiempo
         )
     }
 }

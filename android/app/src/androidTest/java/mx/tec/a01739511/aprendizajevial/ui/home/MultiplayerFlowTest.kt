@@ -59,7 +59,7 @@ class MultiplayerFlowTest {
                 MiniGameListScreen(
                     players = 2,
                     teams = false,
-                    rounds = 3,
+                    rounds = 2,
                     onBack = {},
                     musicEnabled = false,
                     onMusicToggle = {},
@@ -70,7 +70,7 @@ class MultiplayerFlowTest {
                 MultiplayerSetupScreen(
                     players = 2,
                     teams = false,
-                    rounds = 3,
+                    rounds = 2,
                     onBack = {},
                     onNext = { _, _, _ -> showMiniGameList = true },
                     onPlayersChange = {},
@@ -92,7 +92,7 @@ class MultiplayerFlowTest {
             MiniGameListScreen(
                 players = 2,
                 teams = false,
-                rounds = 3,
+                rounds = 2,
                 onBack = {},
                 musicEnabled = false,
                 onMusicToggle = {},

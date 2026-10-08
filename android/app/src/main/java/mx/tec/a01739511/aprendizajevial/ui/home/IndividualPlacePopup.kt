@@ -188,6 +188,7 @@ fun IndividualPlacePopup(
                         .testTag("individual-place-popup-levels-column-$placeId")
                 )
                 IndividualPlaceFrontPlaceholder(
+                    placeId = placeId,
                     isSchool = placeId == "G2",
                     modifier = Modifier
                         .weight(.544f)
@@ -570,6 +571,7 @@ private fun difficultyLabel(level: Int): String = when (level) {
 
 @Composable
 private fun IndividualPlaceFrontPlaceholder(
+    placeId: String,
     isSchool: Boolean,
     modifier: Modifier = Modifier
 ) {
@@ -608,7 +610,7 @@ private fun IndividualPlaceFrontPlaceholder(
                 )
                 Spacer(Modifier.height(6.dp))
                 Text(
-                    text = "Imagen del lugar G2",
+                    text = "Imagen del lugar $placeId",
                     color = AdoPurpleMuted,
                     fontSize = 10.sp,
                     maxLines = 1

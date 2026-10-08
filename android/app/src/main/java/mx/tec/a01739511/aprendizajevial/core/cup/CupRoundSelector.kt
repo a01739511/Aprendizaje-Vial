@@ -4,15 +4,13 @@ import kotlin.random.Random
 
 /** Deterministic selector for the rounds of one local cup. */
 object CupRoundSelector {
-    val supportedRoundCounts: Set<Int> = setOf(1, 3, 5)
-
     fun selectGameIds(
         availableGameIds: List<String>,
         totalRounds: Int,
         seed: Long
     ): List<String> {
-        require(totalRounds in supportedRoundCounts) {
-            "A cup must contain exactly 1, 3, or 5 rounds."
+        require(totalRounds > 0) {
+            "A cup must contain at least one round."
         }
         require(availableGameIds.isNotEmpty()) {
             "The minigame catalog cannot be empty."

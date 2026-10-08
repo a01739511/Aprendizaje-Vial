@@ -32,7 +32,6 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
@@ -419,7 +418,6 @@ fun IndividualMapScreen(
             )
         )
     }
-    val globalProgressState by effectivePlaceProgression.globalState.collectAsState()
     var selectedPlaceId by remember { mutableStateOf<String?>(null) }
     val layerLoadDelayMillis = (context as? Activity)
         ?.intent
@@ -683,7 +681,7 @@ fun IndividualMapScreen(
         } else {
             null
         }
-        val placeMarkers = remember(placeOverlay, globalProgressState) {
+        val placeMarkers = remember(placeOverlay) {
             placeOverlay?.markers().orEmpty()
         }
         val placeMarkersReady = (
@@ -849,8 +847,7 @@ fun IndividualMapScreen(
                 titleLayout = chromeLayout,
                 musicToggleAnchor = chromeSpec.musicToggleAnchor,
                 musicToggleOwner = chromeSpec.musicToggleOwner,
-                musicToggleTag = chromeSpec.musicToggleTag,
-                globalProgressState = globalProgressState
+                musicToggleTag = chromeSpec.musicToggleTag
             )
         }
         selectedPlaceId?.let { placeId ->
@@ -1161,8 +1158,7 @@ private fun BoxScope.IndividualMapChrome(
     titleLayout: IndividualMapChromeLayout?,
     musicToggleAnchor: IndividualMapChromeControlAnchor,
     musicToggleOwner: IndividualMapChromeControlOwner,
-    musicToggleTag: String,
-    globalProgressState: mx.tec.a01739511.aprendizajevial.core.places.IndividualGlobalProgressState
+    musicToggleTag: String
 ) {
     Box(
         modifier = Modifier
@@ -1219,26 +1215,6 @@ private fun BoxScope.IndividualMapChrome(
                     color = AdoPurpleDeep,
                     fontSize = if (responsive.isCompact) 22.sp else 30.sp,
                     fontWeight = FontWeight.ExtraBold
-                )
-            }
-        }
-        Surface(
-            modifier = Modifier
-                .align(Alignment.CenterEnd)
-                .size(
-                    width = if (responsive.isCompact) 122.dp else 150.dp,
-                    height = if (responsive.isCompact) 36.dp else 44.dp
-                ),
-            shape = RoundedCornerShape(22.dp),
-            color = AdoWhite,
-            border = BorderStroke(1.dp, AdoPurpleLight)
-        ) {
-            Box(contentAlignment = Alignment.Center) {
-                Text(
-                    "NIVEL ${globalProgressState.nextLevel}  ·  ${globalProgressState.percentage}%",
-                    color = AdoPurple,
-                    fontSize = if (responsive.isCompact) 11.sp else 14.sp,
-                    fontWeight = FontWeight.Bold
                 )
             }
         }

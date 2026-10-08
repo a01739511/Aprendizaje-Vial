@@ -54,7 +54,7 @@ class NavigationDiagnosticFlowTest {
     fun selectorToPlayWritesAFrameWindowForTheTransition() {
         val result = runDiagnosticFlow(
             runId = "selector-to-play",
-            selectedMiniGames = listOf("memorama", "cruza-calle", "puntos-calma"),
+            selectedMiniGames = listOf("memorama", "carrera-reacciones"),
             startDestination = AppDestination.MINIGAMES
         ) {
             waitForText("SELECTOR DE MINIJUEGOS")

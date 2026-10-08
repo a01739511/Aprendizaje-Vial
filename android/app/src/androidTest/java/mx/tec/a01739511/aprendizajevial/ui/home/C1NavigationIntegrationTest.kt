@@ -223,7 +223,7 @@ class C1NavigationIntegrationTest {
                     homeVisible = true,
                     multiplayerPlayers = 2,
                     multiplayerTeams = false,
-                    multiplayerRounds = 3,
+                    multiplayerRounds = 2,
                     selectedMiniGameIds = emptyList(),
                     musicEnabled = false,
                     overlay = AppOverlay.NONE,

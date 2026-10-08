@@ -74,8 +74,8 @@ class CupFlowController private constructor(
             configuration: MultiplayerSetupConfiguration,
             roundGameIds: List<String>
         ): CupFlowController {
-            require(configuration.totalRounds in CupRoundSelector.supportedRoundCounts) {
-                "A cup must contain exactly 1, 3, or 5 rounds."
+            require(configuration.totalRounds > 0) {
+                "A cup must contain at least one round."
             }
             require(roundGameIds.size == configuration.totalRounds) {
                 "A cup requires exactly one game id per selected round."
