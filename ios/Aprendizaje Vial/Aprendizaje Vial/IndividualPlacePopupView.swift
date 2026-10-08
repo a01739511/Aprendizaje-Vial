@@ -130,7 +130,7 @@ struct IndividualPlacePopupView: View {
                 .clipped()
                 .accessibilityHidden(true)
             Text(state.name)
-                .font(.system(size: compact ? 22 : 38, weight: .black, design: .rounded))
+                .font(.android(size: compact ? 22 : 38, weight: .black))
                 .foregroundColor(.adoWhite)
                 .lineLimit(1)
                 .minimumScaleFactor(0.65)
@@ -140,7 +140,7 @@ struct IndividualPlacePopupView: View {
                 .overlay(Capsule().stroke(Color.adoPurpleLight.opacity(0.95), lineWidth: 2))
             Button { actionRouter.close(requestDismiss) } label: {
                 Text("×")
-                    .font(.system(size: compact ? 22 : 26, weight: .bold, design: .rounded))
+                    .font(.android(size: compact ? 22 : 26, weight: .bold))
                     .foregroundColor(.adoWhite)
                     .frame(width: compact ? 34 : 42, height: compact ? 34 : 42)
                     .background(Color.adoPurpleDeep, in: Circle())
@@ -169,11 +169,11 @@ struct IndividualPlacePopupView: View {
                 HStack(alignment: .bottom, spacing: height * 0.011) {
                     VStack(alignment: .leading, spacing: height * 0.006) {
                         Text("Niveles")
-                            .font(.system(size: headingSize, weight: .black, design: .rounded))
+                            .font(.android(size: headingSize, weight: .black))
                             .foregroundColor(.adoPurpleDeep)
                             .lineLimit(1)
                         Text("Progreso: \(state.maxLevelCompleted)/\(state.totalLevels)")
-                            .font(.system(size: progressSize, weight: .semibold, design: .rounded))
+                            .font(.android(size: progressSize, weight: .semibold))
                             .foregroundColor(.adoPurpleMuted)
                             .lineLimit(1)
                             .minimumScaleFactor(0.7)
@@ -305,7 +305,7 @@ struct IndividualPlacePopupView: View {
 
     private func levelTitle(_ level: Int, size: CGFloat, color: Color) -> some View {
         Text("Nivel \(level)")
-            .font(.system(size: size, weight: .black, design: .rounded))
+            .font(.android(size: size, weight: .black))
             .foregroundColor(color)
             .lineLimit(1)
             .minimumScaleFactor(0.7)
@@ -326,7 +326,7 @@ struct IndividualPlacePopupView: View {
             foreground = .adoWhite
         }
         return Text(difficultyLabel(for: level))
-            .font(.system(size: fontSize, weight: .black, design: .rounded))
+            .font(.android(size: fontSize, weight: .black))
             .foregroundColor(foreground)
             .lineLimit(1)
             .padding(.horizontal, clamped(scaleHeight * 0.028, lower: 8, upper: 16))
@@ -466,12 +466,12 @@ private struct IndividualPlaceFrontArtwork: View {
                         }
                         Spacer().frame(height: 14)
                         Text("VISTA FRONTAL")
-                            .font(.system(size: 12, weight: .bold, design: .rounded))
+                            .font(.android(size: 12, weight: .bold))
                             .foregroundColor(.adoPurpleDeep)
                             .lineLimit(1)
                         Spacer().frame(height: 6)
                         Text("Imagen del lugar G2")
-                            .font(.system(size: 10, weight: .regular, design: .rounded))
+                            .font(.android(size: 10, weight: .regular))
                             .foregroundColor(.adoPurpleMuted)
                             .lineLimit(1)
                     }

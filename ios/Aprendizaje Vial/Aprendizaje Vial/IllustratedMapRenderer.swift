@@ -508,6 +508,7 @@ struct IllustratedMapRenderer: View {
     var body: some View {
         GeometryReader { geometry in
             let transform = viewport ?? IndividualMapViewportTransform(viewportSize: geometry.size)
+            let mapImageReady = model.assets != nil
             ZStack {
                 if let assets = model.assets {
                     artwork(assets, transform: transform)
@@ -556,10 +557,9 @@ struct IllustratedMapRenderer: View {
                                            height: markerDiameter * IndividualMapPlaceMarkerGeometry.innerRadiusRatio)
                                     .overlay {
                                         Text("\(index + 1)")
-                                            .font(.system(
+                                            .font(.android(
                                                 size: markerDiameter * IndividualMapPlaceMarkerGeometry.numberSizeToDiameterRatio,
-                                                weight: .black,
-                                                design: .rounded
+                                                weight: .black
                                             ))
                                             .foregroundColor(markerColor)
                                     }
@@ -572,6 +572,8 @@ struct IllustratedMapRenderer: View {
                     .accessibilityValue(unlocked ? "Desbloqueado" : "Bloqueado")
                     .accessibilityIdentifier("individual.place.\(place.id)")
                     .position(transform.worldToScreen(place.bounds.center))
+                    .opacity(mapImageReady ? 1 : 0)
+                    .animation(mapMarkerRevealAnimation, value: mapImageReady)
                 }
             }
             .clipped()
@@ -588,6 +590,11 @@ struct IllustratedMapRenderer: View {
             }
             .onDisappear { model.cancelViewportLoads() }
         }
+    }
+
+    private var mapMarkerRevealAnimation: Animation? {
+        let duration = IllustratedMapRevealLedger.duration(for: motionProfile)
+        return duration > 0 ? .linear(duration: duration) : nil
     }
 
     @ViewBuilder

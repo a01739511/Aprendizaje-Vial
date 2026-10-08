@@ -72,6 +72,30 @@ enum MotionAnimationPolicy {
     static func movesHomeBackground(profile: MotionProfile, homeVisible: Bool) -> Bool {
         homeVisible && profile != .off
     }
+
+    static func homeCornerReentryPlan(
+        profile: MotionProfile,
+        isReturningHome: Bool
+    ) -> HomeCornerReentryPlan {
+        guard isReturningHome else {
+            return HomeCornerReentryPlan(startProgress: 0, duration: 0, isImmediate: true)
+        }
+
+        switch profile {
+        case .full:
+            return HomeCornerReentryPlan(startProgress: 1, duration: 0.5, isImmediate: false)
+        case .reduced:
+            return HomeCornerReentryPlan(startProgress: 0.5, duration: 0.25, isImmediate: false)
+        case .off:
+            return HomeCornerReentryPlan(startProgress: 0, duration: 0, isImmediate: true)
+        }
+    }
+}
+
+struct HomeCornerReentryPlan: Equatable {
+    let startProgress: CGFloat
+    let duration: TimeInterval
+    let isImmediate: Bool
 }
 
 struct IntroCanvasFit: Equatable {

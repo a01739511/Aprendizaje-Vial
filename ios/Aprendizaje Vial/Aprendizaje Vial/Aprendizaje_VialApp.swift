@@ -13,6 +13,8 @@ struct Aprendizaje_VialApp: App {
     @StateObject private var composition: AppComposition
 
     init() {
+        AndroidTypography.registerBundledFont()
+
         let resolvedDependencies: AppDependencies
         #if DEBUG
         let arguments = ProcessInfo.processInfo.arguments

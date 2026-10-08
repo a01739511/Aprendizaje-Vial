@@ -3,6 +3,9 @@ import SwiftUI
 struct HomeScreen: View {
     let musicEnabled: Bool
     var muteProgress: CGFloat = 0
+    var isHomeVisible = true
+    var motionProfile: MotionProfile = .full
+    var homeReentrySignal: Int = 0
     let onIndividual: () -> Void
     let onMultiplayer: () -> Void
     let onInfo: () -> Void
@@ -11,7 +14,11 @@ struct HomeScreen: View {
     var body: some View {
         GeometryReader { geometry in
             ZStack {
-                CornerQuarters()
+                CornerQuarters(
+                    isHomeVisible: isHomeVisible,
+                    motionProfile: motionProfile,
+                    homeReentrySignal: homeReentrySignal
+                )
                 landscapeHome(for: geometry.size)
             }
         }
@@ -46,6 +53,7 @@ struct HomeScreen: View {
                         color: .adoRed,
                         iconSize: modeIconSize,
                         labelSize: logoLabelSize,
+                        motionProfile: motionProfile,
                         accessibilityHint: "Abre el mapa para elegir un lugar y nivel.",
                         onTap: onIndividual
                     )
@@ -56,6 +64,7 @@ struct HomeScreen: View {
                         color: .adoPurple,
                         iconSize: modeIconSize,
                         labelSize: logoLabelSize,
+                        motionProfile: motionProfile,
                         accessibilityHint: "Abre la configuración de una partida multijugador.",
                         onTap: onMultiplayer
                     )
@@ -73,6 +82,7 @@ struct HomeScreen: View {
                     showBorder: false,
                     accessibilityLabel: "Información, Fundación ADO",
                     accessibilityHint: "Abre el panel de información de Fundación ADO.",
+                    motionProfile: motionProfile,
                     onTap: onInfo
                 )
                 .frame(width: utilityButtonSize, height: utilityButtonSize * 0.82)
@@ -88,6 +98,7 @@ struct HomeScreen: View {
                     accessibilityHint: musicEnabled
                         ? "Doble toque para desactivar la música y los efectos de sonido."
                         : "Doble toque para activar la música y los efectos de sonido.",
+                    motionProfile: motionProfile,
                     onTap: onMusicToggle
                 )
                 .frame(width: utilityButtonSize, height: utilityButtonSize * 0.82)
@@ -105,8 +116,10 @@ struct ModeCard: View {
     let color: Color
     var iconSize: CGFloat = 72
     var labelSize: CGFloat = 19
+    var motionProfile: MotionProfile = .full
     var accessibilityHint: String = ""
     let onTap: () -> Void
+    @State private var pressOrigin: CGPoint?
 
     var body: some View {
         Button { onTap() } label: {
@@ -124,17 +137,26 @@ struct ModeCard: View {
                     .frame(maxWidth: .infinity)
                     .frame(height: geometry.size.height * 0.55)
                     Text(title)
-                        .font(.system(size: labelSize, weight: .black, design: .rounded))
+                        .font(.android(size: labelSize, weight: .black))
                         .foregroundColor(.adoInk)
-                        .frame(maxWidth: .infinity)
-                        .frame(height: geometry.size.height * 0.45)
+                    .frame(maxWidth: .infinity)
+                    .frame(height: geometry.size.height * 0.45)
                         .background(.adoWhite)
                 }
             }
-            .clipShape(RoundedRectangle(cornerRadius: 20))
-            .overlay(RoundedRectangle(cornerRadius: 20).stroke(.adoWhite, lineWidth: 2))
         }
-        .buttonStyle(.plain)
+        .simultaneousGesture(
+            DragGesture(minimumDistance: 0)
+                .onChanged { pressOrigin = $0.startLocation }
+        )
+        .buttonStyle(HomePressFeedbackStyle(
+            cornerRadius: 20,
+            motionProfile: motionProfile,
+            pressOrigin: pressOrigin
+        ))
+        .background(.adoWhite)
+        .clipShape(RoundedRectangle(cornerRadius: 20))
+        .overlay(RoundedRectangle(cornerRadius: 20).stroke(.adoWhite, lineWidth: 2))
         .accessibilityLabel(title.capitalized)
         .accessibilityHint(accessibilityHint)
     }
@@ -149,7 +171,9 @@ private struct UtilityTile<IconContent: View>: View {
     var accessibilityLabel: String? = nil
     var accessibilityValue: String? = nil
     var accessibilityHint: String? = nil
+    var motionProfile: MotionProfile = .full
     let onTap: () -> Void
+    @State private var pressOrigin: CGPoint?
 
     var body: some View {
         Button { onTap() } label: {
@@ -157,7 +181,7 @@ private struct UtilityTile<IconContent: View>: View {
                 icon.frame(width: iconSize, height: iconSize)
                 if showLabel {
                     Text(title)
-                        .font(.system(size: 12, weight: .bold, design: .rounded))
+                        .font(.android(size: 12, weight: .bold))
                 }
             }
             .foregroundColor(.adoWhite)
@@ -166,10 +190,53 @@ private struct UtilityTile<IconContent: View>: View {
             .background(Color.clear)
             .overlay(RoundedRectangle(cornerRadius: 18).stroke(.adoWhite.opacity(showBorder ? 0.95 : 0), lineWidth: 2))
         }
-        .buttonStyle(.plain)
+        .simultaneousGesture(
+            DragGesture(minimumDistance: 0)
+                .onChanged { pressOrigin = $0.startLocation }
+        )
+        .buttonStyle(HomePressFeedbackStyle(
+            cornerRadius: 18,
+            motionProfile: motionProfile,
+            pressOrigin: pressOrigin
+        ))
         .accessibilityLabel(accessibilityLabel ?? title)
         .accessibilityValue(accessibilityValue ?? "")
         .accessibilityHint(accessibilityHint ?? "")
+    }
+}
+
+/// Mirrors Android Compose's default bounded ripple on Home's interactive controls.
+struct HomePressFeedbackStyle: ButtonStyle {
+    let cornerRadius: CGFloat
+    let motionProfile: MotionProfile
+    let pressOrigin: CGPoint?
+
+    func makeBody(configuration: Configuration) -> some View {
+        let animation: Animation? = switch motionProfile {
+        case .full: .easeOut(duration: 0.18)
+        case .reduced: .easeOut(duration: 0.09)
+        case .off: nil
+        }
+
+        configuration.label
+            .overlay {
+                GeometryReader { geometry in
+                    let diameter = hypot(geometry.size.width, geometry.size.height) * 2
+                    let origin = pressOrigin ?? CGPoint(
+                        x: geometry.size.width / 2,
+                        y: geometry.size.height / 2
+                    )
+                    Circle()
+                        .fill(Color.adoWhite.opacity(configuration.isPressed ? 0.14 : 0))
+                        .frame(width: diameter, height: diameter)
+                        .scaleEffect(configuration.isPressed ? 0.5 : 0.02)
+                        .position(origin)
+                }
+                .clipShape(RoundedRectangle(cornerRadius: cornerRadius))
+                .allowsHitTesting(false)
+            }
+            .clipShape(RoundedRectangle(cornerRadius: cornerRadius))
+            .animation(animation, value: configuration.isPressed)
     }
 }
 
