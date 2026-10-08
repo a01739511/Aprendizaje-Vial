@@ -189,7 +189,6 @@ class IndividualPlaceProgressIsolationTest {
         val foreignPlace = contextFrom(
             route.context,
             sessionId = "individual-g9-identity",
-            gameId = "puntos-calma",
             placeId = "G9"
         )
         assertTrue(
