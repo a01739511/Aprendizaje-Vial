@@ -11,8 +11,7 @@ final class HomeLaunchTests: XCTestCase {
         app.buttons["Multijugador"].tap()
         app.buttons["multiplayer.setup.next"].tap()
         app.buttons["minigame.option.memorama"].tap()
-        app.buttons["minigame.option.memorama-2"].tap()
-        app.buttons["minigame.option.memorama-3"].tap()
+        app.buttons["minigame.option.carrera-reacciones"].tap()
         app.buttons["JUGAR"].tap()
 
         XCTAssertTrue(
@@ -21,8 +20,8 @@ final class HomeLaunchTests: XCTestCase {
         )
         app.buttons["gameplay.placeholder.finish"].tap()
         XCTAssertTrue(
-            app.buttons["multiplayer.setup.next"].waitForExistence(timeout: 2),
-            "The temporary gameplay exit returns to multiplayer setup."
+            app.buttons["Multijugador"].waitForExistence(timeout: 2),
+            "Finishing multiplayer gameplay returns directly to HOME."
         )
     }
 
@@ -36,8 +35,7 @@ final class HomeLaunchTests: XCTestCase {
         app.buttons["Multijugador"].tap()
         app.buttons["multiplayer.setup.next"].tap()
         app.buttons["minigame.option.memorama"].tap()
-        app.buttons["minigame.option.memorama-2"].tap()
-        app.buttons["minigame.option.memorama-3"].tap()
+        app.buttons["minigame.option.carrera-reacciones"].tap()
         app.buttons["JUGAR"].tap()
 
         XCTAssertTrue(app.staticTexts["gameplay.placeholder.title"].waitForExistence(timeout: 3))
@@ -49,7 +47,7 @@ final class HomeLaunchTests: XCTestCase {
         )
     }
 
-    func testCupFakeHostAdvancesToNextOrderedRoundAndCanExitToSetup() {
+    func testCupFakeHostAdvancesToNextOrderedRoundAndCanFinishAtHome() {
         XCUIDevice.shared.orientation = .landscapeLeft
         let app = XCUIApplication()
         app.launchArguments = ["--use-test-dependencies", "--cup-host-auto-complete-first-round"]
@@ -59,14 +57,13 @@ final class HomeLaunchTests: XCTestCase {
         app.buttons["Multijugador"].tap()
         app.buttons["multiplayer.setup.next"].tap()
         app.buttons["minigame.option.memorama"].tap()
-        app.buttons["minigame.option.memorama-2"].tap()
-        app.buttons["minigame.option.memorama-3"].tap()
+        app.buttons["minigame.option.carrera-reacciones"].tap()
         app.buttons["JUGAR"].tap()
 
         let gameplayTitle = app.staticTexts["gameplay.placeholder.title"]
         XCTAssertTrue(gameplayTitle.waitForExistence(timeout: 3))
         let secondRound = XCTNSPredicateExpectation(
-            predicate: NSPredicate(format: "value == %@", "Ronda 2 de 3: memorama-2"),
+            predicate: NSPredicate(format: "value == %@", "Ronda 2 de 2: carrera-reacciones"),
             object: gameplayTitle
         )
         XCTAssertEqual(
@@ -76,23 +73,25 @@ final class HomeLaunchTests: XCTestCase {
         )
         app.buttons["gameplay.placeholder.finish"].tap()
         XCTAssertTrue(
-            app.buttons["multiplayer.setup.next"].waitForExistence(timeout: 5),
-            "The gameplay placeholder exit should return from the advanced cup round to setup."
+            app.buttons["Multijugador"].waitForExistence(timeout: 5),
+            "Finishing the final cup round should return directly to HOME."
         )
     }
 
-    func testCupCanBeEnteredAndExitedRepeatedlyWithoutStackingGameplayControls() {
+    func testCupCanBeFinishedRepeatedlyWithoutStackingGameplayControls() {
         XCUIDevice.shared.orientation = .landscapeLeft
         let app = XCUIApplication()
         app.launchArguments = ["--use-test-dependencies"]
         app.launch()
 
         XCTAssertTrue(app.buttons["Multijugador"].waitForExistence(timeout: 5))
-        app.buttons["Multijugador"].tap()
 
         func startCup() {
+            if app.buttons["Multijugador"].exists {
+                app.buttons["Multijugador"].tap()
+            }
             app.buttons["multiplayer.setup.next"].tap()
-            for id in ["memorama", "memorama-2", "memorama-3"] {
+            for id in ["memorama", "carrera-reacciones"] {
                 let option = app.buttons["minigame.option.\(id)"]
                 if !(option.value as? String ?? "").hasPrefix("Seleccionado ") {
                     option.tap()
@@ -112,10 +111,10 @@ final class HomeLaunchTests: XCTestCase {
             XCTAssertEqual(finish.count, 1, "Only one Finish action should be in the hierarchy.", file: file, line: line)
         }
 
-        func finishCupAndAssertSetup(file: StaticString = #filePath, line: UInt = #line) {
+        func finishCupAndAssertHome(file: StaticString = #filePath, line: UInt = #line) {
             app.buttons["gameplay.placeholder.finish"].tap()
-            let next = app.buttons["multiplayer.setup.next"]
-            XCTAssertTrue(next.waitForExistence(timeout: 3), "Finishing the cup should return to setup.", file: file, line: line)
+            let multiplayer = app.buttons["Multijugador"]
+            XCTAssertTrue(multiplayer.waitForExistence(timeout: 3), "Finishing the cup should return to HOME.", file: file, line: line)
             let titleDisappears = XCTNSPredicateExpectation(
                 predicate: NSPredicate(format: "exists == false"),
                 object: app.staticTexts["gameplay.placeholder.title"]
@@ -125,11 +124,11 @@ final class HomeLaunchTests: XCTestCase {
 
         startCup()
         assertOneGameplayPlaceholder()
-        finishCupAndAssertSetup()
+        finishCupAndAssertHome()
 
         startCup()
         assertOneGameplayPlaceholder()
-        finishCupAndAssertSetup()
+        finishCupAndAssertHome()
     }
 
     func testMiniGameSelectorShowsAndroidCatalogArtworkAndAccessibleSelectionOrder() {
@@ -144,17 +143,7 @@ final class HomeLaunchTests: XCTestCase {
 
         let expectedOptions = [
             ("memorama", "Memorama"),
-            ("memorama-2", "Memorama 2"),
-            ("memorama-3", "Memorama 3"),
-            ("cruza-calle", "Cruza la calle"),
-            ("cruza-calle-2", "Cruza la calle 2"),
-            ("cruza-calle-3", "Cruza la calle 3"),
-            ("puntos-calma", "Puntos de calma"),
-            ("puntos-calma-2", "Puntos de calma 2"),
-            ("puntos-calma-3", "Puntos de calma 3"),
-            ("frena-tiempo", "Frena a tiempo"),
-            ("frena-tiempo-2", "Frena a tiempo 2"),
-            ("frena-tiempo-3", "Frena a tiempo 3")
+            ("carrera-reacciones", "Carrera de Reacciones")
         ]
         for (id, title) in expectedOptions {
             let option = app.buttons["minigame.option.\(id)"]
@@ -163,8 +152,6 @@ final class HomeLaunchTests: XCTestCase {
         }
         for artworkKey in [
             "minigame_memorama",
-            "minigame_cruza_calle",
-            "minigame_puntos_calma",
             "minigame_frena_tiempo"
         ] {
             XCTAssertTrue(
@@ -174,25 +161,17 @@ final class HomeLaunchTests: XCTestCase {
         }
 
         let first = app.buttons["minigame.option.memorama"]
-        let second = app.buttons["minigame.option.memorama-2"]
-        let third = app.buttons["minigame.option.memorama-3"]
+        let second = app.buttons["minigame.option.carrera-reacciones"]
         first.tap()
         second.tap()
-        third.tap()
-        XCTAssertEqual(first.value as? String, "Seleccionado 1 de 3")
-        XCTAssertEqual(second.value as? String, "Seleccionado 2 de 3")
-        XCTAssertEqual(third.value as? String, "Seleccionado 3 de 3")
+        XCTAssertEqual(first.value as? String, "Seleccionado 1 de 2")
+        XCTAssertEqual(second.value as? String, "Seleccionado 2 de 2")
         XCTAssertTrue(app.buttons["JUGAR"].isEnabled)
     }
 
     func testRandomMiniGameSelectionLaunchesSameFirstCupRoundOnRelaunch() {
         XCUIDevice.shared.orientation = .landscapeLeft
-        let optionIDs = [
-            "memorama", "memorama-2", "memorama-3",
-            "cruza-calle", "cruza-calle-2", "cruza-calle-3",
-            "puntos-calma", "puntos-calma-2", "puntos-calma-3",
-            "frena-tiempo", "frena-tiempo-2", "frena-tiempo-3"
-        ]
+        let optionIDs = ["memorama", "carrera-reacciones"]
 
         func runRandomSelection(in app: XCUIApplication) -> String {
             XCTAssertTrue(app.buttons["Multijugador"].waitForExistence(timeout: 5))
@@ -207,7 +186,7 @@ final class HomeLaunchTests: XCTestCase {
             let currentRound = app.staticTexts["gameplay.placeholder.title"]
             XCTAssertTrue(currentRound.waitForExistence(timeout: 8))
             let roundValue = currentRound.value as? String ?? ""
-            let prefix = "Ronda 1 de 3: "
+            let prefix = "Ronda 1 de 2: "
             XCTAssertTrue(roundValue.hasPrefix(prefix), "Expected the randomized cup to launch round one, received: \(roundValue)")
             let gameID = optionIDs.first { roundValue == "\(prefix)\($0)" }
             XCTAssertNotNil(gameID, "The first cup round should use an Android catalog ID.")
@@ -236,8 +215,7 @@ final class HomeLaunchTests: XCTestCase {
 
         let expectedPlaces = [
             (id: "G2", name: "ESCUELA", value: "Desbloqueado", isEnabled: true),
-            (id: "G9", name: "Laguna urbana", value: "Bloqueado", isEnabled: false),
-            (id: "G11", name: "Lugar G11", value: "Bloqueado", isEnabled: false)
+            (id: "G9", name: "Escuela de manejo", value: "Desbloqueado", isEnabled: true)
         ]
         for place in expectedPlaces {
             let marker = app.buttons["individual.place.\(place.id)"]
@@ -245,9 +223,7 @@ final class HomeLaunchTests: XCTestCase {
             XCTAssertEqual(marker.label, place.name)
             XCTAssertEqual(marker.value as? String, place.value)
             XCTAssertEqual(marker.isEnabled, place.isEnabled)
-            if place.id == "G2" {
-                XCTAssertTrue(marker.isHittable)
-            }
+            XCTAssertTrue(marker.isHittable)
         }
     }
 
@@ -288,7 +264,7 @@ final class HomeLaunchTests: XCTestCase {
         XCTAssertEqual(facade.label, "Fachada de la escuela")
     }
 
-    func testSecondaryPlacePopupExposesPlaceholderTextToAccessibility() {
+    func testG9PopupExposesDrivingTrackAccessibilityDescription() {
         XCUIDevice.shared.orientation = .landscapeLeft
         let app = XCUIApplication()
         app.launchArguments = [
@@ -299,18 +275,13 @@ final class HomeLaunchTests: XCTestCase {
 
         let popup = app.descendants(matching: .any)["individual.place.popup"]
         XCTAssertTrue(popup.waitForExistence(timeout: 5), "The debug fixture should open the unlocked secondary-place popup.")
-        let placeName = app.staticTexts["Laguna urbana"]
-        let frontTitle = app.staticTexts["VISTA FRONTAL"]
-        let frontDescription = app.staticTexts["Imagen del lugar G2"]
+        let placeName = app.staticTexts["Escuela de manejo"]
         XCTAssertTrue(placeName.waitForExistence(timeout: 2), "The popup should represent unlocked place G9.")
-        XCTAssertTrue(frontTitle.waitForExistence(timeout: 2))
-        XCTAssertTrue(frontDescription.exists)
-        for element in [placeName, frontTitle, frontDescription] {
-            XCTAssertTrue(
-                popup.frame.intersects(element.frame),
-                "The accessible text should be visible inside the G9 popup surface."
-            )
-        }
+        let trackArtwork = app.descendants(matching: .any)
+            .matching(NSPredicate(format: "label == %@", "Pista de la escuela de manejo"))
+            .firstMatch
+        XCTAssertTrue(trackArtwork.waitForExistence(timeout: 2))
+        XCTAssertTrue(popup.frame.intersects(trackArtwork.frame))
     }
 
     func testCompactPlacePopupShowsLevelAvailabilityAndSelection() {
@@ -357,9 +328,6 @@ final class HomeLaunchTests: XCTestCase {
         XCTAssertEqual(finish.label, "Finalizar gameplay")
         finish.tap()
 
-        let globalProgress = app.staticTexts["individual.map.globalProgress"]
-        XCTAssertTrue(globalProgress.waitForExistence(timeout: 2))
-        XCTAssertEqual(globalProgress.label, "NIVEL 1  ·  0%")
         XCTAssertTrue(app.buttons["individual.place.G2"].exists)
     }
 
@@ -686,7 +654,7 @@ final class HomeLaunchTests: XCTestCase {
         let back = app.buttons["navigation.back"].firstMatch
         XCTAssertTrue(back.isHittable)
         back.tap()
-        XCTAssertTrue(app.staticTexts["CONFIGURA TU PARTIDA"].waitForExistence(timeout: 2))
+        XCTAssertTrue(app.staticTexts["CONFIGURACIÓN DE PARTIDA"].waitForExistence(timeout: 2))
     }
 
     func testMultiplayerSetupExposesEveryAndroidOptionAndBackContinuity() {
@@ -721,8 +689,7 @@ final class HomeLaunchTests: XCTestCase {
         XCTAssertTrue(rounds.waitForExistence(timeout: 2))
         for choice in [
             (fraction: 0.03, value: "1"),
-            (fraction: 0.50, value: "3"),
-            (fraction: 0.97, value: "5")
+            (fraction: 0.97, value: "2")
         ] {
             rounds.coordinate(withNormalizedOffset: CGVector(dx: choice.fraction, dy: 0.5)).tap()
             XCTAssertEqual(rounds.value as? String, choice.value)
@@ -731,21 +698,21 @@ final class HomeLaunchTests: XCTestCase {
         app.buttons["multiplayer.setup.next"].tap()
         XCTAssertTrue(app.staticTexts["MINIJUEGOS"].waitForExistence(timeout: 2))
         XCTAssertTrue(app.staticTexts["4 JUGADORES"].exists)
-        XCTAssertTrue(app.staticTexts["5 RONDAS"].exists)
+        XCTAssertTrue(app.staticTexts["2 RONDAS"].exists)
         XCTAssertTrue(app.staticTexts["POR EQUIPOS"].exists)
 
         app.buttons["navigation.back"].firstMatch.tap()
-        XCTAssertTrue(app.staticTexts["CONFIGURA TU PARTIDA"].waitForExistence(timeout: 2))
+        XCTAssertTrue(app.staticTexts["CONFIGURACIÓN DE PARTIDA"].waitForExistence(timeout: 2))
         XCTAssertEqual(app.buttons["multiplayer.setup.players.4"].value as? String, "Seleccionado")
         XCTAssertEqual(app.buttons["multiplayer.setup.teams.yes"].value as? String, "Seleccionado")
-        XCTAssertEqual(app.otherElements["multiplayer.setup.rounds"].value as? String, "5")
+        XCTAssertEqual(app.otherElements["multiplayer.setup.rounds"].value as? String, "2")
 
         app.buttons["navigation.back"].firstMatch.tap()
         XCTAssertTrue(multiplayer.waitForExistence(timeout: 2))
         multiplayer.tap()
         XCTAssertEqual(app.buttons["multiplayer.setup.players.2"].value as? String, "Seleccionado")
         XCTAssertEqual(app.buttons["multiplayer.setup.teams.no"].value as? String, "Seleccionado")
-        XCTAssertEqual(app.otherElements["multiplayer.setup.rounds"].value as? String, "3")
+        XCTAssertEqual(app.otherElements["multiplayer.setup.rounds"].value as? String, "2")
     }
 
     func testClosingInfoOverlayKeepsTheCurrentHomeDestination() {

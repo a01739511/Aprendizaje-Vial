@@ -53,21 +53,14 @@ enum IndividualPlaceManifest {
             id: "G2",
             name: "ESCUELA",
             gameID: "cruza-calle",
-            bounds: IndividualPlaceBounds(x: 9_388, y: 2_412, width: 512, height: 512),
-            levels: levels()
-        ),
-        IndividualPlaceDefinition(
-            id: "G9",
-            name: "Laguna urbana",
-            gameID: "puntos-calma",
             bounds: IndividualPlaceBounds(x: 2_413, y: 8_285, width: 512, height: 512),
             levels: levels()
         ),
         IndividualPlaceDefinition(
-            id: "G11",
-            name: "Lugar G11",
-            gameID: "frena-tiempo",
-            bounds: IndividualPlaceBounds(x: 14_304, y: 9_003, width: 512, height: 512),
+            id: "G9",
+            name: "Escuela de manejo",
+            gameID: "puntos-calma",
+            bounds: IndividualPlaceBounds(x: 9_388, y: 2_412, width: 512, height: 512),
             levels: levels()
         )
     ]

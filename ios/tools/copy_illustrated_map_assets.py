@@ -24,6 +24,7 @@ ANDROID_POPUP_ARTWORK_DIRECTORY_RELATIVE = Path(
 POPUP_ARTWORKS = (
     ("escuela_frontal.png", "place-front-artwork"),
     ("individual_place_front_pin.png", "place-front-pin"),
+    ("escuela_manejo_pista.webp", "place-driving-track"),
 )
 OUTPUT_RELATIVE = Path(
     "ios/Aprendizaje Vial/Aprendizaje Vial/IndividualMapAssets"
@@ -119,16 +120,17 @@ def expected_illustrated_files(android_root, source_manifest):
     return expected
 
 
-def build_inventory(repo_root, staging_directory):
-    android_root = repo_root / ANDROID_BUNDLE_RELATIVE
-    frame_source = repo_root / ANDROID_FRAME_RELATIVE
-    source_manifest_path = android_root / ANDROID_MANIFEST_NAME
+def build_inventory(repo_root, staging_directory, android_root=None):
+    android_root = android_root or repo_root
+    android_bundle_root = android_root / ANDROID_BUNDLE_RELATIVE
+    frame_source = android_root / ANDROID_FRAME_RELATIVE
+    source_manifest_path = android_bundle_root / ANDROID_MANIFEST_NAME
     source_manifest_bytes = source_manifest_path.read_bytes()
     source_manifest = json.loads(source_manifest_bytes)
 
     if source_manifest.get("schemaVersion") != 1:
         raise ValueError("unsupported illustrated-map manifest schema")
-    if source_manifest.get("mapVersion") != "individual-terra-illustrated-v3":
+    if source_manifest.get("mapVersion") != "individual-terra-illustrated-v4":
         raise ValueError("unexpected illustrated map version")
     if (source_manifest.get("worldWidth"), source_manifest.get("worldHeight")) != (19456, 12288):
         raise ValueError("unexpected illustrated world dimensions")
@@ -137,7 +139,7 @@ def build_inventory(repo_root, staging_directory):
     if (source_manifest.get("minimumLod"), source_manifest.get("maximumLod")) != (-4, 0):
         raise ValueError("unexpected illustrated LOD range")
 
-    source_paths = expected_illustrated_files(android_root, source_manifest)
+    source_paths = expected_illustrated_files(android_bundle_root, source_manifest)
     if frame_source.is_symlink() or not frame_source.is_file():
         raise ValueError("the Android outer frame must be a regular file")
 
@@ -160,7 +162,7 @@ def build_inventory(repo_root, staging_directory):
     )
 
     overview_relative = Path(source_manifest["overview"]["file"])
-    overview_source = android_root / overview_relative
+    overview_source = android_bundle_root / overview_relative
     overview_dimensions = webp_dimensions(overview_source)
     if list(overview_dimensions) != source_manifest["overview"]["size"]:
         raise ValueError("overview dimensions do not match the Android manifest")
@@ -193,7 +195,7 @@ def build_inventory(repo_root, staging_directory):
                         lod["lod"], column, row
                     )
                 )
-                source = android_root / relative
+                source = android_bundle_root / relative
                 dimensions = webp_dimensions(source)
                 expected_pixels = lod["tilePixelSize"] + 2 * lod["haloPixels"]
                 if dimensions != (expected_pixels, expected_pixels):
@@ -251,14 +253,16 @@ def build_inventory(repo_root, staging_directory):
         raise ValueError("the Android outer frame SHA-256 differs from the audited source")
 
     for filename, role in POPUP_ARTWORKS:
-        popup_artwork_source = repo_root / ANDROID_POPUP_ARTWORK_DIRECTORY_RELATIVE / filename
+        popup_artwork_source = android_root / ANDROID_POPUP_ARTWORK_DIRECTORY_RELATIVE / filename
         if popup_artwork_source.is_symlink() or not popup_artwork_source.is_file():
             raise ValueError("Android popup artwork must be a regular file: {}".format(filename))
         add_copy(
             popup_artwork_source,
             Path(filename),
             role,
-            png_dimensions(popup_artwork_source),
+            webp_dimensions(popup_artwork_source)
+            if popup_artwork_source.suffix.lower() == ".webp"
+            else png_dimensions(popup_artwork_source),
         )
 
     inventory = {
@@ -308,6 +312,11 @@ def main():
         action="store_true",
         help="generate a temporary inventory and compare it byte-for-byte without changing the iOS bundle",
     )
+    parser.add_argument(
+        "--android-root",
+        type=Path,
+        help="read Android source assets from a separate checkout while writing to this iOS checkout",
+    )
     args = parser.parse_args()
 
     repo_root = Path(__file__).resolve().parents[2]
@@ -317,7 +326,11 @@ def main():
     with tempfile.TemporaryDirectory(prefix="av-illustrated-map-", dir=str(output_directory.parent)) as temporary:
         staging_directory = Path(temporary) / "IndividualMapAssets"
         staging_directory.mkdir()
-        inventory, inventory_bytes = build_inventory(repo_root, staging_directory)
+        inventory, inventory_bytes = build_inventory(
+            repo_root,
+            staging_directory,
+            args.android_root.expanduser().resolve() if args.android_root else None,
+        )
 
         if args.check:
             if not output_directory.is_dir():

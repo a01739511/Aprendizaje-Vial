@@ -267,7 +267,7 @@ struct RunSettings: Equatable {
     var musicEnabled = true
     var playerCount = 2
     var teamMode: TeamMode = .noTeams
-    var roundCount = 3
+    var roundCount = 2
 }
 
 struct ProgressStore: Equatable {
@@ -469,7 +469,7 @@ final class AppComposition: ObservableObject {
     @discardableResult
     func finishCupGameplayPlaceholder() -> Bool {
         guard route == .cupGameplay else { return false }
-        return navigate(to: .multiplayerSetup)
+        return navigate(to: .home)
     }
 
     @discardableResult
@@ -623,7 +623,7 @@ final class AppComposition: ObservableObject {
             cupGameplayHost.releaseActiveSession()
             cupController = nil
             cupGameplayContext = nil
-            _ = navigate(to: .multiplayerSetup)
+            _ = navigate(to: .home)
         case .cancelled:
             cupGameplayHost.releaseActiveSession()
             cupController = nil
@@ -646,7 +646,7 @@ final class AppComposition: ObservableObject {
     private func resetMultiplayerSetupDraft() {
         settings.playerCount = 2
         settings.teamMode = .noTeams
-        settings.roundCount = 3
+        settings.roundCount = 2
         selectionStore.selectedIDs = []
         multiplayerConfiguration = nil
     }

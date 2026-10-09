@@ -54,6 +54,15 @@ struct ContentView: View {
         return homeReentrySignal + (isReturningHome ? 1 : 0)
     }
 
+    private var routeViewIdentity: AppRoute {
+        switch composition.route {
+        case .multiplayerSetup, .miniGames:
+            return .multiplayerSetup
+        default:
+            return composition.route
+        }
+    }
+
     var body: some View {
         ZStack {
             ZStack {
@@ -113,11 +122,13 @@ struct ContentView: View {
                                 onBack: navigateBack
                             )
                         }
-                    case .multiplayerSetup:
-                        MultiplayerSetupView(
+                    case .multiplayerSetup, .miniGames:
+                        MultiplayerFlowScreen(
+                            route: composition.route,
                             players: $composition.settings.playerCount,
                             teams: teamsBinding,
                             rounds: $composition.settings.roundCount,
+                            configuration: composition.multiplayerConfiguration,
                             actionEffects: homeActionEffects,
                             musicEnabled: composition.settings.musicEnabled,
                             muteProgress: audioSession.muteProgress,
@@ -127,37 +138,19 @@ struct ContentView: View {
                                     composition.toggleMusic(animationProfile: motionProfile)
                                 }
                             },
+                            selectedIDs: selectionBinding,
                             onBack: navigateBack,
-                            onNext: { open(.miniGames) }
-                        )
-                    case .miniGames:
-                        if let configuration = composition.multiplayerConfiguration {
-                            MiniGamesView(
-                                players: configuration.playerCount,
-                                teams: configuration.mode == .teams,
-                                rounds: configuration.totalRounds,
-                                actionEffects: homeActionEffects,
-                                musicEnabled: composition.settings.musicEnabled,
-                                muteProgress: audioSession.muteProgress,
-                                motionProfile: motionProfile,
-                                onMusicToggle: {
-                                    homeActionEffects.perform {
-                                        composition.toggleMusic(animationProfile: motionProfile)
-                                    }
-                                },
-                                selectedIDs: selectionBinding,
-                                onBack: navigateBack,
-                                nextRandomSeed: dependencies.nextMiniGameSeed,
-                                onPlay: { ids in
-                                    _ = composition.confirmMiniGameSelection(ids) { roundGameIDs in
-                                        _ = composition.startMultiplayerCup(roundGameIDs: roundGameIDs)
-                                    }
+                            onNext: { open(.miniGames) },
+                            nextRandomSeed: dependencies.nextMiniGameSeed,
+                            onPlay: { ids in
+                                _ = composition.confirmMiniGameSelection(ids) { roundGameIDs in
+                                    _ = composition.startMultiplayerCup(roundGameIDs: roundGameIDs)
                                 }
-                            )
-                        }
+                            }
+                        )
                     }
                 }
-                .id(composition.route)
+                .id(routeViewIdentity)
                 .transition(.asymmetric(insertion: .opacity, removal: .identity))
             }
             .opacity(composition.introVisible ? 0 : 1)
@@ -208,6 +201,7 @@ struct ContentView: View {
             if composition.overlay == .info {
                 InfoOverlay(
                     onDismiss: navigateBack,
+                    actionEffects: homeActionEffects,
                     linkAction: FundacionAdoInfoLinkAction(
                         dependencies: dependencies,
                         signalConfirmationSFX: { composition.audioSession.playSFX(.confirm) }
@@ -250,6 +244,114 @@ struct ContentView: View {
             get: { composition.selectionStore.selectedIDs },
             set: { composition.selectionStore.selectedIDs = $0 }
         )
+    }
+}
+
+/// Keeps the multiplayer header controls alive while setup and minigame
+/// selection replace only their content beneath them.
+private struct MultiplayerFlowScreen: View {
+    let route: AppRoute
+    @Binding var players: Int
+    @Binding var teams: Bool
+    @Binding var rounds: Int
+    let configuration: MultiplayerSetupConfiguration?
+    let actionEffects: HomeActionEffects
+    let musicEnabled: Bool
+    let muteProgress: CGFloat
+    let motionProfile: MotionProfile
+    let onMusicToggle: () -> Void
+    @Binding var selectedIDs: [String]
+    let onBack: () -> Void
+    let onNext: () -> Void
+    let nextRandomSeed: () -> UInt64
+    let onPlay: ([String]) -> Void
+    @State private var randomScreenVisible = false
+
+    private var title: String {
+        route == .multiplayerSetup ? "CONFIGURACIÓN DE PARTIDA" : "SELECTOR DE MINIJUEGOS"
+    }
+
+    private var hidesSharedChrome: Bool {
+        route == .miniGames && randomScreenVisible
+    }
+
+    var body: some View {
+        GeometryReader { geometry in
+            let compact = AppWindowLayoutPolicy.sizeClass(for: geometry.size) == .compact
+
+            ZStack {
+                Group {
+                    if route == .multiplayerSetup {
+                        MultiplayerSetupView(
+                            players: $players,
+                            teams: $teams,
+                            rounds: $rounds,
+                            actionEffects: actionEffects,
+                            musicEnabled: musicEnabled,
+                            muteProgress: muteProgress,
+                            motionProfile: motionProfile,
+                            onMusicToggle: onMusicToggle,
+                            onBack: onBack,
+                            onNext: onNext,
+                            showsChrome: false
+                        )
+                    } else if let configuration {
+                        MiniGamesView(
+                            players: players,
+                            teams: teams,
+                            rounds: configuration.totalRounds,
+                            actionEffects: actionEffects,
+                            musicEnabled: musicEnabled,
+                            muteProgress: muteProgress,
+                            motionProfile: motionProfile,
+                            onMusicToggle: onMusicToggle,
+                            selectedIDs: $selectedIDs,
+                            onBack: onBack,
+                            nextRandomSeed: nextRandomSeed,
+                            onPlay: onPlay,
+                            showsChrome: false,
+                            onRandomVisibilityChanged: { randomScreenVisible = $0 }
+                        )
+                    } else {
+                        Color.clear
+                    }
+                }
+                .id(route)
+                .transition(.opacity)
+                .zIndex(0)
+
+                if !hidesSharedChrome {
+                    ScreenHeader(
+                        title: title,
+                        onBack: { actionEffects.perform { onBack() } },
+                        titleAnimation: selectionAnimation(for: motionProfile)
+                    )
+                    .padding(.horizontal, compact ? 14 : AppScreenChromeMetrics.tabletHorizontalGutter)
+                    .padding(.top, compact ? 8 : AppScreenChromeMetrics.fullBleedTabletHeaderTop)
+                    .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
+                    .zIndex(1)
+
+                    MusicButton(
+                        enabled: musicEnabled,
+                        muteProgress: muteProgress,
+                        motionProfile: motionProfile,
+                        onToggle: { actionEffects.perform { onMusicToggle() } }
+                    )
+                    .scaleEffect(compact ? 0.72 : 1)
+                    .frame(
+                        width: compact ? 60 : AppScreenChromeMetrics.utilityButtonSize,
+                        height: compact ? 60 : AppScreenChromeMetrics.utilityButtonSize
+                    )
+                    .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottomTrailing)
+                    .padding(.trailing, compact ? 10 : AppScreenChromeMetrics.tabletHorizontalGutter)
+                    .padding(.bottom, compact ? 12 : AppScreenChromeMetrics.tabletBottomGutter)
+                    .zIndex(1)
+                }
+            }
+            .frame(width: geometry.size.width, height: geometry.size.height)
+        }
+        .ignoresSafeArea()
+        .animation(selectionAnimation(for: motionProfile), value: randomScreenVisible)
     }
 }
 
@@ -832,28 +934,38 @@ private struct AdoIntroView: View {
 private struct ScreenHeader: View {
     let title: String
     let onBack: () -> Void
+    var titleAnimation: Animation? = nil
 
     var body: some View {
-        HStack {
-            Button(action: onBack) {
-                AndroidAssetImage(name: "AdoIconBack")
-                    .frame(width: AppScreenChromeMetrics.backIconSize, height: AppScreenChromeMetrics.backIconSize)
-                    .frame(width: AppScreenChromeMetrics.backButtonSize, height: AppScreenChromeMetrics.backButtonSize)
-                    .background(.adoPurpleDeep.opacity(0.78))
-                    .clipShape(RoundedRectangle(cornerRadius: 16))
-                    .overlay(RoundedRectangle(cornerRadius: 16).stroke(.adoWhite.opacity(0.72), lineWidth: 1))
+        ZStack {
+            HStack {
+                Button(action: onBack) {
+                    AndroidAssetImage(name: "AdoIconBack")
+                        .frame(width: AppScreenChromeMetrics.backIconSize, height: AppScreenChromeMetrics.backIconSize)
+                        .frame(width: AppScreenChromeMetrics.backButtonSize, height: AppScreenChromeMetrics.backButtonSize)
+                        .background(.adoPurpleDeep.opacity(0.78))
+                        .clipShape(RoundedRectangle(cornerRadius: 16))
+                        .overlay(RoundedRectangle(cornerRadius: 16).stroke(.adoWhite.opacity(0.72), lineWidth: 1))
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel("Back")
+                .accessibilityIdentifier("navigation.back")
+                Spacer()
+                Color.clear.frame(width: AppScreenChromeMetrics.backButtonSize, height: AppScreenChromeMetrics.backButtonSize)
             }
-            .buttonStyle(.plain)
-            .accessibilityLabel("Back")
-            .accessibilityIdentifier("navigation.back")
-            Spacer()
+
             Text(title)
                 .font(.android(size: 27, weight: .black))
                 .foregroundColor(.adoWhite)
                 .multilineTextAlignment(.center)
-            Spacer()
-            Color.clear.frame(width: AppScreenChromeMetrics.backButtonSize, height: AppScreenChromeMetrics.backButtonSize)
+                .lineLimit(1)
+                .minimumScaleFactor(0.8)
+                .frame(maxWidth: .infinity)
+                .id(title)
+                .transition(.opacity)
+                .animation(titleAnimation, value: title)
         }
+        .frame(height: AppScreenChromeMetrics.backButtonSize)
     }
 }
 
@@ -944,20 +1056,26 @@ private struct MultiplayerSetupView: View {
     let onMusicToggle: () -> Void
     let onBack: () -> Void
     let onNext: () -> Void
+    var showsChrome = true
 
     var body: some View {
         GeometryReader { geometry in
             let layout = AppWindowLayoutPolicy.multiplayerSetup(for: geometry.size)
             let compact = layout.sizeClass == .compact
+            let availableRoundOptions = MultiplayerSetupCatalog.android.availableRoundCounts(
+                gameCount: miniGames.count
+            )
 
             ZStack {
-                ScreenHeader(
-                    title: "CONFIGURA TU PARTIDA",
-                    onBack: { actionEffects.perform { onBack() } }
-                )
-                    .padding(.horizontal, compact ? 14 : AppScreenChromeMetrics.tabletHorizontalGutter)
-                    .padding(.top, compact ? 8 : AppScreenChromeMetrics.fullBleedTabletHeaderTop)
-                    .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
+                if showsChrome {
+                    ScreenHeader(
+                        title: "CONFIGURACIÓN DE PARTIDA",
+                        onBack: { actionEffects.perform { onBack() } }
+                    )
+                        .padding(.horizontal, compact ? 14 : AppScreenChromeMetrics.tabletHorizontalGutter)
+                        .padding(.top, compact ? 8 : AppScreenChromeMetrics.fullBleedTabletHeaderTop)
+                        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
+                }
 
                 HStack(spacing: layout.cardGap) {
                     setupCard(title: "JUGADORES", subtitle: "¿Cuántos van a jugar?", iconAsset: "SetupIconPlayers", color: .adoRed, patternAsset: "SetupPatternPlayers", patternTint: .adoRed, compact: compact) {
@@ -981,7 +1099,13 @@ private struct MultiplayerSetupView: View {
                     }
                     .frame(width: layout.cardWidth)
                     setupCard(title: "RONDAS", subtitle: "¿Cuántas rondas?", iconAsset: "SetupIconRounds", color: .setupGreen, patternAsset: "SetupPatternRounds", patternTint: .adoWhite, patternAlpha: 0.14, compact: compact) {
-                        RoundsChoice(selection: $rounds, compact: compact, motionProfile: motionProfile)
+                        RoundsChoice(
+                            selection: $rounds,
+                            values: availableRoundOptions,
+                            actionEffects: actionEffects,
+                            compact: compact,
+                            motionProfile: motionProfile
+                        )
                     }
                     .frame(width: layout.cardWidth)
                 }
@@ -1014,20 +1138,31 @@ private struct MultiplayerSetupView: View {
                     y: layout.actionButtonCenterY
                 )
 
-                MusicButton(
-                    enabled: musicEnabled,
-                    muteProgress: muteProgress,
-                    motionProfile: motionProfile,
-                    onToggle: onMusicToggle
-                )
-                    .scaleEffect(compact ? 0.72 : 1)
-                    .frame(width: compact ? 60 : AppScreenChromeMetrics.utilityButtonSize, height: compact ? 60 : AppScreenChromeMetrics.utilityButtonSize)
-                    .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottomTrailing)
-                    .padding(.trailing, compact ? 10 : AppScreenChromeMetrics.tabletHorizontalGutter)
-                    .padding(.bottom, compact ? 12 : AppScreenChromeMetrics.tabletBottomGutter)
+                if showsChrome {
+                    MusicButton(
+                        enabled: musicEnabled,
+                        muteProgress: muteProgress,
+                        motionProfile: motionProfile,
+                        onToggle: onMusicToggle
+                    )
+                        .scaleEffect(compact ? 0.72 : 1)
+                        .frame(width: compact ? 60 : AppScreenChromeMetrics.utilityButtonSize, height: compact ? 60 : AppScreenChromeMetrics.utilityButtonSize)
+                        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottomTrailing)
+                        .padding(.trailing, compact ? 10 : AppScreenChromeMetrics.tabletHorizontalGutter)
+                        .padding(.bottom, compact ? 12 : AppScreenChromeMetrics.tabletBottomGutter)
+                }
             }
         }
         .ignoresSafeArea()
+        .onAppear(perform: normalizeRoundSelection)
+        .onChange(of: rounds) { _ in normalizeRoundSelection() }
+    }
+
+    private func normalizeRoundSelection() {
+        let options = MultiplayerSetupCatalog.android.availableRoundCounts(gameCount: miniGames.count)
+        guard !options.contains(rounds),
+              let nearest = options.min(by: { abs($0 - rounds) < abs($1 - rounds) }) else { return }
+        rounds = nearest
     }
 
     @ViewBuilder
@@ -1225,18 +1360,26 @@ private struct AnimatedSelectionTrack<Content: View>: View {
 
 private struct RoundsChoice: View {
     @Binding var selection: Int
+    let values: [Int]
+    let actionEffects: HomeActionEffects
     let compact: Bool
     var motionProfile: MotionProfile = .full
-    private let values = MultiplayerSetupCatalog.android.roundCounts
     @State private var visualFraction: CGFloat = 0
     @State private var isDragging = false
 
+    private var safeValues: [Int] { values.isEmpty ? [1] : values }
+
     private var selectedIndex: Int {
-        values.firstIndex(of: selection) ?? 0
+        safeValues.firstIndex(of: selection) ?? 0
     }
 
     private var targetFraction: CGFloat {
-        values.count > 1 ? CGFloat(selectedIndex) / CGFloat(values.count - 1) : 0
+        safeValues.count > 1 ? CGFloat(selectedIndex) / CGFloat(safeValues.count - 1) : 0
+    }
+
+    private func select(_ value: Int) {
+        guard safeValues.contains(value), value != selection else { return }
+        actionEffects.perform { selection = value }
     }
 
     var body: some View {
@@ -1245,13 +1388,13 @@ private struct RoundsChoice: View {
             let thumbRadius = thumbSize / 2
             let travel = max(geometry.size.width - thumbSize, 0)
             let activeX = thumbRadius + travel * visualFraction
-            let thumbValue = values[min(max(Int((visualFraction * CGFloat(max(values.count - 1, 0))).rounded()), 0), max(values.count - 1, 0))]
+            let thumbValue = safeValues[min(max(Int((visualFraction * CGFloat(max(safeValues.count - 1, 0))).rounded()), 0), max(safeValues.count - 1, 0))]
 
             ZStack {
                 Canvas { context, size in
                     let centerY = size.height / 2
-                    let startX = values.count > 1 ? thumbRadius : size.width * 0.11
-                    let endX = values.count > 1 ? size.width - thumbRadius : size.width * 0.89
+                    let startX = safeValues.count > 1 ? thumbRadius : size.width * 0.11
+                    let endX = safeValues.count > 1 ? size.width - thumbRadius : size.width * 0.89
                     let track = Path { path in
                         path.move(to: CGPoint(x: startX, y: centerY))
                         path.addLine(to: CGPoint(x: endX, y: centerY))
@@ -1260,7 +1403,7 @@ private struct RoundsChoice: View {
 
                     let activeTrack = Path { path in
                         path.move(to: CGPoint(x: startX, y: centerY))
-                        path.addLine(to: CGPoint(x: values.count > 1 ? activeX : endX, y: centerY))
+                        path.addLine(to: CGPoint(x: safeValues.count > 1 ? activeX : endX, y: centerY))
                     }
                     context.stroke(activeTrack, with: .color(.setupGreen), style: StrokeStyle(lineWidth: 4, lineCap: .round))
                 }
@@ -1280,20 +1423,20 @@ private struct RoundsChoice: View {
                 DragGesture(minimumDistance: 0)
                     .onChanged { value in
                         isDragging = true
-                        visualFraction = values.count > 1
+                        visualFraction = safeValues.count > 1
                             ? min(max((value.location.x - thumbRadius) / max(travel, 1), 0), 1)
                             : 0
                     }
                     .onEnded { value in
-                        let fraction = values.count > 1
+                        let fraction = safeValues.count > 1
                             ? min(max((value.location.x - thumbRadius) / max(travel, 1), 0), 1)
                             : 0
-                        let index = min(max(Int((fraction * CGFloat(max(values.count - 1, 0))).rounded()), 0), max(values.count - 1, 0))
+                        let index = min(max(Int((fraction * CGFloat(max(safeValues.count - 1, 0))).rounded()), 0), max(safeValues.count - 1, 0))
                         isDragging = false
-                        selection = values[index]
+                        select(safeValues[index])
                         withAnimation(selectionAnimation(for: motionProfile)) {
-                            visualFraction = values.count > 1
-                                ? CGFloat(index) / CGFloat(values.count - 1)
+                            visualFraction = safeValues.count > 1
+                                ? CGFloat(index) / CGFloat(safeValues.count - 1)
                                 : 0
                         }
                     }
@@ -1314,12 +1457,12 @@ private struct RoundsChoice: View {
         .accessibilityValue("\(selection)")
         .accessibilityIdentifier("multiplayer.setup.rounds")
         .accessibilityAdjustableAction { direction in
-            let currentIndex = values.firstIndex(of: selection) ?? 0
+            let currentIndex = safeValues.firstIndex(of: selection) ?? 0
             switch direction {
             case .increment:
-                selection = values[min(currentIndex + 1, values.count - 1)]
+                select(safeValues[min(currentIndex + 1, safeValues.count - 1)])
             case .decrement:
-                selection = values[max(currentIndex - 1, 0)]
+                select(safeValues[max(currentIndex - 1, 0)])
             @unknown default:
                 break
             }
@@ -1479,9 +1622,11 @@ private struct MiniGamesView: View {
     let onBack: () -> Void
     let nextRandomSeed: () -> UInt64
     let onPlay: ([String]) -> Void
+    var showsChrome = true
+    var onRandomVisibilityChanged: (Bool) -> Void = { _ in }
 
     private var selectionLimit: Int {
-        MiniGameRoundSelector.supportedRoundCounts.contains(rounds) && rounds <= miniGames.count
+        MultiplayerSetupCatalog.android.availableRoundCounts(gameCount: miniGames.count).contains(rounds)
             ? rounds
             : 0
     }
@@ -1515,6 +1660,7 @@ private struct MiniGamesView: View {
                         onComplete: { ids in
                             selectedIDs = ids
                             showRandom = false
+                            onRandomVisibilityChanged(false)
                             onPlay(ids)
                         }
                     )
@@ -1523,12 +1669,14 @@ private struct MiniGamesView: View {
                 } else {
                     if compact {
                         VStack(spacing: 6) {
-                            ScreenHeader(
-                                title: "SELECTOR DE MINIJUEGOS",
-                                onBack: { actionEffects.perform { onBack() } }
-                            )
-                                .padding(.horizontal, 12)
-                                .padding(.top, 8)
+                            if showsChrome {
+                                ScreenHeader(
+                                    title: "SELECTOR DE MINIJUEGOS",
+                                    onBack: { actionEffects.perform { onBack() } }
+                                )
+                                    .padding(.horizontal, 12)
+                                    .padding(.top, 8)
+                            }
                             MiniGameGridPanel(
                                 selectedIDs: selectedIDs,
                                 requiredCount: selectionLimit,
@@ -1548,13 +1696,15 @@ private struct MiniGamesView: View {
                         }
                         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
                     } else {
-                        ScreenHeader(
-                            title: "SELECTOR DE MINIJUEGOS",
-                            onBack: { actionEffects.perform { onBack() } }
-                        )
-                            .padding(.horizontal, AppScreenChromeMetrics.tabletHorizontalGutter)
-                            .padding(.top, AppScreenChromeMetrics.fullBleedTabletHeaderTop)
-                            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
+                        if showsChrome {
+                            ScreenHeader(
+                                title: "SELECTOR DE MINIJUEGOS",
+                                onBack: { actionEffects.perform { onBack() } }
+                            )
+                                .padding(.horizontal, AppScreenChromeMetrics.tabletHorizontalGutter)
+                                .padding(.top, AppScreenChromeMetrics.fullBleedTabletHeaderTop)
+                                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
+                        }
 
                         VStack(spacing: 20) {
                             MiniGameGridPanel(
@@ -1578,17 +1728,19 @@ private struct MiniGamesView: View {
                             y: 92 + regularContentHeight / 2 - 34
                         )
                     }
-                    MusicButton(
-                        enabled: musicEnabled,
-                        muteProgress: muteProgress,
-                        motionProfile: motionProfile,
-                        onToggle: onMusicToggle
-                    )
-                    .scaleEffect(compact ? 0.72 : 1)
-                    .frame(width: compact ? 58 : 84, height: compact ? 58 : 84)
-                    .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottomTrailing)
-                    .padding(.trailing, compact ? 8 : AppScreenChromeMetrics.tabletHorizontalGutter)
-                    .padding(.bottom, compact ? 8 : AppScreenChromeMetrics.tabletBottomGutter)
+                    if showsChrome {
+                        MusicButton(
+                            enabled: musicEnabled,
+                            muteProgress: muteProgress,
+                            motionProfile: motionProfile,
+                            onToggle: onMusicToggle
+                        )
+                        .scaleEffect(compact ? 0.72 : 1)
+                        .frame(width: compact ? 58 : 84, height: compact ? 58 : 84)
+                        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottomTrailing)
+                        .padding(.trailing, compact ? 8 : AppScreenChromeMetrics.tabletHorizontalGutter)
+                        .padding(.bottom, compact ? 8 : AppScreenChromeMetrics.tabletBottomGutter)
+                    }
                 }
             }
             .animation(selectionAnimation(for: motionProfile), value: showRandom)
@@ -1641,6 +1793,7 @@ private struct MiniGamesView: View {
             actionEffects.perform {
                 randomSeed = nextRandomSeed()
                 showRandom = true
+                onRandomVisibilityChanged(true)
             }
         } label: {
             Image("MiniGameRandom")
@@ -1738,6 +1891,44 @@ private struct MiniGameScrollFramesKey: PreferenceKey {
     }
 }
 
+private struct MiniGameEdgeFadeMask: View {
+    let fadeLeft: Bool
+    let fadeRight: Bool
+    let fadeWidth: CGFloat
+    let viewportWidth: CGFloat
+
+    private var stops: [Gradient.Stop] {
+        let edge = min(fadeWidth / max(viewportWidth, 1), 0.45)
+        if fadeLeft && fadeRight {
+            return [
+                .init(color: .clear, location: 0),
+                .init(color: .black, location: edge),
+                .init(color: .black, location: 1 - edge),
+                .init(color: .clear, location: 1)
+            ]
+        }
+        if fadeLeft {
+            return [
+                .init(color: .clear, location: 0),
+                .init(color: .black, location: edge),
+                .init(color: .black, location: 1)
+            ]
+        }
+        if fadeRight {
+            return [
+                .init(color: .black, location: 0),
+                .init(color: .black, location: 1 - edge),
+                .init(color: .clear, location: 1)
+            ]
+        }
+        return [.init(color: .black, location: 0), .init(color: .black, location: 1)]
+    }
+
+    var body: some View {
+        LinearGradient(stops: stops, startPoint: .leading, endPoint: .trailing)
+    }
+}
+
 private struct MiniGameGridPanel: View {
     let selectedIDs: [String]
     let requiredCount: Int
@@ -1751,8 +1942,19 @@ private struct MiniGameGridPanel: View {
         GeometryReader { geometry in
             ZStack {
                 if compact {
+                    let horizontalSpacing: CGFloat = 10
+                    let rowCardWidth: CGFloat = 92
+                    let viewportWidth = max(geometry.size.width - 36, 1)
+                    let viewportHeight = max(geometry.size.height - 20, 1)
+                    let columnCount = max((games.count + 1) / 2, 1)
+                    let rowWidth = rowCardWidth * CGFloat(columnCount)
+                        + horizontalSpacing * CGFloat(max(columnCount - 1, 0))
+                    let scrollRange = max(rowWidth - viewportWidth, 0)
+                    let needsScroll = scrollRange > 0
+                    let fadeLeft = scrollOffset > 1
+                    let fadeRight = needsScroll && scrollOffset < scrollRange - 1
                     ScrollView(.horizontal, showsIndicators: false) {
-                        HStack(spacing: 10) {
+                        HStack(spacing: horizontalSpacing) {
                             ForEach(Array(stride(from: 0, to: games.count, by: 2)), id: \.self) { start in
                                 VStack(spacing: 8) {
                                     ForEach(Array(games[start..<min(start + 2, games.count)])) { game in
@@ -1763,13 +1965,49 @@ private struct MiniGameGridPanel: View {
                                             requiredCount: requiredCount,
                                             compact: true
                                         ) { onToggle(game) }
-                                            .frame(width: 92)
+                                            .frame(width: rowCardWidth)
                                     }
                                 }
                                 .frame(maxHeight: .infinity)
                             }
                         }
-                        .frame(maxHeight: .infinity)
+                        .frame(width: max(rowWidth, viewportWidth), height: viewportHeight, alignment: .leading)
+                        .background {
+                            GeometryReader { contentGeometry in
+                                Color.clear.preference(
+                                    key: MiniGameScrollFramesKey.self,
+                                    value: MiniGameScrollFrames(
+                                        contentMinX: contentGeometry.frame(in: .global).minX,
+                                        viewportMinX: nil
+                                    )
+                                )
+                            }
+                        }
+                    }
+                    .frame(width: viewportWidth, height: viewportHeight)
+                    .background {
+                        GeometryReader { viewportGeometry in
+                            Color.clear.preference(
+                                key: MiniGameScrollFramesKey.self,
+                                value: MiniGameScrollFrames(
+                                    contentMinX: nil,
+                                    viewportMinX: viewportGeometry.frame(in: .global).minX
+                                )
+                            )
+                        }
+                    }
+                    .mask {
+                        MiniGameEdgeFadeMask(
+                            fadeLeft: fadeLeft,
+                            fadeRight: fadeRight,
+                            fadeWidth: 48,
+                            viewportWidth: viewportWidth
+                        )
+                    }
+                    .onPreferenceChange(MiniGameScrollFramesKey.self) { frames in
+                        guard let contentMinX = frames.contentMinX,
+                              let viewportMinX = frames.viewportMinX else { return }
+                        scrollOffset = min(max(viewportMinX - contentMinX, 0), scrollRange)
                     }
                     .padding(.horizontal, 18)
                     .padding(.vertical, 10)
@@ -1788,6 +2026,73 @@ private struct MiniGameGridPanel: View {
                         1
                     )
                     let cardHeight = max((viewportHeight - verticalSpacing) / 2, 1)
+
+                    if games.count <= 2 {
+                        let rowCardWidth = min(max(cardWidth, 96), max(viewportHeight - 42, 120))
+                        let rowCardHeight = min(viewportHeight, rowCardWidth + 42)
+                        let rowWidth = rowCardWidth * CGFloat(games.count)
+                            + horizontalSpacing * CGFloat(max(games.count - 1, 0))
+                        let scrollRange = max(rowWidth - viewportWidth, 0)
+                        let needsScroll = scrollRange > 0
+                        let fadeLeft = scrollOffset > 1
+                        let fadeRight = needsScroll && scrollOffset < scrollRange - 1
+                        let fadeWidth = min(max(geometry.size.width * 0.16, 128), 192)
+                        ScrollView(.horizontal, showsIndicators: false) {
+                            HStack(alignment: .center, spacing: horizontalSpacing) {
+                                ForEach(games) { game in
+                                    let order = selectedIDs.firstIndex(of: game.id).map { $0 + 1 }
+                                    MiniGameCard(
+                                        game: game,
+                                        selectedOrder: order,
+                                        requiredCount: requiredCount
+                                    ) { onToggle(game) }
+                                        .frame(width: rowCardWidth, height: rowCardHeight, alignment: .top)
+                                }
+                            }
+                            .frame(
+                                width: max(rowWidth, viewportWidth),
+                                height: viewportHeight,
+                                alignment: .leading
+                            )
+                            .background {
+                                GeometryReader { contentGeometry in
+                                    Color.clear.preference(
+                                        key: MiniGameScrollFramesKey.self,
+                                        value: MiniGameScrollFrames(
+                                            contentMinX: contentGeometry.frame(in: .global).minX,
+                                            viewportMinX: nil
+                                        )
+                                    )
+                                }
+                            }
+                        }
+                        .frame(width: viewportWidth, height: viewportHeight, alignment: .topLeading)
+                        .background {
+                            GeometryReader { viewportGeometry in
+                                Color.clear.preference(
+                                    key: MiniGameScrollFramesKey.self,
+                                    value: MiniGameScrollFrames(
+                                        contentMinX: nil,
+                                        viewportMinX: viewportGeometry.frame(in: .global).minX
+                                    )
+                                )
+                            }
+                        }
+                        .mask {
+                            MiniGameEdgeFadeMask(
+                                fadeLeft: fadeLeft,
+                                fadeRight: fadeRight,
+                                fadeWidth: fadeWidth,
+                                viewportWidth: viewportWidth
+                            )
+                        }
+                        .onPreferenceChange(MiniGameScrollFramesKey.self) { frames in
+                            guard let contentMinX = frames.contentMinX,
+                                  let viewportMinX = frames.viewportMinX else { return }
+                            scrollOffset = min(max(viewportMinX - contentMinX, 0), scrollRange)
+                        }
+                        .position(x: geometry.size.width / 2, y: geometry.size.height / 2)
+                    } else {
                     let columnCount = (games.count + 1) / 2
                     let rowWidth = cardWidth * CGFloat(columnCount) + horizontalSpacing * CGFloat(max(columnCount - 1, 0))
                     let needsScroll = rowWidth > viewportWidth
@@ -1846,33 +2151,12 @@ private struct MiniGameGridPanel: View {
                                 }
                             }
                             .mask {
-                                let edge = min(fadeWidth / max(viewportWidth, 1), 0.45)
-                                let stops: [Gradient.Stop] = {
-                                    if fadeLeft && fadeRight {
-                                        return [
-                                            .init(color: .clear, location: 0),
-                                            .init(color: .black, location: edge),
-                                            .init(color: .black, location: 1 - edge),
-                                            .init(color: .clear, location: 1)
-                                        ]
-                                    }
-                                    if fadeLeft {
-                                        return [
-                                            .init(color: .clear, location: 0),
-                                            .init(color: .black, location: edge),
-                                            .init(color: .black, location: 1)
-                                        ]
-                                    }
-                                    if fadeRight {
-                                        return [
-                                            .init(color: .black, location: 0),
-                                            .init(color: .black, location: 1 - edge),
-                                            .init(color: .clear, location: 1)
-                                        ]
-                                    }
-                                    return [.init(color: .black, location: 0), .init(color: .black, location: 1)]
-                                }()
-                                LinearGradient(stops: stops, startPoint: .leading, endPoint: .trailing)
+                                MiniGameEdgeFadeMask(
+                                    fadeLeft: fadeLeft,
+                                    fadeRight: fadeRight,
+                                    fadeWidth: fadeWidth,
+                                    viewportWidth: viewportWidth
+                                )
                             }
                             .clipped()
                             .onPreferenceChange(MiniGameScrollFramesKey.self) { frames in
@@ -1916,6 +2200,7 @@ private struct MiniGameGridPanel: View {
                             }
                         }
                         .frame(maxWidth: .infinity, maxHeight: .infinity)
+                    }
                     }
                 }
             }
@@ -2189,46 +2474,55 @@ private struct MiniGameCard: View {
     let onTap: () -> Void
 
     var body: some View {
-        ZStack {
-            VStack(spacing: compact ? 4 : 8) {
-                ZStack(alignment: .topLeading) {
-                    MiniGameArtworkImage(artworkKey: game.artworkKey)
-                        .aspectRatio(1, contentMode: .fit)
-                        .background(game.color)
-                        .clipShape(RoundedRectangle(cornerRadius: compact ? 8 : 14))
-                    if let selectedOrder {
-                        Text("\(selectedOrder)")
-                            .font(.android(size: compact ? 12 : 17, weight: .black))
-                            .foregroundColor(.adoWhite)
-                            .frame(width: compact ? 22 : 30, height: compact ? 22 : 30)
-                            .background(.adoRed)
-                            .clipShape(Circle())
-                            .overlay(Circle().stroke(.adoWhite, lineWidth: 2))
-                            .padding(compact ? 4 : 6)
+        GeometryReader { geometry in
+            let availableArtworkSide = compact
+                ? geometry.size.width
+                : max(geometry.size.height - 42, 1)
+            let artworkSide = min(geometry.size.width, availableArtworkSide)
+            let cardScale = compact ? 1 : min(max(artworkSide / 132, 0.75), 1.5)
+            ZStack {
+                VStack(spacing: compact ? 4 : 8 * cardScale) {
+                    ZStack(alignment: .topLeading) {
+                        MiniGameArtworkImage(artworkKey: game.artworkKey)
+                            .frame(width: artworkSide, height: artworkSide)
+                            .background(game.color)
+                            .clipShape(RoundedRectangle(cornerRadius: compact ? 8 : 14))
+                        if let selectedOrder {
+                            Text("\(selectedOrder)")
+                                .font(.android(size: compact ? 12 : 18 * cardScale, weight: .black))
+                                .foregroundColor(.adoWhite)
+                                .frame(width: compact ? 22 : 32 * cardScale, height: compact ? 22 : 32 * cardScale)
+                                .background(.adoRed)
+                                .clipShape(Circle())
+                                .overlay(Circle().stroke(.adoWhite, lineWidth: compact ? 2 : 2 * cardScale))
+                                .padding(compact ? 4 : 6 * cardScale)
+                        }
                     }
+                    .overlay(RoundedRectangle(cornerRadius: compact ? 8 : 14).stroke(selectedOrder == nil ? .adoInk.opacity(0.28) : .adoRedLight, lineWidth: selectedOrder == nil ? 1 : 3))
+                    .shadow(color: .adoPurpleDeep.opacity(compact ? 0.18 : 0.30), radius: compact ? 4 : 12 * cardScale, x: 0, y: compact ? 2 : 4 * cardScale)
+                    Text(game.title)
+                        .font(.android(size: compact ? 10 : 13 * cardScale, weight: .black))
+                        .foregroundColor(.adoWhite)
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.65)
                 }
-                .overlay(RoundedRectangle(cornerRadius: compact ? 8 : 14).stroke(selectedOrder == nil ? .adoInk.opacity(0.28) : .adoRedLight, lineWidth: selectedOrder == nil ? 1 : 3))
-                .shadow(color: .adoPurpleDeep.opacity(compact ? 0.18 : 0.30), radius: compact ? 4 : 12, x: 0, y: compact ? 2 : 4)
-                Text(game.title)
-                    .font(.android(size: compact ? 10 : 13, weight: .black))
-                    .foregroundColor(.adoWhite)
-                    .lineLimit(1)
-                    .minimumScaleFactor(0.65)
-            }
-            .allowsHitTesting(false)
+                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
+                .allowsHitTesting(false)
 
-            Button(action: onTap) {
-                Color.clear
-                    .contentShape(Rectangle())
+                Button(action: onTap) {
+                    Color.clear
+                        .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .accessibilityIdentifier("minigame.option.\(game.id)")
+                .accessibilityLabel(game.title)
+                .accessibilityValue(
+                    selectedOrder.map { "Seleccionado \($0) de \(requiredCount)" }
+                        ?? "No seleccionado"
+                )
             }
-            .buttonStyle(.plain)
-            .accessibilityIdentifier("minigame.option.\(game.id)")
-            .accessibilityLabel(game.title)
-            .accessibilityValue(
-                selectedOrder.map { "Seleccionado \($0) de \(requiredCount)" }
-                    ?? "No seleccionado"
-            )
         }
+        .frame(minHeight: compact ? 108 : nil)
     }
 }
 
@@ -2283,11 +2577,17 @@ private struct IndividualMapView: View {
             IllustratedMapRenderer(
                 motionProfile: motionProfile,
                 unlockedPlaceIDs: composition.individualProgression.unlockedPlaceIDs,
-                onPlaceSelected: composition.presentIndividualPlacePopup
+                onPlaceSelected: { placeID in
+                    homeActionEffects.perform {
+                        composition.presentIndividualPlacePopup(placeID: placeID)
+                    }
+                }
             )
                 .ignoresSafeArea()
                 HStack {
-                    Button(action: onBack) {
+                    Button {
+                        homeActionEffects.perform { onBack() }
+                    } label: {
                         AndroidAssetImage(name: "AdoIconBack")
                             .frame(width: AppScreenChromeMetrics.backIconSize, height: AppScreenChromeMetrics.backIconSize)
                             .frame(width: AppScreenChromeMetrics.backButtonSize, height: AppScreenChromeMetrics.backButtonSize)
@@ -2307,14 +2607,9 @@ private struct IndividualMapView: View {
                         .background(.adoWhite.opacity(0.96))
                         .clipShape(RoundedRectangle(cornerRadius: 16))
                     Spacer()
-                    Text("NIVEL \(composition.individualProgression.globalProgress.nextLevel)  ·  \(composition.individualProgression.globalProgress.percentage)%")
-                        .font(.android(size: 14, weight: .bold))
-                        .foregroundColor(.adoPurple)
-                        .frame(width: 150, height: 44)
-                        .background(.adoWhite)
-                        .clipShape(Capsule())
-                        .overlay(Capsule().stroke(.adoPurpleLight, lineWidth: 1))
-                        .accessibilityIdentifier("individual.map.globalProgress")
+                    Color.clear
+                        .frame(width: AppScreenChromeMetrics.backButtonSize, height: AppScreenChromeMetrics.backButtonSize)
+                        .accessibilityHidden(true)
                 }
                 .padding(.horizontal, AppScreenChromeMetrics.tabletHorizontalGutter)
                 .padding(.top, AppScreenChromeMetrics.tabletTopGutter)
@@ -2795,6 +3090,7 @@ private struct StoreItemCard: View {
 
 private struct InfoOverlay: View {
     let onDismiss: () -> Void
+    let actionEffects: HomeActionEffects
     let linkAction: FundacionAdoInfoLinkAction
     let motionProfile: MotionProfile
 
@@ -2805,10 +3101,12 @@ private struct InfoOverlay: View {
 
     init(
         onDismiss: @escaping () -> Void,
+        actionEffects: HomeActionEffects,
         linkAction: FundacionAdoInfoLinkAction,
         motionProfile: MotionProfile
     ) {
         self.onDismiss = onDismiss
+        self.actionEffects = actionEffects
         self.linkAction = linkAction
         self.motionProfile = motionProfile
         let openingPlan = InfoPopupTransitionPolicy.plan(profile: motionProfile, direction: .open)
@@ -2828,59 +3126,66 @@ private struct InfoOverlay: View {
         GeometryReader { geometry in
             let layout = InfoPopupLayoutPolicy.metrics(for: geometry.size)
             let compact = layout.isCompact
+            let maxPopupHeight = geometry.size.height * layout.heightFraction
+            let popupContent = VStack(spacing: compact ? 10 : 18) {
+                Text("Trabajamos por comunidades sostenibles en el Sur, Golfo y Sureste de México.")
+                    .font(.android(size: compact ? 13 : 20, weight: .medium))
+                    .foregroundColor(.adoInk)
+                    .multilineTextAlignment(.center)
+                HStack(spacing: compact ? 12 : 22) {
+                    Rectangle().fill(.adoPurple).frame(height: 2)
+                    Text("NUESTRAS RUTAS")
+                        .font(.android(size: compact ? 17 : 25, weight: .black))
+                        .foregroundColor(.adoPurple)
+                        .lineLimit(1)
+                    Rectangle().fill(.adoPurple).frame(height: 2)
+                }
+                LazyVGrid(columns: [GridItem(.flexible(), spacing: compact ? 12 : 20), GridItem(.flexible(), spacing: compact ? 12 : 20)], spacing: compact ? 10 : 18) {
+                    ForEach(routes, id: \.0) { route in
+                        InfoRouteCard(route: route, compact: compact)
+                    }
+                }
+                Button(action: openCanonicalLink) {
+                    Text("CONOCE MÁS")
+                        .font(.android(size: compact ? 12 : 16, weight: .black))
+                        .foregroundColor(.adoWhite)
+                        .frame(width: compact ? 170 : 260, height: compact ? 40 : 58)
+                        .background(.adoRed)
+                        .clipShape(Capsule())
+                }
+                .buttonStyle(.plain)
+                .accessibilityIdentifier("info.externalLink")
+
+                if let externalLinkError {
+                    Text(externalLinkError)
+                        .font(.android(size: 11, weight: .medium))
+                        .foregroundColor(.adoRed)
+                        .multilineTextAlignment(.center)
+                        .accessibilityIdentifier("info.link.fallback")
+                }
+            }
+            .padding(.horizontal, compact ? 18 : 54)
+            .padding(.top, compact ? 10 : 32)
+            .padding(.bottom, compact ? 10 : 16)
+
             ZStack {
                 Color.black.opacity(0.58)
                     .ignoresSafeArea()
                     .onTapGesture(perform: requestDismiss)
                 VStack(spacing: 0) {
-                    InfoModalHeader(compact: compact, onDismiss: requestDismiss)
+                    InfoModalHeader(
+                        compact: compact,
+                        onDismiss: { actionEffects.perform { requestDismiss() } }
+                    )
                     ScrollView(showsIndicators: false) {
-                        VStack(spacing: compact ? 10 : 18) {
-                            Text("Trabajamos por comunidades sostenibles en el Sur, Golfo y Sureste de México.")
-                                .font(.android(size: compact ? 13 : 20, weight: .medium))
-                                .foregroundColor(.adoInk)
-                                .multilineTextAlignment(.center)
-                            HStack(spacing: compact ? 12 : 22) {
-                                Rectangle().fill(.adoPurple).frame(height: 2)
-                                Text("NUESTRAS RUTAS")
-                                    .font(.android(size: compact ? 17 : 25, weight: .black))
-                                    .foregroundColor(.adoPurple)
-                                    .lineLimit(1)
-                                Rectangle().fill(.adoPurple).frame(height: 2)
-                            }
-                            LazyVGrid(columns: [GridItem(.flexible(), spacing: compact ? 12 : 20), GridItem(.flexible(), spacing: compact ? 12 : 20)], spacing: compact ? 10 : 18) {
-                                ForEach(routes, id: \.0) { route in
-                                    InfoRouteCard(route: route, compact: compact)
-                                }
-                            }
-                            Button(action: openCanonicalLink) {
-                                Text("CONOCE MÁS")
-                                    .font(.android(size: compact ? 12 : 16, weight: .black))
-                                    .foregroundColor(.adoWhite)
-                                    .frame(width: compact ? 170 : 260, height: compact ? 40 : 58)
-                                    .background(.adoRed)
-                                    .clipShape(Capsule())
-                            }
-                            .buttonStyle(.plain)
-                            .accessibilityIdentifier("info.externalLink")
-
-                            if let externalLinkError {
-                                Text(externalLinkError)
-                                    .font(.android(size: 11, weight: .medium))
-                                    .foregroundColor(.adoRed)
-                                    .multilineTextAlignment(.center)
-                                    .accessibilityIdentifier("info.link.fallback")
-                            }
-                        }
-                        .padding(.horizontal, compact ? 18 : 54)
-                        .padding(.vertical, compact ? 10 : 32)
+                        popupContent
                     }
+                    .fixedSize(horizontal: false, vertical: true)
                     .background(.adoWhite)
                 }
-                .frame(
-                    width: geometry.size.width * layout.widthFraction,
-                    height: geometry.size.height * layout.heightFraction
-                )
+                .frame(width: geometry.size.width * layout.widthFraction, alignment: .top)
+                .frame(maxHeight: maxPopupHeight, alignment: .top)
+                .fixedSize(horizontal: false, vertical: true)
                 .background(.adoWhite)
                 .clipShape(RoundedRectangle(cornerRadius: 8))
                 .overlay(RoundedRectangle(cornerRadius: 8).stroke(.adoPurpleLight.opacity(0.70), lineWidth: 1))
@@ -3153,6 +3458,7 @@ private struct InfoSheet: View {
     var body: some View {
         InfoOverlay(
             onDismiss: {},
+            actionEffects: HomeActionEffects(signalConfirmationSFX: {}),
             linkAction: FundacionAdoInfoLinkAction(dependencies: .test),
             motionProfile: .off
         )

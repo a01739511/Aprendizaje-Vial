@@ -124,7 +124,7 @@ nonisolated enum IllustratedMapBundle {
     // This pins the generated inventory. Changing any copied asset or inventory
     // field requires regenerating the checksum with ios/tools/copy_illustrated_map_assets.py.
     private static let expectedIntegrityManifestSHA256 =
-        "d503b761ae5ba4283b2b983ce72077bcd78a718f511879a59c45d68c201e3e7f"
+        "6b32c50dad559d58af1875b0caac1fde073eea27e98cf7d70daa2c1fe4a16a88"
     private static let expectedFrameSHA256 =
         "a788357855ecb868ed9d13eb30323c4903c9dd9c13272eebb2f9a3e6904daf29"
     private static let expectedPlacePopupArtwork: [(path: String, role: String, bytes: Int, width: Int, height: Int, sha256: String)] = [
@@ -143,6 +143,14 @@ nonisolated enum IllustratedMapBundle {
             96,
             121,
             "7cebf0d8d232bfad6c43290bb8d5e72bfc346ad93f751764b54c551240193d25"
+        ),
+        (
+            "escuela_manejo_pista.webp",
+            "place-driving-track",
+            286_080,
+            1_254,
+            1_254,
+            "8dea4fe3af75ebdaea8caa7615930104a521093ff66cb494d3ecf5a823874f30"
         )
     ]
     private static let expectedLODCounts: [(lod: Int, columns: Int, rows: Int)] = [
@@ -256,7 +264,7 @@ nonisolated enum IllustratedMapBundle {
     ) throws {
         guard manifest.schemaVersion == 1,
               manifest.generator == "ios/tools/copy_illustrated_map_assets.py",
-              manifest.mapVersion == "individual-terra-illustrated-v3",
+              manifest.mapVersion == "individual-terra-illustrated-v4",
               manifest.worldWidth == 19_456,
               manifest.worldHeight == 12_288,
               manifest.baseTileWorldSize == 1_024,
@@ -308,7 +316,7 @@ nonisolated enum IllustratedMapBundle {
         let artifactPaths = manifest.artifacts.map(\.path)
         guard Set(artifactPaths).count == artifactPaths.count,
               Set(artifactPaths) == expectedPaths,
-              manifest.artifacts.count == 316 else {
+              manifest.artifacts.count == 317 else {
             throw IllustratedMapAssetError.invalid("inventory does not enumerate the exact packaged artifacts")
         }
 
@@ -319,7 +327,8 @@ nonisolated enum IllustratedMapBundle {
             "tile": 311,
             "frame": 1,
             "place-front-artwork": 1,
-            "place-front-pin": 1
+            "place-front-pin": 1,
+            "place-driving-track": 1
         ] else {
             throw IllustratedMapAssetError.invalid("inventory roles do not match the expected asset set")
         }

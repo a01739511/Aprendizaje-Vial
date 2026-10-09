@@ -22,17 +22,7 @@ struct MiniGameCatalog: Equatable {
 
     static let android = MiniGameCatalog(games: [
         MiniGameDefinition(id: "memorama", title: "Memorama", accentARGB: 0xFF7A45A7, artworkKey: "minigame_memorama"),
-        MiniGameDefinition(id: "memorama-2", title: "Memorama 2", accentARGB: 0xFF7A45A7, artworkKey: "minigame_memorama"),
-        MiniGameDefinition(id: "memorama-3", title: "Memorama 3", accentARGB: 0xFF7A45A7, artworkKey: "minigame_memorama"),
-        MiniGameDefinition(id: "cruza-calle", title: "Cruza la calle", accentARGB: 0xFF16A9CF, artworkKey: "minigame_cruza_calle"),
-        MiniGameDefinition(id: "cruza-calle-2", title: "Cruza la calle 2", accentARGB: 0xFF16A9CF, artworkKey: "minigame_cruza_calle"),
-        MiniGameDefinition(id: "cruza-calle-3", title: "Cruza la calle 3", accentARGB: 0xFF16A9CF, artworkKey: "minigame_cruza_calle"),
-        MiniGameDefinition(id: "puntos-calma", title: "Puntos de calma", accentARGB: 0xFF4FB5A5, artworkKey: "minigame_puntos_calma"),
-        MiniGameDefinition(id: "puntos-calma-2", title: "Puntos de calma 2", accentARGB: 0xFF4FB5A5, artworkKey: "minigame_puntos_calma"),
-        MiniGameDefinition(id: "puntos-calma-3", title: "Puntos de calma 3", accentARGB: 0xFF4FB5A5, artworkKey: "minigame_puntos_calma"),
-        MiniGameDefinition(id: "frena-tiempo", title: "Frena a tiempo", accentARGB: 0xFF1B2DBA, artworkKey: "minigame_frena_tiempo"),
-        MiniGameDefinition(id: "frena-tiempo-2", title: "Frena a tiempo 2", accentARGB: 0xFF1B2DBA, artworkKey: "minigame_frena_tiempo"),
-        MiniGameDefinition(id: "frena-tiempo-3", title: "Frena a tiempo 3", accentARGB: 0xFF1B2DBA, artworkKey: "minigame_frena_tiempo")
+        MiniGameDefinition(id: "carrera-reacciones", title: "Carrera de Reacciones", accentARGB: 0xFF1B2DBA, artworkKey: "minigame_frena_tiempo")
     ])!
 }
 
@@ -82,14 +72,12 @@ struct MiniGameSelectionState: Equatable {
 }
 
 enum MiniGameRoundSelector {
-    static let supportedRoundCounts = Set([1, 3, 5])
-
     static func selectGameIDs(
         availableGameIDs: [String],
         totalRounds: Int,
         seed: UInt64
     ) -> [String]? {
-        guard supportedRoundCounts.contains(totalRounds),
+        guard totalRounds > 0,
               !availableGameIDs.isEmpty,
               availableGameIDs.allSatisfy({ !$0.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty }),
               Set(availableGameIDs).count == availableGameIDs.count,

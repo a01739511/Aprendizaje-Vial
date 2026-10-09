@@ -189,9 +189,8 @@ struct CupFlowController: Equatable {
         configuration: MultiplayerSetupConfiguration,
         roundGameIDs: [String]
     ) -> CupFlowController? {
-        let supportedRoundCounts = Set([1, 3, 5])
         guard !sessionID.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty,
-              supportedRoundCounts.contains(configuration.totalRounds),
+              configuration.totalRounds > 0,
               roundGameIDs.count == configuration.totalRounds,
               roundGameIDs.allSatisfy({
                   $0.range(of: "^[a-z0-9]+(?:-[a-z0-9]+)*$", options: .regularExpression) != nil

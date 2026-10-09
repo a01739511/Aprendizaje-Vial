@@ -2,7 +2,7 @@
 
 Esta carpeta describe el checkpoint iOS implementado y cómo mantenerlo. Android es la referencia del comportamiento; las decisiones nativas de iOS se documentan en los ADR y no implican que exista un minijuego real.
 
-La app se limita a intro ADO, HOME, INFO, mapa Individual, configuración Multijugador, selección de juegos y gameplay temporal. HOME expone Individual, Multijugador, INFO y música. El mapa contiene G2, G9 y G11 con cinco niveles por lugar. La copa acepta 1, 3 o 5 rondas y usa una superficie de placeholder `Gameplay`.
+La app se limita a intro ADO, HOME, INFO, mapa Individual, configuración Multijugador, selección de juegos y gameplay temporal. HOME expone Individual, Multijugador, INFO y música. El mapa ilustrado v4 contiene G2 `ESCUELA` y G9 `Escuela de manejo`, cada uno con cinco niveles independientes y disponible desde el inicio. El selector refleja los dos minijuegos vigentes: Memorama y Carrera de Reacciones. Con ese catálogo, el setup ofrece 1 o 2 rondas; la copa conserva una superficie de placeholder `Gameplay`.
 
 El target declara iOS 15 como mínimo y sólo orientaciones landscape para iPhone y iPad. Progreso, configuración, sesión de copa y estado de audio pertenecen a la composición viva de la app; no se escriben en almacenamiento persistente. Una composición nueva comienza con valores predeterminados.
 

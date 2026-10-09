@@ -8,9 +8,9 @@
 | HOME | Fin de intro / Back | Individual, configuración multijugador, INFO | Música habilitada por defecto; INFO conserva destino. |
 | Individual | HOME | Back a HOME, popup de lugar | Progreso vive en `AppComposition` mientras viva esa composición. |
 | Gameplay individual | Nivel seleccionable | `Finalizar gameplay` vuelve al mapa; Back también vuelve al mapa | Host individual activo; un resultado válido puede completar progreso. |
-| Configuración multijugador | HOME | Back a HOME; siguiente a selección | Entrar desde HOME restablece 2 jugadores, sin equipos y 3 rondas. |
+| Configuración multijugador | HOME | Back a HOME; siguiente a selección | Entrar desde HOME restablece 2 jugadores, sin equipos y 2 rondas. El catálogo actual ofrece 1 o 2 rondas. |
 | Selección de juegos | Configuración válida | Back conserva setup; JUGAR inicia copa | Selección ordenada, única y de cantidad exacta para el total de rondas. |
-| Gameplay de copa | Primera ronda seleccionada | Back cancela y va a HOME; Finalizar cancela y va a setup | Mantiene contexto de ronda, jugadores y audio detenido mientras está activo. |
+| Gameplay de copa | Primera ronda seleccionada | Back cancela y va a HOME; al completar o finalizar vuelve a HOME | Mantiene contexto de ronda, jugadores y audio detenido mientras está activo. Al salir, se reinicia la configuración multijugador. |
 | INFO | Acción INFO desde HOME | Cerrar restaura HOME | No sustituye la ruta ni reinicia estado. |
 
 `handleBack()` cierra primero INFO o un popup de lugar. Después aplica la ruta padre: mapa/configuración a HOME, gameplay individual al mapa, selector a configuración y gameplay de copa a HOME cancelando la sesión. Una composición nueva empieza vacía; la recreación de una vista con la misma composición no crea otro dueño de estado.
@@ -26,8 +26,7 @@ stateDiagram-v2
     HOME --> MULTIPLAYER_SETUP
     MULTIPLAYER_SETUP --> MINIGAMES: configuración válida
     MINIGAMES --> CUP_GAMEPLAY: selección válida
-    CUP_GAMEPLAY --> MULTIPLAYER_SETUP: salida temporal
-    CUP_GAMEPLAY --> HOME: Back / cancelación
+    CUP_GAMEPLAY --> HOME: completar / finalizar / Back / cancelación
     MINIGAMES --> MULTIPLAYER_SETUP: back
     MULTIPLAYER_SETUP --> HOME: back
     INDIVIDUAL --> HOME: back

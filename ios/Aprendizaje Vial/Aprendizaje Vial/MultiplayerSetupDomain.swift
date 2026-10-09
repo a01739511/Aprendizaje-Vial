@@ -34,6 +34,21 @@ struct MultiplayerSetupCatalog: Equatable {
         self.modes = modes
         self.roundCounts = roundCounts
     }
+
+    /// Keeps configured milestones while filling a partial gap up to the next one.
+    func availableRoundCounts(gameCount: Int) -> [Int] {
+        guard gameCount > 0 else { return [] }
+
+        let configuredCounts = roundCounts.sorted()
+        var availableCounts = configuredCounts.filter { $0 <= gameCount }
+        if configuredCounts.contains(where: { $0 > gameCount }) {
+            let nextCount = (availableCounts.last ?? 0) + 1
+            if nextCount <= gameCount {
+                availableCounts.append(contentsOf: nextCount...gameCount)
+            }
+        }
+        return availableCounts
+    }
 }
 
 struct MultiplayerPlayerAssignment: Equatable {

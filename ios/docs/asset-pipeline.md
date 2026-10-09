@@ -2,20 +2,20 @@
 
 ## Mapa ilustrado
 
-`ios/tools/copy_illustrated_map_assets.py` usa Python estándar y copia byte por byte desde el bundle Android ilustrado, el frame y los dos artes que usa el popup (`escuela_frontal.png`, `individual_place_front_pin.png`). Comprueba rutas exactas, manifest, geometría, dimensiones, tamaños y hashes antes de escribir el inventario iOS. El directorio generado se empaqueta como recurso de carpeta para preservar la estructura `lod-<n>/`.
+`ios/tools/copy_illustrated_map_assets.py` usa Python estándar y copia byte por byte el mapa ilustrado, el frame y los artes del popup desde Android. La referencia actual es `android/mapa-unido-finales` en `9f924a2`; además de `escuela_frontal.png` y `individual_place_front_pin.png`, incorpora `escuela_manejo_pista.webp` para G9. Comprueba rutas exactas, manifest, geometría, dimensiones, tamaños y hashes antes de escribir el inventario iOS. El directorio generado se empaqueta como recurso de carpeta para preservar la estructura `lod-<n>/`.
 
 Desde la raíz de la copia de trabajo:
 
 ```sh
-python3 ios/tools/copy_illustrated_map_assets.py
-python3 ios/tools/copy_illustrated_map_assets.py --check
+python3 ios/tools/copy_illustrated_map_assets.py --android-root /ruta/a/android/mapa-unido-finales
+python3 ios/tools/copy_illustrated_map_assets.py --check --android-root /ruta/a/android/mapa-unido-finales
 ```
 
 El primer comando reemplaza `IndividualMapAssets`; ejecútalo sólo al regenerar el paquete deliberadamente. `--check` genera en temporal y compara todos los paths y bytes sin modificar la copia iOS. Si cambian recursos, regenera y actualiza en la misma revisión el SHA del manifest fijado en `IllustratedMapRenderer.swift`.
 
-Inventario actual: 311 tiles en LOD −4…0, un overview, el manifest Android, un frame y dos artes del popup: 316 artefactos, además del inventario iOS. Los tiles suman 23 989 158 bytes; el overview 1 341 412 bytes; los pixels WebP ilustrados 25 330 570 bytes. Los PNG del frame/popup se contabilizan aparte. El inventario registra SHA-256, bytes, dimensiones y coordenadas cuando aplican.
+Inventario actual: mapa `individual-terra-illustrated-v4`, con 311 tiles en LOD −4…0, un overview, el manifest Android, un frame y tres artes del popup: 317 artefactos, además del inventario iOS. Los tiles suman 36 925 320 bytes; el overview 2 120 620 bytes; los pixels WebP ilustrados 39 045 940 bytes. El inventario registra SHA-256, bytes, dimensiones y coordenadas cuando aplican.
 
-La prueba XCTest decodifica cada WebP y PNG, comprueba dimensiones, hashes y que no haya archivos sin listar. El arranque valida el package fuera del hilo principal; para las medidas de memoria/carga y límites, consulta la [guía del runtime de mapa](../tools/illustrated-map-runtime.md).
+El arranque valida el package fuera del hilo principal; el inventario fija dimensiones, hashes y el conjunto exacto de archivos. Para las medidas de memoria/carga y límites, consulta la [guía del runtime de mapa](../tools/illustrated-map-runtime.md).
 
 ## Otros recursos
 

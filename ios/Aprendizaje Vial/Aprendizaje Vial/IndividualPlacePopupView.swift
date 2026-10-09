@@ -1,5 +1,6 @@
 import SwiftUI
 import UIKit
+import ImageIO
 
 enum IndividualPlacePopupLayoutPolicy {
     static func isCompact(height: CGFloat) -> Bool { height < 500 }
@@ -75,11 +76,15 @@ struct IndividualPlacePopupView: View {
                             levelsColumn(compact: compact)
                                 .frame(width: contentWidth * 0.456, height: contentGeometry.size.height)
                             Group {
-                                if state.placeID == "G2" {
+                                if state.placeID == "G2" || state.placeID == "G9" {
                                     IndividualPlaceFrontArtwork(placeID: state.placeID)
                                         .frame(width: contentWidth * 0.544, height: contentGeometry.size.height)
                                         .accessibilityElement(children: .ignore)
-                                        .accessibilityLabel("Fachada de la escuela")
+                                        .accessibilityLabel(
+                                            state.placeID == "G2"
+                                                ? "Fachada de la escuela"
+                                                : "Pista de la escuela de manejo"
+                                        )
                                         .accessibilityAddTraits(.isImage)
                                 } else {
                                     IndividualPlaceFrontArtwork(placeID: state.placeID)
@@ -428,22 +433,28 @@ private struct IndividualPlaceFrontArtwork: View {
 
     init(placeID: String) {
         self.placeID = placeID
-        let name = placeID == "G2" ? "escuela_frontal" : "individual_place_front_pin"
+        let name = switch placeID {
+        case "G2": "escuela_frontal"
+        case "G9": "escuela_manejo_pista"
+        default: "individual_place_front_pin"
+        }
+        let fileExtension = placeID == "G9" ? "webp" : "png"
         guard let url = Bundle.main.url(
             forResource: name,
-            withExtension: "png",
+            withExtension: fileExtension,
             subdirectory: "IndividualMapAssets"
-        ), let data = try? Data(contentsOf: url) else {
+        ), let imageSource = CGImageSourceCreateWithURL(url as CFURL, nil),
+           let cgImage = CGImageSourceCreateImageAtIndex(imageSource, 0, nil) else {
             image = nil
             return
         }
-        image = UIImage(data: data)
+        image = UIImage(cgImage: cgImage, scale: 1, orientation: .up)
     }
 
     var body: some View {
         GeometryReader { geometry in
             ZStack {
-                if placeID == "G2", let image {
+                if (placeID == "G2" || placeID == "G9"), let image {
                     decorativeImage(image)
                         .resizable()
                         .scaledToFill()
@@ -470,7 +481,7 @@ private struct IndividualPlaceFrontArtwork: View {
                             .foregroundColor(.adoPurpleDeep)
                             .lineLimit(1)
                         Spacer().frame(height: 6)
-                        Text("Imagen del lugar G2")
+                        Text("Imagen del lugar \(placeID)")
                             .font(.android(size: 10, weight: .regular))
                             .foregroundColor(.adoPurpleMuted)
                             .lineLimit(1)

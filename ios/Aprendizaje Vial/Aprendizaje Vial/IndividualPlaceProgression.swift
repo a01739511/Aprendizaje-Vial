@@ -14,13 +14,6 @@ struct IndividualPlacePopupState: Equatable {
     let levels: [IndividualLevelState]
 }
 
-struct IndividualGlobalProgressState: Equatable {
-    let completedLevels: Int
-    let totalLevels: Int
-    let nextLevel: Int
-    let percentage: Int
-}
-
 enum IndividualGameFlow: String, Equatable {
     case individual
     case multiplayer
@@ -72,12 +65,7 @@ struct IndividualPlaceProgression: Equatable {
     }
 
     func isPlaceUnlocked(_ placeID: String) -> Bool {
-        guard let index = IndividualPlaceManifest.places.firstIndex(where: { $0.id == placeID }) else {
-            return false
-        }
-        guard index > 0 else { return true }
-        let previousPlace = IndividualPlaceManifest.places[index - 1]
-        return maxLevelCompleted(for: previousPlace.id) >= previousPlace.levels.count
+        IndividualPlaceManifest.place(id: placeID) != nil
     }
 
     func levelState(placeID: String, level: Int) -> IndividualLevelState? {
@@ -87,12 +75,12 @@ struct IndividualPlaceProgression: Equatable {
         return IndividualLevelState(
             level: level,
             isCompleted: level <= completed,
-            isSelectable: isPlaceUnlocked(placeID) && level <= completed + 1
+            isSelectable: level <= completed + 1
         )
     }
 
     func selectableLevels(for placeID: String) -> [Int] {
-        guard let place = IndividualPlaceManifest.place(id: placeID), isPlaceUnlocked(placeID) else {
+        guard let place = IndividualPlaceManifest.place(id: placeID) else {
             return []
         }
         let next = maxLevelCompleted(for: placeID) + 1
@@ -108,29 +96,6 @@ struct IndividualPlaceProgression: Equatable {
             maxLevelCompleted: completed,
             totalLevels: place.levels.count,
             levels: place.levels.compactMap { levelState(placeID: placeID, level: $0.level) }
-        )
-    }
-
-    var globalProgress: IndividualGlobalProgressState {
-        let total = IndividualPlaceManifest.places.reduce(0) { $0 + $1.levels.count }
-        let completed = IndividualPlaceManifest.places.reduce(0) {
-            $0 + maxLevelCompleted(for: $1.id)
-        }
-        var offset = 0
-        var next = total
-        for place in IndividualPlaceManifest.places {
-            let placeCompleted = maxLevelCompleted(for: place.id)
-            if placeCompleted < place.levels.count {
-                next = offset + placeCompleted + 1
-                break
-            }
-            offset += place.levels.count
-        }
-        return IndividualGlobalProgressState(
-            completedLevels: completed,
-            totalLevels: total,
-            nextLevel: min(next, total),
-            percentage: total == 0 ? 0 : Int((Double(completed) * 100 / Double(total)).rounded())
         )
     }
 

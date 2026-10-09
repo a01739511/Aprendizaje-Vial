@@ -8,21 +8,11 @@ final class ExecutionCompositionTests: XCTestCase {
     func testMiniGameCatalogMatchesAndroidEntriesAndRejectsDuplicateIDs() {
         let expected = [
             MiniGameDefinition(id: "memorama", title: "Memorama", accentARGB: 0xFF7A45A7, artworkKey: "minigame_memorama"),
-            MiniGameDefinition(id: "memorama-2", title: "Memorama 2", accentARGB: 0xFF7A45A7, artworkKey: "minigame_memorama"),
-            MiniGameDefinition(id: "memorama-3", title: "Memorama 3", accentARGB: 0xFF7A45A7, artworkKey: "minigame_memorama"),
-            MiniGameDefinition(id: "cruza-calle", title: "Cruza la calle", accentARGB: 0xFF16A9CF, artworkKey: "minigame_cruza_calle"),
-            MiniGameDefinition(id: "cruza-calle-2", title: "Cruza la calle 2", accentARGB: 0xFF16A9CF, artworkKey: "minigame_cruza_calle"),
-            MiniGameDefinition(id: "cruza-calle-3", title: "Cruza la calle 3", accentARGB: 0xFF16A9CF, artworkKey: "minigame_cruza_calle"),
-            MiniGameDefinition(id: "puntos-calma", title: "Puntos de calma", accentARGB: 0xFF4FB5A5, artworkKey: "minigame_puntos_calma"),
-            MiniGameDefinition(id: "puntos-calma-2", title: "Puntos de calma 2", accentARGB: 0xFF4FB5A5, artworkKey: "minigame_puntos_calma"),
-            MiniGameDefinition(id: "puntos-calma-3", title: "Puntos de calma 3", accentARGB: 0xFF4FB5A5, artworkKey: "minigame_puntos_calma"),
-            MiniGameDefinition(id: "frena-tiempo", title: "Frena a tiempo", accentARGB: 0xFF1B2DBA, artworkKey: "minigame_frena_tiempo"),
-            MiniGameDefinition(id: "frena-tiempo-2", title: "Frena a tiempo 2", accentARGB: 0xFF1B2DBA, artworkKey: "minigame_frena_tiempo"),
-            MiniGameDefinition(id: "frena-tiempo-3", title: "Frena a tiempo 3", accentARGB: 0xFF1B2DBA, artworkKey: "minigame_frena_tiempo")
+            MiniGameDefinition(id: "carrera-reacciones", title: "Carrera de Reacciones", accentARGB: 0xFF1B2DBA, artworkKey: "minigame_frena_tiempo")
         ]
 
         XCTAssertEqual(MiniGameCatalog.android.games, expected)
-        XCTAssertEqual(Set(MiniGameCatalog.android.games.map(\.id)).count, 12)
+        XCTAssertEqual(Set(MiniGameCatalog.android.games.map(\.id)).count, 2)
         XCTAssertNil(MiniGameCatalog(games: [expected[0], expected[0]]))
     }
 
@@ -63,7 +53,7 @@ final class ExecutionCompositionTests: XCTestCase {
     func testMiniGameRandomSelectionIsExactUniqueAndReproducibleForAndroidRoundCounts() {
         let available = MiniGameCatalog.android.games.map(\.id)
 
-        for roundCount in [1, 3, 5] {
+        for roundCount in [1, 2] {
             let first = MiniGameRoundSelector.selectGameIDs(
                 availableGameIDs: available,
                 totalRounds: roundCount,
@@ -80,7 +70,7 @@ final class ExecutionCompositionTests: XCTestCase {
             XCTAssertTrue(first?.allSatisfy(available.contains) ?? false)
         }
 
-        XCTAssertNil(MiniGameRoundSelector.selectGameIDs(availableGameIDs: available, totalRounds: 2, seed: 42))
+        XCTAssertNil(MiniGameRoundSelector.selectGameIDs(availableGameIDs: available, totalRounds: 3, seed: 42))
         XCTAssertNil(MiniGameRoundSelector.selectGameIDs(availableGameIDs: [], totalRounds: 1, seed: 42))
         XCTAssertNil(MiniGameRoundSelector.selectGameIDs(availableGameIDs: [""], totalRounds: 1, seed: 42))
         XCTAssertNil(MiniGameRoundSelector.selectGameIDs(availableGameIDs: ["a", "a", "b"], totalRounds: 3, seed: 42))
@@ -90,7 +80,7 @@ final class ExecutionCompositionTests: XCTestCase {
     func testMiniGameHandoffPersistsValidatedOrderBeforeCallingThePlaySeam() {
         let composition = AppComposition()
         XCTAssertTrue(composition.navigate(to: .multiplayerSetup))
-        composition.settings.roundCount = 3
+        composition.settings.roundCount = 2
         XCTAssertTrue(composition.navigate(to: .miniGames))
 
         var callbacks: [[String]] = []
@@ -102,11 +92,11 @@ final class ExecutionCompositionTests: XCTestCase {
         )
         XCTAssertTrue(callbacks.isEmpty)
 
-        let expected = ["cruza-calle-2", "memorama", "puntos-calma-3"]
+        let expected = ["memorama", "carrera-reacciones"]
         var storeObservedInsideCallback: [String] = []
         XCTAssertTrue(
             composition.confirmMiniGameSelection(
-                ["unknown", "cruza-calle-2", "memorama", "puntos-calma-3"],
+                ["unknown", "memorama", "carrera-reacciones"],
                 onReady: { ids in
                     storeObservedInsideCallback = composition.selectionStore.selectedIDs
                     callbacks.append(ids)
@@ -141,15 +131,14 @@ final class ExecutionCompositionTests: XCTestCase {
         }
     }
 
-    func testManifestAndSequentialPlaceUnlocks() {
+    func testManifestAndIndependentPlaceProgression() {
         let places = IndividualPlaceManifest.places
-        XCTAssertEqual(places.map(\.id), ["G2", "G9", "G11"])
-        XCTAssertEqual(places.map(\.name), ["ESCUELA", "Laguna urbana", "Lugar G11"])
-        XCTAssertEqual(places.map(\.gameID), ["cruza-calle", "puntos-calma", "frena-tiempo"])
+        XCTAssertEqual(places.map(\.id), ["G2", "G9"])
+        XCTAssertEqual(places.map(\.name), ["ESCUELA", "Escuela de manejo"])
+        XCTAssertEqual(places.map(\.gameID), ["cruza-calle", "puntos-calma"])
         XCTAssertEqual(places.map(\.bounds), [
-            IndividualPlaceBounds(x: 9_388, y: 2_412, width: 512, height: 512),
             IndividualPlaceBounds(x: 2_413, y: 8_285, width: 512, height: 512),
-            IndividualPlaceBounds(x: 14_304, y: 9_003, width: 512, height: 512)
+            IndividualPlaceBounds(x: 9_388, y: 2_412, width: 512, height: 512)
         ])
         for place in places {
             XCTAssertEqual(place.levels.map(\.level), [1, 2, 3, 4, 5])
@@ -161,8 +150,8 @@ final class ExecutionCompositionTests: XCTestCase {
 
         var progression = IndividualPlaceProgression()
         XCTAssertEqual(progression.selectableLevels(for: "G2"), [1])
-        XCTAssertEqual(progression.selectableLevels(for: "G9"), [])
-        XCTAssertEqual(progression.selectableLevels(for: "G11"), [])
+        XCTAssertEqual(progression.selectableLevels(for: "G9"), [1, 2, 3, 4, 5])
+        XCTAssertFalse(progression.isPlaceUnlocked("G11"))
         XCTAssertNil(progression.popupState(for: "L01"))
         for level in 1...5 {
             guard let launch = progression.selectLevel(placeID: "G2", level: level) else {
@@ -180,13 +169,13 @@ final class ExecutionCompositionTests: XCTestCase {
             }
             XCTAssertTrue(progression.acceptResult(IndividualGameResult(context: launch, status: .completed)))
         }
-        XCTAssertEqual(progression.selectableLevels(for: "G11"), [1])
+        XCTAssertEqual(progression.selectableLevels(for: "G9"), [1, 2, 3, 4, 5])
     }
 
     func testTerminalResultValidationUsesOnlyTheCurrentIndividualLaunch() {
         var progression = IndividualPlaceProgression()
         XCTAssertNil(progression.selectLevel(placeID: "G2", level: 2), "Skipped levels cannot launch.")
-        XCTAssertNil(progression.selectLevel(placeID: "G9", level: 1), "Locked places cannot launch.")
+        XCTAssertTrue(progression.isPlaceUnlocked("G9"), "Every manifest place is available from the start.")
         XCTAssertNil(progression.selectLevel(placeID: "L01", level: 1), "Unknown map slots cannot launch.")
 
         guard let firstLaunch = progression.selectLevel(placeID: "G2", level: 1) else {
@@ -262,7 +251,7 @@ final class ExecutionCompositionTests: XCTestCase {
                 "The current launch must reject \(description) results."
             )
             XCTAssertEqual(progression.maxLevelCompleted(for: "G2"), 0)
-            XCTAssertEqual(progression.globalProgress.completedLevels, 0)
+            XCTAssertEqual(progression.maxLevelCompleted(for: "G2"), 0)
         }
     }
 
@@ -275,9 +264,9 @@ final class ExecutionCompositionTests: XCTestCase {
         XCTAssertTrue(activeComposition.acceptIndividualResult(
             IndividualGameResult(context: context, status: .completed)
         ))
-        XCTAssertEqual(activeComposition.individualProgression.globalProgress.completedLevels, 1)
-        XCTAssertEqual(activeComposition.individualProgression.globalProgress.nextLevel, 2)
-        XCTAssertEqual(activeComposition.individualProgression.globalProgress.percentage, 7)
+        XCTAssertEqual(activeComposition.individualProgression.maxLevelCompleted(for: "G2"), 1)
+        XCTAssertEqual(activeComposition.individualProgression.selectableLevels(for: "G2"), [1, 2])
+        XCTAssertEqual(activeComposition.individualProgression.maxLevelCompleted(for: "G9"), 0)
 
         XCTAssertTrue(activeComposition.navigate(to: .individual))
         XCTAssertEqual(activeComposition.handleBack(), .navigated(.home))
@@ -286,8 +275,8 @@ final class ExecutionCompositionTests: XCTestCase {
 
         let freshComposition = AppComposition()
         XCTAssertEqual(freshComposition.individualProgression.maxLevelCompleted(for: "G2"), 0)
-        XCTAssertEqual(freshComposition.individualProgression.globalProgress.nextLevel, 1)
-        XCTAssertEqual(freshComposition.individualProgression.globalProgress.percentage, 0)
+        XCTAssertEqual(freshComposition.individualProgression.maxLevelCompleted(for: "G2"), 0)
+        XCTAssertEqual(freshComposition.individualProgression.maxLevelCompleted(for: "G9"), 0)
     }
 
     func testIllustratedMapBundleIsPackagedForRuntimeLoading() {
@@ -306,7 +295,7 @@ final class ExecutionCompositionTests: XCTestCase {
     func testIllustratedMapManifestAndLODIndexesMatchContract() throws {
         let (manifest, packageDirectory) = try packagedIllustratedMapManifest()
         XCTAssertEqual(manifest.schemaVersion, 1)
-        XCTAssertEqual(manifest.mapVersion, "individual-terra-illustrated-v3")
+        XCTAssertEqual(manifest.mapVersion, "individual-terra-illustrated-v4")
         XCTAssertEqual(manifest.worldWidth, 19_456)
         XCTAssertEqual(manifest.worldHeight, 12_288)
         XCTAssertEqual(manifest.baseTileWorldSize, 1_024)
@@ -316,14 +305,14 @@ final class ExecutionCompositionTests: XCTestCase {
         XCTAssertEqual(manifest.minimumLod, -4)
         XCTAssertEqual(manifest.maximumLod, 0)
         XCTAssertEqual(manifest.tileCount, 311)
-        XCTAssertEqual(manifest.tilePayloadBytes, 23_989_158)
-        XCTAssertEqual(manifest.overviewBytes, 1_341_412)
-        XCTAssertEqual(manifest.illustratedImagePayloadBytes, 25_330_570)
-        XCTAssertEqual(manifest.artifacts.count, 316)
-        XCTAssertEqual(Set(manifest.artifacts.map(\.path)).count, 316)
+        XCTAssertEqual(manifest.tilePayloadBytes, 36_925_320)
+        XCTAssertEqual(manifest.overviewBytes, 2_120_620)
+        XCTAssertEqual(manifest.illustratedImagePayloadBytes, 39_045_940)
+        XCTAssertEqual(manifest.artifacts.count, 317)
+        XCTAssertEqual(Set(manifest.artifacts.map(\.path)).count, 317)
         XCTAssertEqual(
             Dictionary(grouping: manifest.artifacts, by: \.role).mapValues(\.count),
-            ["android-manifest": 1, "overview": 1, "tile": 311, "frame": 1, "place-front-artwork": 1, "place-front-pin": 1]
+            ["android-manifest": 1, "overview": 1, "tile": 311, "frame": 1, "place-front-artwork": 1, "place-front-pin": 1, "place-driving-track": 1]
         )
 
         let expectedLods: [(lod: Int, columns: Int, rows: Int, halo: Int, count: Int)] = [
@@ -379,6 +368,14 @@ final class ExecutionCompositionTests: XCTestCase {
                 96,
                 121,
                 "7cebf0d8d232bfad6c43290bb8d5e72bfc346ad93f751764b54c551240193d25"
+            ),
+            (
+                "escuela_manejo_pista.webp",
+                "place-driving-track",
+                286_080,
+                1_254,
+                1_254,
+                "8dea4fe3af75ebdaea8caa7615930104a521093ff66cb494d3ecf5a823874f30"
             )
         ]
         for expected in expectedPopupArtwork {
@@ -449,7 +446,7 @@ final class ExecutionCompositionTests: XCTestCase {
             width: CGFloat(manifest.worldWidth),
             height: CGFloat(manifest.worldHeight)
         )
-        let g2WorldBounds = CGRect(x: 9_388, y: 2_412, width: 512, height: 512)
+        let g2WorldBounds = CGRect(x: 2_413, y: 8_285, width: 512, height: 512)
         XCTAssertTrue(mapWorldBounds.contains(g2WorldBounds))
 
         let transform = IndividualMapWorldTransform(
@@ -501,7 +498,7 @@ final class ExecutionCompositionTests: XCTestCase {
         let assets = try await IllustratedMapBundle.loadInitialAssetsOffMainThread()
 
         XCTAssertFalse(assets.loadedOnMainThread)
-        XCTAssertEqual(assets.manifest.mapVersion, "individual-terra-illustrated-v3")
+        XCTAssertEqual(assets.manifest.mapVersion, "individual-terra-illustrated-v4")
         XCTAssertEqual(assets.initialTiles.count, 2)
         XCTAssertTrue(assets.initialTiles.allSatisfy { $0.id.hasPrefix("lod--4/") })
         XCTAssertGreaterThan(assets.decodedRasterBytes, 0)
@@ -660,9 +657,9 @@ final class ExecutionCompositionTests: XCTestCase {
 
     func testCupStartBuildsAndroidV1ContextWithOrderedPlayersRoundsAndStableSeed() throws {
         let configuration = try XCTUnwrap(
-            MultiplayerSetupConfiguration(playerCount: 4, mode: .teams, totalRounds: 3)
+            MultiplayerSetupConfiguration(playerCount: 4, mode: .teams, totalRounds: 2)
         )
-        let selectedIDs = ["memorama", "cruza-calle-2", "frena-tiempo"]
+        let selectedIDs = ["memorama", "carrera-reacciones"]
         let cup = try XCTUnwrap(
             CupFlowController.start(
                 sessionID: "cup-fixed",
@@ -687,7 +684,7 @@ final class ExecutionCompositionTests: XCTestCase {
         XCTAssertEqual(context.corners, [.bottomRight, .topLeft, .topRight, .bottomLeft])
         XCTAssertEqual(context.teams, ["P1": "right", "P2": "left", "P3": "right", "P4": "left"])
         XCTAssertEqual(context.currentRound, 1)
-        XCTAssertEqual(context.totalRounds, 3)
+        XCTAssertEqual(context.totalRounds, 2)
         XCTAssertEqual(context.seed, 1_202_935_589, "Kotlin's signed UTF-16 String.hashCode is widened to Long.")
         XCTAssertNil(context.placeID, "Cup launches have no individual place identity.")
     }
@@ -711,15 +708,6 @@ final class ExecutionCompositionTests: XCTestCase {
             configuration: threeRoundConfiguration,
             roundGameIDs: ["Memorama", "cruza-calle", "frena-tiempo"]
         ))
-        let unsupportedConfiguration = try XCTUnwrap(
-            MultiplayerSetupConfiguration(playerCount: 2, mode: .noTeams, totalRounds: 2)
-        )
-        XCTAssertNil(CupFlowController.start(
-            sessionID: "cup-unsupported-count",
-            configuration: unsupportedConfiguration,
-            roundGameIDs: ["memorama", "cruza-calle"]
-        ))
-
         XCTAssertNil(CupGameResult(
             sessionID: "cup-1",
             gameID: "memorama",
@@ -729,7 +717,7 @@ final class ExecutionCompositionTests: XCTestCase {
         XCTAssertNil(CupGameResult.error(sessionID: "cup-1", gameID: "memorama", message: "  "))
         XCTAssertNil(CupGameResult.completed(sessionID: "cup-1", gameID: "memorama", points: [" ": 1]))
 
-        let availableIDs = MiniGameCatalog.android.games.map(\.id)
+        let availableIDs = ["memorama", "carrera-reacciones", "fixture-game-3", "fixture-game-4", "fixture-game-5"]
         for roundCount in [1, 3, 5] {
             let configuration = try XCTUnwrap(
                 MultiplayerSetupConfiguration(playerCount: 2, mode: .noTeams, totalRounds: roundCount)
@@ -785,20 +773,20 @@ final class ExecutionCompositionTests: XCTestCase {
             makeCupSessionID: { "cup-sync-initial" }
         )
         XCTAssertTrue(composition.navigate(to: .multiplayerSetup))
-        composition.settings.roundCount = 3
+        composition.settings.roundCount = 2
         XCTAssertTrue(composition.navigate(to: .miniGames))
 
-        let selectedIDs = ["memorama", "memorama-2", "memorama-3"]
+        let selectedIDs = ["memorama", "carrera-reacciones"]
         XCTAssertTrue(composition.startMultiplayerCup(roundGameIDs: selectedIDs))
 
         XCTAssertEqual(composition.route, .cupGameplay)
-        XCTAssertEqual(host.contexts.map(\.gameID), ["memorama", "memorama-2"])
+        XCTAssertEqual(host.contexts.map(\.gameID), ["memorama", "carrera-reacciones"])
         XCTAssertEqual(host.contexts.map(\.currentRound), [1, 2])
         XCTAssertEqual(composition.cupGameplayContext, host.contexts.last)
-        XCTAssertEqual(composition.cupController?.currentGameID, "memorama-2")
+        XCTAssertEqual(composition.cupController?.currentGameID, "carrera-reacciones")
     }
 
-    func testCompletedCupResultsAdvanceInOrderAndTheLastRoundReturnsToSetup() throws {
+    func testCompletedCupResultsAdvanceInOrderAndTheLastRoundReturnsHome() throws {
         let host = RecordingCupGameplayHost()
         let composition = AppComposition(
             cupGameplayHost: host,
@@ -807,9 +795,9 @@ final class ExecutionCompositionTests: XCTestCase {
         XCTAssertTrue(composition.navigate(to: .multiplayerSetup))
         composition.settings.playerCount = 3
         composition.settings.teamMode = .teams
-        composition.settings.roundCount = 3
+        composition.settings.roundCount = 2
         XCTAssertTrue(composition.navigate(to: .miniGames))
-        let selectedIDs = ["memorama", "cruza-calle-2", "puntos-calma-3"]
+        let selectedIDs = ["memorama", "carrera-reacciones"]
         XCTAssertTrue(composition.startMultiplayerCup(roundGameIDs: selectedIDs))
         let firstContext = try XCTUnwrap(host.contexts.first)
         XCTAssertEqual(firstContext.sessionID, "cup-round-trip")
@@ -822,9 +810,9 @@ final class ExecutionCompositionTests: XCTestCase {
         )), launchIndex: 0)
         XCTAssertEqual(composition.route, .cupGameplay)
         XCTAssertEqual(host.contexts.count, 2)
-        XCTAssertEqual(host.contexts[1].gameID, "cruza-calle-2")
+        XCTAssertEqual(host.contexts[1].gameID, "carrera-reacciones")
         XCTAssertEqual(host.contexts[1].currentRound, 2)
-        XCTAssertEqual(host.contexts[1].totalRounds, 3)
+        XCTAssertEqual(host.contexts[1].totalRounds, 2)
 
         host.emit(try XCTUnwrap(CupGameResult.completed(
             sessionID: firstContext.sessionID,
@@ -838,21 +826,18 @@ final class ExecutionCompositionTests: XCTestCase {
             gameID: secondContext.gameID,
             points: ["right": 3]
         )), launchIndex: 1)
-        XCTAssertEqual(host.contexts.count, 3)
-        XCTAssertEqual(host.contexts[2].gameID, "puntos-calma-3")
-        XCTAssertEqual(host.contexts[2].currentRound, 3)
-
-        let finalContext = host.contexts[2]
+        XCTAssertEqual(host.contexts.count, 2)
+        let finalContext = host.contexts[1]
         host.emit(try XCTUnwrap(CupGameResult.completed(
             sessionID: finalContext.sessionID,
             gameID: finalContext.gameID,
             points: ["right": 4]
-        )), launchIndex: 2)
-        XCTAssertEqual(composition.route, .multiplayerSetup)
+        )), launchIndex: 1)
+        XCTAssertEqual(composition.route, .home)
         XCTAssertNil(composition.cupController)
         XCTAssertNil(composition.cupGameplayContext)
         XCTAssertNil(host.activeContext)
-        XCTAssertEqual(composition.selectionStore.selectedIDs, selectedIDs)
+        XCTAssertEqual(composition.selectionStore.selectedIDs, [])
     }
 
     func testForeignFutureStaleErrorAndBadScoringResultsDoNotAdvanceCup() throws {
@@ -907,7 +892,7 @@ final class ExecutionCompositionTests: XCTestCase {
         XCTAssertEqual(cup.currentRound, 2)
     }
 
-    func testActiveCupCancellationBackAndTemporaryExitUseTheirAndroidDestinations() throws {
+    func testActiveCupFinishReturnsHomeAndResetsSetupDraft() throws {
         let output = RecordingSessionAudioOutput()
         let audio = AudioSessionController(
             playlist: AudioPlaylist(
@@ -938,12 +923,14 @@ final class ExecutionCompositionTests: XCTestCase {
         XCTAssertEqual(output.pauseCount, 1)
 
         XCTAssertTrue(composition.finishCupGameplayPlaceholder())
-        XCTAssertEqual(composition.route, .multiplayerSetup)
+        XCTAssertEqual(composition.route, .home)
         XCTAssertNil(composition.cupController)
         XCTAssertNil(host.activeContext)
-        XCTAssertEqual(composition.selectionStore.selectedIDs, ["memorama"])
-        XCTAssertEqual(audio.destination, .multiplayerSetup)
+        XCTAssertEqual(composition.selectionStore.selectedIDs, [])
+        XCTAssertEqual(audio.destination, .home)
         XCTAssertEqual(output.resumeOffsets, [4_321])
+        XCTAssertTrue(composition.navigate(to: .multiplayerSetup))
+        composition.settings.roundCount = 1
         XCTAssertTrue(composition.navigate(to: .miniGames))
         XCTAssertTrue(composition.startMultiplayerCup(roundGameIDs: ["memorama"]))
         let secondLaunch = try XCTUnwrap(host.activeContext)
@@ -988,7 +975,7 @@ final class ExecutionCompositionTests: XCTestCase {
             gameID: launchContext.gameID
         )), launchIndex: 0)
         XCTAssertEqual(composition.route, .home)
-        XCTAssertEqual(composition.individualProgression.globalProgress.completedLevels, 0)
+        XCTAssertEqual(composition.individualProgression.maxLevelCompleted(for: "G2"), 0)
     }
 
     func testGeneratedCupSessionIDsMatchAndroidLowercaseUUIDShape() throws {
@@ -1078,13 +1065,14 @@ final class ExecutionCompositionTests: XCTestCase {
             XCTAssertEqual(image.size.width / image.size.height, expectedRatio, accuracy: 0.02, name)
         }
 
-        let expectedRasterAssets: [(String, String, Int, Int)] = [
-            ("escuela_frontal", "3a6ff342d2eb51c4c47012d6706f79dcc5b137c9bad8f3e23a62063c6d86b005", 1_254, 1_254),
-            ("individual_place_front_pin", "7cebf0d8d232bfad6c43290bb8d5e72bfc346ad93f751764b54c551240193d25", 96, 121)
+        let expectedRasterAssets: [(String, String, String, Int, Int)] = [
+            ("escuela_frontal", "png", "3a6ff342d2eb51c4c47012d6706f79dcc5b137c9bad8f3e23a62063c6d86b005", 1_254, 1_254),
+            ("individual_place_front_pin", "png", "7cebf0d8d232bfad6c43290bb8d5e72bfc346ad93f751764b54c551240193d25", 96, 121),
+            ("escuela_manejo_pista", "webp", "8dea4fe3af75ebdaea8caa7615930104a521093ff66cb494d3ecf5a823874f30", 1_254, 1_254)
         ]
-        for (name, expectedHash, expectedWidth, expectedHeight) in expectedRasterAssets {
+        for (name, fileExtension, expectedHash, expectedWidth, expectedHeight) in expectedRasterAssets {
             let url = try XCTUnwrap(
-                Bundle.main.url(forResource: name, withExtension: "png", subdirectory: "IndividualMapAssets"),
+                Bundle.main.url(forResource: name, withExtension: fileExtension, subdirectory: "IndividualMapAssets"),
                 "The popup should package the local \(name) artwork."
             )
             let data = try Data(contentsOf: url)
@@ -1381,7 +1369,7 @@ final class ExecutionCompositionTests: XCTestCase {
 
         XCTAssertEqual(
             composition.settings,
-            RunSettings(musicEnabled: true, playerCount: 2, teamMode: .noTeams, roundCount: 3)
+            RunSettings(musicEnabled: true, playerCount: 2, teamMode: .noTeams, roundCount: 2)
         )
         XCTAssertTrue(composition.audioSession.musicEnabled)
     }
@@ -1399,7 +1387,7 @@ final class ExecutionCompositionTests: XCTestCase {
         XCTAssertEqual(composition.route, .multiplayerSetup)
         XCTAssertEqual(
             composition.settings,
-            RunSettings(musicEnabled: false, playerCount: 2, teamMode: .noTeams, roundCount: 3),
+            RunSettings(musicEnabled: false, playerCount: 2, teamMode: .noTeams, roundCount: 2),
             "Starting multiplayer from HOME resets the setup draft but preserves the independent music toggle."
         )
         XCTAssertEqual(composition.selectionStore.selectedIDs, [])
@@ -1636,7 +1624,7 @@ final class ExecutionCompositionTests: XCTestCase {
         XCTAssertTrue(composition.navigate(to: .multiplayerSetup))
         XCTAssertTrue(composition.navigate(to: .miniGames))
         XCTAssertTrue(composition.startMultiplayerCup(
-            roundGameIDs: ["memorama", "memorama-2", "memorama-3"]
+            roundGameIDs: ["memorama", "carrera-reacciones"]
         ))
 
         let launchContext = try XCTUnwrap(composition.cupGameplayContext)
@@ -1663,7 +1651,7 @@ final class ExecutionCompositionTests: XCTestCase {
         XCTAssertTrue(output.resumeOffsets.isEmpty)
 
         XCTAssertTrue(composition.finishCupGameplayPlaceholder())
-        XCTAssertEqual(composition.route, .multiplayerSetup)
+        XCTAssertEqual(composition.route, .home)
         XCTAssertNil(host.activeContext)
         XCTAssertEqual(host.releaseCount, releaseCountBeforeLifecycleChange + 1)
         XCTAssertEqual(output.resumeOffsets, [4_321], "Leaving gameplay resumes the paused track at its saved position once.")
@@ -1696,7 +1684,7 @@ final class ExecutionCompositionTests: XCTestCase {
         XCTAssertNotNil(context)
         XCTAssertEqual(composition.route, .individualGameplay)
         XCTAssertEqual(composition.individualProgression.activeLaunch, context)
-        XCTAssertEqual(composition.individualProgression.globalProgress.completedLevels, 0)
+        XCTAssertEqual(composition.individualProgression.maxLevelCompleted(for: "G2"), 0)
         XCTAssertEqual(audio.destination, .individualGameplay)
         XCTAssertEqual(output.pauseCount, 1)
 
@@ -1706,7 +1694,7 @@ final class ExecutionCompositionTests: XCTestCase {
         XCTAssertNil(gameplayHost.activeContext)
         XCTAssertEqual(gameplayHost.releaseCount, 1)
         XCTAssertEqual(composition.individualProgression.activeLaunch, context)
-        XCTAssertEqual(composition.individualProgression.globalProgress.completedLevels, 0)
+        XCTAssertEqual(composition.individualProgression.maxLevelCompleted(for: "G2"), 0)
         XCTAssertEqual(audio.destination, .individualMap)
         XCTAssertEqual(output.resumeOffsets, [4_321])
     }
@@ -1733,11 +1721,11 @@ final class ExecutionCompositionTests: XCTestCase {
         gameplayHost.emit(IndividualGameResult(context: foreign, status: .completed), launchIndex: 0)
         XCTAssertEqual(composition.route, .individualGameplay)
         XCTAssertEqual(composition.individualProgression.activeLaunch, first)
-        XCTAssertEqual(composition.individualProgression.globalProgress.completedLevels, 0)
+        XCTAssertEqual(composition.individualProgression.maxLevelCompleted(for: "G2"), 0)
 
         gameplayHost.emit(IndividualGameResult(context: first, status: .cancelled), launchIndex: 0)
         XCTAssertEqual(composition.route, .individual)
-        XCTAssertEqual(composition.individualProgression.globalProgress.completedLevels, 0)
+        XCTAssertEqual(composition.individualProgression.maxLevelCompleted(for: "G2"), 0)
 
         XCTAssertTrue(composition.launchIndividualGameplay(placeID: "G2", level: 1))
         guard let second = gameplayHost.activeContext else {
