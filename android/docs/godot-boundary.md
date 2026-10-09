@@ -82,10 +82,11 @@ un dispositivo.
 
 ## Registro actual y placeholder
 
-`GodotGameRegistry.default()` registra los doce IDs que expone el catálogo
-seleccionable y el ID diagnóstico `tracer`. Todos apuntan de forma lazy a
-`res://scenes/Tracer.tscn`; resolver el registro no carga la escena. Una prueba
-de contrato exige que cada entrada seleccionable resuelva a esa escena temporal.
+`GodotGameRegistry.default()` registra los dos IDs del catálogo multijugador,
+los `gameId` de los dos lugares individuales y el ID diagnóstico `tracer`.
+Todos apuntan de forma lazy a `res://scenes/Tracer.tscn`; resolver el registro
+no carga la escena. Una prueba de contrato exige que cada entrada seleccionable
+y cada lugar individual resuelvan a esa escena temporal.
 El host UI todavía muestra `GameplayPlaceholder` con overlay blanco y un botón
 temporal. Por ello el Android observado demuestra el límite de integración y
 el flujo de resultado, pero no demuestra gameplay educativo final dentro de
@@ -102,8 +103,9 @@ La revisión coordinada con su agente identificó el Framework Godot
 `0.1.0-prototype`, cuya entrada tipada es
 `ActivityHost.start_activity(ActivityConfig)`. No incluye un adaptador para el
 protocolo Android v1 (`start_game`, `hostReady`, `publishResult`), ni se
-confirmó el mapa de cada `gameId` a su escena real. Los doce IDs seleccionables
-y el ID diagnóstico Android siguen apuntando a `Tracer.tscn`.
+confirmó el mapa de cada `gameId` a su escena real. Los dos IDs seleccionables,
+los dos juegos individuales y el ID diagnóstico Android siguen apuntando a
+`Tracer.tscn`.
 
 También hay dos datos de dominio que deben cerrarse al acordar ese adaptador:
 Android envía `player_id`, `corner` y `team_id`, pero no nombre de jugador; su

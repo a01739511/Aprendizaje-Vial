@@ -139,7 +139,7 @@ data class MultiplayerSetupShellSpec(
 
 fun multiplayerSetupShellSpec(destination: AppDestination): MultiplayerSetupShellSpec = when (destination) {
     AppDestination.MULTIPLAYER_SETUP -> MultiplayerSetupShellSpec(
-        title = "CONFIGURA TU PARTIDA",
+        title = "CONFIGURACIÓN DE PARTIDA",
         backDestination = AppDestination.HOME
     )
 
@@ -267,8 +267,10 @@ internal fun MultiplayerSetupDestinationContent(
     val resolvedAnimationProfile = animationProfile
         ?: AnimationProfileProvider.rememberCurrent(LocalContext.current)
     val availableRoundOptions = roundOptionsFor(
-        miniGameCount = miniGameCatalog.games.size,
-        supportedRoundOptions = setupCatalog.roundCounts
+        miniGameCount = miniGameCatalog.games.count {
+            miniGameArtworkResource(it.artworkKey) != null
+        },
+        setupCatalog = setupCatalog
     )
     val safeRounds = availableRoundOptions.minByOrNull { abs(it - rounds) } ?: 1
     LaunchedEffect(rounds, safeRounds) {
@@ -446,14 +448,14 @@ private data class MiniGameOption(
 /** Converts the platform-neutral ARGB integer to Compose's Android color form. */
 internal fun miniGameAccentColor(accentArgb: Long): Color = Color(accentArgb.toInt())
 
+private fun miniGameArtworkResource(artworkKey: String): Int? = when (artworkKey) {
+    "minigame_memorama" -> R.drawable.minigame_memorama
+    "minigame_carrera_reacciones" -> R.drawable.minigame_frena_tiempo
+    else -> null
+}
+
 private fun toMiniGameOption(definition: MiniGameDefinition): MiniGameOption? {
-    val artworkRes = when (definition.artworkKey) {
-        "minigame_memorama" -> R.drawable.minigame_memorama
-        "minigame_cruza_calle" -> R.drawable.minigame_cruza_calle
-        "minigame_puntos_calma" -> R.drawable.minigame_puntos_calma
-        "minigame_frena_tiempo" -> R.drawable.minigame_frena_tiempo
-        else -> return null
-    }
+    val artworkRes = miniGameArtworkResource(definition.artworkKey) ?: return null
     return MiniGameOption(
         id = definition.id,
         title = definition.title,
@@ -465,10 +467,8 @@ private fun toMiniGameOption(definition: MiniGameDefinition): MiniGameOption? {
 
 private fun roundOptionsFor(
     miniGameCount: Int,
-    supportedRoundOptions: List<Int>
-): List<Int> = supportedRoundOptions.filter {
-    it in CupRoundSelector.supportedRoundCounts && it <= miniGameCount
-}
+    setupCatalog: MultiplayerSetupCatalog
+): List<Int> = setupCatalog.availableRoundCounts(miniGameCount)
 
 @Composable
 fun MiniGameListScreen(
@@ -568,7 +568,7 @@ private fun MiniGameListScreenImpl(
     val availableMiniGames = catalog.games.mapNotNull(::toMiniGameOption)
     val validRoundOptions = roundOptionsFor(
         miniGameCount = availableMiniGames.size,
-        supportedRoundOptions = setupCatalog.roundCounts
+        setupCatalog = setupCatalog
     )
     val selectionLimit = rounds.takeIf { it in validRoundOptions } ?: 0
     var showRandomScreen by rememberSaveable { mutableStateOf(false) }
@@ -832,9 +832,10 @@ private fun MiniGameGridPanel(
                 (cardSizingWidth.value + gridHorizontalSpacing.value) /
                     (compactMinimumCardWidth.value + gridHorizontalSpacing.value)
                 ).toInt()
-            // A compact screen gets one centered row only when six cards can
-            // fit at a readable width. Otherwise the catalog remains two rows.
-            val usesSingleRow = compact && miniGames.size > 5 && visibleCardsAtMinimumWidth > 5
+            val usesLeftAlignedTopRow = miniGames.size <= 2
+            // Larger compact catalogs use one row only when six cards fit clearly.
+            val usesSingleRow = usesLeftAlignedTopRow ||
+                (compact && miniGames.size > 5 && visibleCardsAtMinimumWidth > 5)
             val verticalTargetCardWidth = (contentHeight - 42.dp).coerceAtLeast(120.dp)
             val visibleCardsAtVerticalTarget = (
                 (cardSizingWidth.value + gridHorizontalSpacing.value) /
@@ -871,7 +872,16 @@ private fun MiniGameGridPanel(
             val compactTwoRowCardWidth = (
                 ((contentHeight - gridVerticalSpacing) / 2) - 42.dp
             ).coerceIn(88.dp, 132.dp)
-            val singleRowCardWidth = cardWidth.coerceAtLeast(96.dp)
+            val singleRowCardWidth = if (usesLeftAlignedTopRow) {
+                val maximumCardWidth = if (compact) {
+                    compactTwoRowCardWidth
+                } else {
+                    verticalTargetCardWidth
+                }
+                minOf(cardWidth.coerceAtLeast(96.dp), maximumCardWidth)
+            } else {
+                cardWidth.coerceAtLeast(96.dp)
+            }
             val rowCardWidth = if (usesSingleRow) singleRowCardWidth
             else if (compact) compactTwoRowCardWidth else cardWidth
             val rowColumnCount = if (usesSingleRow) {
@@ -893,7 +903,11 @@ private fun MiniGameGridPanel(
                     modifier = Modifier
                         .fillMaxSize()
                         .padding(horizontal = horizontalInset, vertical = verticalInset),
-                    contentAlignment = Alignment.Center
+                    contentAlignment = if (usesLeftAlignedTopRow) {
+                        Alignment.TopStart
+                    } else {
+                        Alignment.Center
+                    }
                 ) {
                     if (usesSingleRow) {
                         Row(
@@ -911,7 +925,11 @@ private fun MiniGameGridPanel(
                                 ),
                             horizontalArrangement = Arrangement.spacedBy(
                                 gridHorizontalSpacing,
-                                if (needsHorizontalScroll) Alignment.Start else Alignment.CenterHorizontally
+                                if (needsHorizontalScroll || usesLeftAlignedTopRow) {
+                                    Alignment.Start
+                                } else {
+                                    Alignment.CenterHorizontally
+                                }
                             ),
                             verticalAlignment = Alignment.CenterVertically
                         ) {
@@ -1168,6 +1186,8 @@ private fun MiniGameScrollHintArrow(pointsLeft: Boolean) {
     }
 }
 
+private val miniGameCardReferenceSize = 132.dp
+
 @Composable
 private fun MiniGameCard(
     game: MiniGameOption,
@@ -1199,6 +1219,7 @@ private fun MiniGameCard(
         } else {
             maxWidth
         }
+        val cardScale = (squareSize / miniGameCardReferenceSize).coerceIn(.75f, 1.5f)
         Column(
             modifier = if (fitToHeight) Modifier.fillMaxSize() else Modifier,
             horizontalAlignment = Alignment.CenterHorizontally,
@@ -1239,12 +1260,12 @@ private fun MiniGameCard(
                         Surface(
                             modifier = Modifier
                                 .align(Alignment.TopStart)
-                                .padding(6.dp)
-                                .size(32.dp)
+                                .padding(6.dp * cardScale)
+                                .size(32.dp * cardScale)
                                 .alpha(selectionFraction),
                             shape = CircleShape,
                             color = AdoRed,
-                            border = BorderStroke(2.dp, AdoWhite)
+                            border = BorderStroke(2.dp * cardScale, AdoWhite)
                         ) {
                             Box(contentAlignment = Alignment.Center) {
                                 Text(
@@ -1252,14 +1273,14 @@ private fun MiniGameCard(
                                     color = AdoWhite,
                                     fontFamily = SetupFont,
                                     fontWeight = FontWeight.ExtraBold,
-                                    fontSize = 18.sp
+                                    fontSize = 18.sp * cardScale
                                 )
                             }
                         }
                     }
                 }
             }
-            Spacer(Modifier.height(8.dp))
+            Spacer(Modifier.height(8.dp * cardScale))
             Text(
                 text = game.title,
                 modifier = Modifier
@@ -1268,9 +1289,9 @@ private fun MiniGameCard(
                 color = AdoWhite,
                 fontFamily = SetupFont,
                 fontWeight = FontWeight.ExtraBold,
-                fontSize = 13.sp,
+                fontSize = 13.sp * cardScale,
                 style = TextStyle(
-                    lineHeight = 16.sp,
+                    lineHeight = 16.sp * cardScale,
                     platformStyle = PlatformTextStyle(includeFontPadding = false)
                 ),
                 maxLines = 1,
@@ -1462,10 +1483,7 @@ private fun MiniGameRandomScreen(
     var isSpinning by remember(gameSignature, reelCount, seed) { mutableStateOf(false) }
 
     LaunchedEffect(gameSignature, reelCount, seed) {
-        if (
-            rounds !in CupRoundSelector.supportedRoundCounts ||
-                miniGames.size < rounds
-        ) {
+        if (rounds <= 0 || miniGames.size < rounds) {
             onSelectionConfirmed(emptyList())
             return@LaunchedEffect
         }
@@ -1704,15 +1722,17 @@ private fun SetupHeader(
                 modifier = Modifier.fillMaxSize(),
                 label = "setup-header-title"
             ) { animatedTitle ->
-                Text(
-                    text = animatedTitle,
-                    color = AdoWhite,
-                    fontFamily = SetupFont,
-                    fontWeight = FontWeight.ExtraBold,
-                    fontSize = if (compact) 20.sp else 28.sp,
-                    textAlign = TextAlign.Center,
-                    modifier = Modifier.fillMaxWidth()
-                )
+                Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                    Text(
+                        text = animatedTitle,
+                        color = AdoWhite,
+                        fontFamily = SetupFont,
+                        fontWeight = FontWeight.ExtraBold,
+                        fontSize = if (compact) 20.sp else 28.sp,
+                        textAlign = TextAlign.Center,
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                }
             }
         }
     }
@@ -2082,6 +2102,7 @@ private fun RoundsSelector(
     val visualFraction = remember(availableValues) { Animatable(targetFraction) }
     val animationScope = rememberCoroutineScope()
     val latestOnValueChange = rememberUpdatedState(onValueChange)
+    val latestPlayInteractionSound = rememberUpdatedState(LocalInteractiveButtonSound.current)
     val thumbSize = if (compact) 40.dp else 52.dp
     val sliderHeight = if (compact) 44.dp else 58.dp
     val density = LocalDensity.current
@@ -2107,6 +2128,7 @@ private fun RoundsSelector(
     }
 
     fun selectRound(rounds: Int) {
+        if (rounds != requestedRounds) latestPlayInteractionSound.value?.invoke()
         requestedRounds = rounds
         settleRequest += 1
         latestOnValueChange.value(rounds)

@@ -43,7 +43,7 @@ class PatternDiagnosticFlowTest {
             composeTestRule.waitForText("MULTIJUGADOR")
             composeTestRule.holdForPatternObservation()
             composeTestRule.onNodeWithText("MULTIJUGADOR").performClick()
-            composeTestRule.waitForText("CONFIGURA TU PARTIDA")
+            composeTestRule.waitForText("CONFIGURACIÓN DE PARTIDA")
             composeTestRule.holdForPatternObservation()
             pressBack()
             composeTestRule.waitForText("MULTIJUGADOR")

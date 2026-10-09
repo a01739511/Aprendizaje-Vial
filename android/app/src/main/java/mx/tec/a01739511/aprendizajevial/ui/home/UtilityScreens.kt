@@ -19,9 +19,11 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.lazy.grid.GridCells
@@ -89,6 +91,7 @@ private data class FundacionInfoMetrics(
     val headerHeight: androidx.compose.ui.unit.Dp,
     val contentHorizontalPadding: androidx.compose.ui.unit.Dp,
     val contentVerticalPadding: androidx.compose.ui.unit.Dp,
+    val contentBottomPadding: androidx.compose.ui.unit.Dp,
     val introFontSize: Float,
     val introLineHeight: Float,
     val introToSectionSpacing: androidx.compose.ui.unit.Dp,
@@ -133,6 +136,7 @@ private fun fundacionInfoMetrics(
             headerHeight = 68.dp,
             contentHorizontalPadding = 18.dp,
             contentVerticalPadding = 10.dp,
+            contentBottomPadding = 10.dp,
             introFontSize = 13f,
             introLineHeight = 17f,
             introToSectionSpacing = 9.dp,
@@ -162,6 +166,7 @@ private fun fundacionInfoMetrics(
             headerHeight = 114.dp,
             contentHorizontalPadding = 54.dp,
             contentVerticalPadding = 32.dp,
+            contentBottomPadding = 16.dp,
             introFontSize = 18f,
             introLineHeight = 25f,
             introToSectionSpacing = 24.dp,
@@ -278,19 +283,22 @@ fun FundacionAdoInfoPopup(
             onDismiss = requestDismiss,
             modalModifier = Modifier
                 .fillMaxWidth(metrics.popupGeometry.widthFraction)
-                .fillMaxHeight(metrics.popupGeometry.heightFraction)
+                .heightIn(max = maxHeight * metrics.popupGeometry.heightFraction)
                 .popupScaleFade(
                     progress = { transitionProgress.value },
                     initialScale = openingPlan.start.scale
-                )
+                ),
+            contentWrapsHeight = true
         ) {
             FundacionAdoInfoHeader(metrics = metrics, onDismiss = requestDismiss)
             Column(
                 modifier = Modifier
-                    .fillMaxSize()
+                    .fillMaxWidth()
                     .padding(
-                        horizontal = metrics.contentHorizontalPadding,
-                        vertical = metrics.contentVerticalPadding
+                        start = metrics.contentHorizontalPadding,
+                        top = metrics.contentVerticalPadding,
+                        end = metrics.contentHorizontalPadding,
+                        bottom = metrics.contentBottomPadding
                     ),
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
@@ -468,6 +476,7 @@ fun AdoPopupShell(
     modifier: Modifier = Modifier,
     onDismiss: () -> Unit,
     modalModifier: Modifier,
+    contentWrapsHeight: Boolean = false,
     content: @Composable androidx.compose.foundation.layout.ColumnScope.() -> Unit
 ) {
     Box(
@@ -485,7 +494,12 @@ fun AdoPopupShell(
             color = AdoWhite,
             border = BorderStroke(1.dp, AdoPurpleLight.copy(alpha = .70f))
         ) {
-            Column(Modifier.fillMaxSize(), content = content)
+            val contentModifier = if (contentWrapsHeight) {
+                Modifier.fillMaxWidth().wrapContentHeight()
+            } else {
+                Modifier.fillMaxSize()
+            }
+            Column(contentModifier, content = content)
         }
     }
 }

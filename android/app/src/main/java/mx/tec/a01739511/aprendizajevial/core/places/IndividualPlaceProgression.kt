@@ -9,10 +9,6 @@ import mx.tec.a01739511.aprendizajevial.core.minigames.GameResultStatus
 import mx.tec.a01739511.aprendizajevial.core.minigames.PlayerCorner
 import mx.tec.a01739511.aprendizajevial.core.navigation.AppRoute
 import mx.tec.a01739511.aprendizajevial.core.progress.IndividualProgress
-import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.asStateFlow
-import kotlin.math.roundToInt
 
 /** Public state for one level as shown by the single place popup. */
 data class IndividualLevelState(
@@ -39,42 +35,17 @@ data class IndividualPlacePopupState(
     val levels: List<IndividualLevelState>
 )
 
-/** Stable global progress derived from the ordered individual place manifest. */
-data class IndividualGlobalProgressState(
-    val maxLevelsCompletedByPlace: Map<String, Int>,
-    val completedLevels: Int,
-    val totalLevels: Int,
-    val nextLevel: Int,
-    val percentage: Int
-) {
-    val isComplete: Boolean
-        get() = completedLevels >= totalLevels
-}
-
 /** Android-owned unlock, level selection and launch rules for the individual map. */
 class IndividualPlaceProgression(
     val manifest: IndividualPlaceManifest,
     val progress: IndividualProgress
 ) {
-    private val globalStateMutable = MutableStateFlow(deriveGlobalState())
-
-    /** Observable global state; it changes only when a completion advances progress. */
-    val globalState: StateFlow<IndividualGlobalProgressState> =
-        globalStateMutable.asStateFlow()
-
     fun maxLevelCompleted(placeId: String): Int =
         manifest.place(placeId)?.let { place ->
             progress.maxLevelCompleted(place.placeId).coerceIn(0, place.levels.size)
         } ?: 0
 
-    fun isPlaceUnlocked(placeId: String): Boolean {
-        val index = manifest.places.indexOfFirst { it.placeId == placeId }
-        if (index < 0) return false
-        if (index == 0) return true
-
-        val previousPlace = manifest.places[index - 1]
-        return maxLevelCompleted(previousPlace.placeId) >= previousPlace.levels.size
-    }
+    fun isPlaceUnlocked(placeId: String): Boolean = manifest.place(placeId) != null
 
     fun levelState(placeId: String, level: Int): IndividualLevelState? {
         val place = manifest.place(placeId) ?: return null
@@ -84,14 +55,12 @@ class IndividualPlaceProgression(
         return IndividualLevelState(
             level = level,
             isCompleted = level <= maxCompleted,
-            isSelectable = isPlaceUnlocked(placeId) && level <= maxCompleted + 1
+            isSelectable = level <= maxCompleted + 1
         )
     }
 
     fun selectableLevels(placeId: String): List<Int> {
         val place = manifest.place(placeId) ?: return emptyList()
-        if (!isPlaceUnlocked(placeId)) return emptyList()
-
         val maxCompleted = maxLevelCompleted(placeId)
         return (1..place.levels.size)
             .filter { level -> level <= maxCompleted + 1 }
@@ -111,7 +80,7 @@ class IndividualPlaceProgression(
                     IndividualLevelState(
                         level = level.level,
                         isCompleted = level.level <= maxCompleted,
-                        isSelectable = unlocked && level.level <= maxCompleted + 1
+                        isSelectable = level.level <= maxCompleted + 1
                     )
                 }
             )
@@ -134,16 +103,14 @@ class IndividualPlaceProgression(
     /** Records a valid completion without allowing a skipped level or regression. */
     fun completeLevel(placeId: String, level: Int): Boolean {
         val place = manifest.place(placeId) ?: return false
-        if (!isPlaceUnlocked(placeId) || level !in selectableLevels(placeId)) return false
-        val advanced = progress.completeLevel(place.placeId, level)
-        if (advanced) globalStateMutable.value = deriveGlobalState()
-        return advanced
+        if (level !in selectableLevels(placeId)) return false
+        return progress.completeLevel(place.placeId, level)
     }
 
     /**
      * Accepts one terminal individual result only when its route context is
      * complete and matches the result identity. Invalid terminal states do not
-     * affect local or global progression.
+     * affect progression for that place.
      */
     fun acceptResult(context: GameLaunchContext, result: GameResult): Boolean {
         val placeId = context.placeId ?: return false
@@ -197,33 +164,6 @@ class IndividualPlaceProgression(
         )
         place.gameDefinition.requireSupported(context)
         return AppRoute.Gameplay(context)
-    }
-
-    private fun deriveGlobalState(): IndividualGlobalProgressState {
-        val maxLevelsByPlace = manifest.places.associate { place ->
-            place.placeId to maxLevelCompleted(place.placeId)
-        }
-        val totalLevels = manifest.places.sumOf { it.levels.size }
-        val completedLevels = maxLevelsByPlace.values.sum()
-        var nextLevel = totalLevels
-        var globalLevel = 1
-        for (place in manifest.places) {
-            val completed = maxLevelsByPlace.getValue(place.placeId)
-            if (completed < place.levels.size) {
-                nextLevel = globalLevel + completed
-                break
-            }
-            globalLevel += place.levels.size
-        }
-        return IndividualGlobalProgressState(
-            maxLevelsCompletedByPlace = Collections.unmodifiableMap(maxLevelsByPlace),
-            completedLevels = completedLevels,
-            totalLevels = totalLevels,
-            nextLevel = nextLevel.coerceAtMost(totalLevels),
-            percentage = if (totalLevels == 0) 0 else {
-                (completedLevels * 100.0 / totalLevels).roundToInt()
-            }
-        )
     }
 
     companion object {

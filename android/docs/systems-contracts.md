@@ -27,10 +27,13 @@ desbloqueos se derivan del orden del manifest.
 
 ## Secuencia de juegos multijugador
 
-`CupFlowController.start` valida la configuración de 2 a 4 jugadores y 1, 3
-o 5 rondas mediante `MultiplayerSetupConfiguration`; `CupSession` conserva la
-lista de rondas sin `gameId` repetido. `CupRoundSelector` obtiene una secuencia
-reproducible por seed y sin repetición desde un catálogo suficiente.
+`CupFlowController.start` valida la configuración de 2 a 4 jugadores y un
+conteo positivo de rondas mediante `MultiplayerSetupConfiguration`; las
+opciones parten de los puntos configurados por defecto (1, 3 y 5) y añaden
+conteos intermedios cuando el catálogo tiene menos juegos que el siguiente
+punto. `CupSession` conserva la lista de rondas sin `gameId` repetido.
+`CupRoundSelector` obtiene una secuencia reproducible por seed y sin repetición
+desde un catálogo suficiente.
 
 `CupSession.recordResult` exige la sesión y la ronda activa para aceptar
 `COMPLETED`, y valida que los IDs de puntuación pertenezcan al roster. No

@@ -21,8 +21,10 @@ los resultados visibles sí deben coincidir con Android.
 - Intro, HOME, overlay informativo de Fundación ADO, mapa individual,
   selección de lugar y nivel, configuración multijugador, selector de juegos,
   host de gameplay y controles actualmente visibles.
-- Flujos individual y multijugador; 2–4 jugadores, con o sin equipos, y 1, 3 o
-  5 rondas.
+- Flujos individual y multijugador; 2–4 jugadores, con o sin equipos. Las
+  rondas usan los puntos configurados (1, 3 y 5 por defecto) y completan los
+  valores intermedios cuando el catálogo disponible no alcanza el siguiente
+  punto; con los dos minijuegos actuales se ofrecen 1 y 2 rondas.
 - Progreso y ajustes en memoria. Una ejecución nueva parte de valores iniciales;
   no hay backend, autenticación de producción ni persistencia.
 - Audio, controles, transición, políticas de movimiento y estado de lifecycle

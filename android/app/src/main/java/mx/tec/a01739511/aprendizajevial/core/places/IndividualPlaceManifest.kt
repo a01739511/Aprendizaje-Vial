@@ -140,7 +140,6 @@ class IndividualPlaceManifest(
     companion object {
         const val G2 = "G2"
         const val G9 = "G9"
-        const val G11 = "G11"
 
         val DEFAULT: IndividualPlaceManifest by lazy(LazyThreadSafetyMode.NONE) {
             IndividualPlaceManifest(
@@ -148,20 +147,14 @@ class IndividualPlaceManifest(
                     defaultPlace(
                         placeId = G2,
                         name = "ESCUELA",
-                        bounds = PlaceBounds(9_388, 2_412, 512, 512),
+                        bounds = PlaceBounds(2_413, 8_285, 512, 512),
                         gameId = "cruza-calle"
                     ),
                     defaultPlace(
                         placeId = G9,
-                        name = "Laguna urbana",
-                        bounds = PlaceBounds(2_413, 8_285, 512, 512),
+                        name = "Escuela de manejo",
+                        bounds = PlaceBounds(9_388, 2_412, 512, 512),
                         gameId = "puntos-calma"
-                    ),
-                    defaultPlace(
-                        placeId = G11,
-                        name = "Lugar G11",
-                        bounds = PlaceBounds(14_304, 9_003, 512, 512),
-                        gameId = "frena-tiempo"
                     )
                 )
             )

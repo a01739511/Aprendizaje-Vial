@@ -24,7 +24,10 @@ proceso y un PCK separado; no inicializa motor en mapa, popup ni selector.
   `sessionId`/`gameId`. Un duplicado, un resultado de otra sesión o cualquier
   resultado posterior a `cancel()` devuelve `false`.
 - `CupRoundSelector` usa el seed para seleccionar un orden reproducible de
-  `gameId` distintos; exige 1, 3 o 5 rondas y un catálogo suficiente.
+  `gameId` distintos; exige rondas positivas y un catálogo suficiente. El
+  selector de configuración conserva 1, 3 y 5 como puntos por defecto y
+  completa los conteos intermedios si el catálogo disponible queda por debajo
+  del siguiente punto.
 - `CupSession` conserva rondas sin `gameId` repetido y valida los targets de
   puntuación de `COMPLETED` en la ronda activa. No acumula marcador. Rechaza
   resultados duplicados, de otra sesión, de otra ronda o tardíos.
@@ -38,13 +41,15 @@ proceso y un PCK separado; no inicializa motor en mapa, popup ni selector.
 ## Progreso individual
 
 - `IndividualProgress` solo expone `maxLevelCompleted` por `placeId`;
-  `completeLevel` ignora niveles menores o iguales al máximo. La implementación
-  inyectada de `IndividualProgressStore` determina la duración de esos datos.
-- `IndividualPlaceProgression.globalState` expone un `StateFlow` estable con
-  máximos por lugar, niveles completados, siguiente nivel global y porcentaje.
-  `acceptResult` solo acepta un `GameResult.COMPLETED` que coincida con la
-  sesión, juego, contexto individual y lugar; resultados cancelados, erróneos
-  o incompletos no conceden progreso.
+  `completeLevel` ignora niveles menores o iguales al máximo. Cada lugar
+  conserva su secuencia 1–5 de forma independiente; completar un lugar no
+  desbloquea ni modifica el progreso de otro. La implementación inyectada de
+  `IndividualProgressStore` determina la duración de esos datos.
+- `IndividualPlaceProgression` habilita desde el inicio todos los lugares del
+  manifest. Dentro de cada lugar solo permite los niveles completados y el
+  siguiente. `acceptResult` solo acepta un `GameResult.COMPLETED` que coincida
+  con sesión, juego, contexto individual y lugar; resultados cancelados,
+  erróneos o incompletos no conceden progreso.
 - En producción `AppExecutionState` crea `InMemoryIndividualProgressStore` y
   conserva `IndividualPlaceProgression` durante la ejecución, incluidas las
   recreaciones de Activity por configuración. Un ViewModel nuevo empieza sin
@@ -59,11 +64,10 @@ proceso y un PCK separado; no inicializa motor en mapa, popup ni selector.
   `contractVersion == CONTRACT_VERSION`, `GameFlow.INDIVIDUAL`, estado
   `COMPLETED` y `sessionId`, `gameId`, `placeId`, nivel y dificultad válidos.
 - Un resultado `CANCELLED`, `ERROR`, duplicado, tardío, de sesión o juego
-  ajenos, de lugar bloqueado o de nivel omitido devuelve `false` y no cambia
-  el máximo ni el estado global.
-- El progreso por lugar es monótono. El siguiente nivel queda seleccionable
-  y el siguiente lugar se desbloquea sólo al completar los cinco niveles del
-  lugar anterior.
+  ajenos, de lugar desconocido o de nivel omitido devuelve `false` y no cambia
+  el máximo de ese lugar.
+- El progreso por lugar es monótono. Sólo el siguiente nivel del mismo lugar
+  queda seleccionable; el progreso no se suma entre construcciones.
 
 ## Alcance de ejecución y recreación
 
@@ -125,21 +129,24 @@ proceso y un PCK separado; no inicializa motor en mapa, popup ni selector.
 ## Lugares individuales (PS-02)
 
 - `IndividualPlaceManifest.default()` es la única fuente de identidad y orden
-  para `G2`, `G9` y `G11`. Sus bounds canónicos actuales son
-  `G2=(9388,2412,512,512)`, `G9=(2413,8285,512,512)` y
-  `G11=(14304,9003,512,512)`; `G9` se presenta como la laguna urbana.
+  para los dos lugares interactivos: `G2` y `G9`. Sus bounds canónicos son
+  `G2=(2413,8285,512,512)` y `G9=(9388,2412,512,512)`. El lugar 1 conserva
+  `G2`, el nombre `ESCUELA` y su progreso, ahora en la parcela `G9`; el lugar 2
+  conserva `G9` y `Escuela de manejo`, ahora en la parcela `G2`.
 - Cada `PlaceDefinition` contiene exactamente cinco niveles consecutivos y
   reutiliza su propio `gameId` con configuraciones de dificultad crecientes.
-  `G2` está desbloqueado al inicio; `G9` requiere el nivel 5 de `G2` y `G11`
-  requiere el nivel 5 de `G9`.
-- `IndividualPlaceProgression` deriva la selección únicamente de
-  `maxLevelCompleted`: los niveles completados y el siguiente son
-  seleccionables, una repetición nunca reduce el máximo y un lugar bloqueado
-  o nivel inválido no produce una ruta.
+  Ambos lugares están disponibles desde el inicio y conservan el progreso
+  por separado.
+- `IndividualPlaceProgression` deriva la selección de `maxLevelCompleted` para
+  el mismo lugar: los niveles completados y el siguiente son seleccionables;
+  una repetición nunca reduce el máximo y un nivel omitido no produce ruta.
 - `IndividualPlacePopup(placeId, ...)` es el único popup de lugar. Recibe el
   `placeId`, muestra nombre, progreso y los cinco niveles, y entrega una ruta
   `AppRoute.Gameplay` individual al elegir un nivel válido. Los slots
   decorativos `L##` no pertenecen al manifest ni abren popup.
+- El arte del popup sigue la identidad estable del lugar y no sus bounds:
+  `G2` conserva la fachada de la escuela y `G9` muestra la pista urbana de
+  práctica de manejo.
 
 ## Host Godot (PS-03/PS-10)
 
@@ -147,9 +154,11 @@ proceso y un PCK separado; no inicializa motor en mapa, popup ni selector.
   resolverlos no carga escenas. `GodotGameHost` conserva una sola sesión
   activa, libera la escena anterior y entrega `GameResult` a través de
   `GameResultDelivery`.
-- El registro predeterminado incluye cada ID de `MiniGameCatalog.default()` y
-  resuelve todos hacia la escena tracer temporal. `GodotGameRegistryContractTest`
-  impide que una opción visible quede sin destino registrado.
+- El registro predeterminado incluye los IDs seleccionables de
+  `MiniGameCatalog.default()`, los `gameId` de los lugares individuales y el ID
+  diagnóstico `tracer`; todos resuelven hacia la escena temporal.
+  `GodotGameRegistryContractTest` impide que una opción o lugar visible quede
+  sin destino registrado.
 - `GodotMessage` usa `GODOT_CONTRACT_VERSION=1` y distingue `START`,
   `COMPLETED`, `CANCELLED` y `ERROR`. El host ignora duplicados, sesiones
   ajenas y mensajes posteriores a cancelación.

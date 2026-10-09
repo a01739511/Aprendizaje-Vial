@@ -8,6 +8,7 @@ import mx.tec.a01739511.aprendizajevial.core.minigames.GameLaunchContext
 import mx.tec.a01739511.aprendizajevial.core.minigames.GameResult
 import mx.tec.a01739511.aprendizajevial.core.minigames.GameResultStatus
 import mx.tec.a01739511.aprendizajevial.core.minigames.MiniGameCatalog
+import mx.tec.a01739511.aprendizajevial.core.places.IndividualPlaceManifest
 
 /** Version shared by the Android boundary and the Godot GDScript envelope. */
 const val GODOT_CONTRACT_VERSION: Int = 1
@@ -54,12 +55,17 @@ class GodotGameRegistry(
     companion object {
         const val TRACER_SCENE_PATH = "res://scenes/Tracer.tscn"
 
-        /** Every selectable catalog id shares the temporary tracer scene. */
-        fun default(): GodotGameRegistry = GodotGameRegistry(
-            (MiniGameCatalog.default().games.map { it.id } + "tracer").map { gameId ->
-                GodotSceneRegistration(gameId = gameId, scenePath = TRACER_SCENE_PATH)
-            }
-        )
+        /** Selectable games and individual map games share the temporary tracer scene. */
+        fun default(): GodotGameRegistry {
+            val gameIds = MiniGameCatalog.default().games.map { it.id } +
+                IndividualPlaceManifest.default().places.map { it.gameId } +
+                "tracer"
+            return GodotGameRegistry(
+                gameIds.distinct().map { gameId ->
+                    GodotSceneRegistration(gameId = gameId, scenePath = TRACER_SCENE_PATH)
+                }
+            )
+        }
     }
 }
 

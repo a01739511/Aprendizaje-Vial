@@ -194,7 +194,7 @@ class AppScreenHostTest {
             composeTestRule.runOnIdle {
                 destination = AppDestination.MULTIPLAYER_SETUP
             }
-            composeTestRule.onNodeWithText("CONFIGURA TU PARTIDA").assertIsDisplayed()
+            composeTestRule.onNodeWithText("CONFIGURACIÓN DE PARTIDA").assertIsDisplayed()
             val after = composeTestRule.onNodeWithTag("app-background-layer")
                 .fetchSemanticsNode().id
 

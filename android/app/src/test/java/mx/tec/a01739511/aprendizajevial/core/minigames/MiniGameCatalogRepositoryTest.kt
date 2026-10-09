@@ -23,21 +23,16 @@ class MiniGameCatalogRepositoryTest {
 
         val catalog = repository.read()
 
-        assertEquals(12, catalog.games.size)
+        assertEquals(2, catalog.games.size)
         assertEquals(
             listOf(
                 MiniGameDefinition("memorama", "Memorama", 0xFF7A45A7L, "minigame_memorama"),
-                MiniGameDefinition("memorama-2", "Memorama 2", 0xFF7A45A7L, "minigame_memorama"),
-                MiniGameDefinition("memorama-3", "Memorama 3", 0xFF7A45A7L, "minigame_memorama"),
-                MiniGameDefinition("cruza-calle", "Cruza la calle", 0xFF16A9CFL, "minigame_cruza_calle"),
-                MiniGameDefinition("cruza-calle-2", "Cruza la calle 2", 0xFF16A9CFL, "minigame_cruza_calle"),
-                MiniGameDefinition("cruza-calle-3", "Cruza la calle 3", 0xFF16A9CFL, "minigame_cruza_calle"),
-                MiniGameDefinition("puntos-calma", "Puntos de calma", 0xFF4FB5A5L, "minigame_puntos_calma"),
-                MiniGameDefinition("puntos-calma-2", "Puntos de calma 2", 0xFF4FB5A5L, "minigame_puntos_calma"),
-                MiniGameDefinition("puntos-calma-3", "Puntos de calma 3", 0xFF4FB5A5L, "minigame_puntos_calma"),
-                MiniGameDefinition("frena-tiempo", "Frena a tiempo", 0xFF1B2DBAL, "minigame_frena_tiempo"),
-                MiniGameDefinition("frena-tiempo-2", "Frena a tiempo 2", 0xFF1B2DBAL, "minigame_frena_tiempo"),
-                MiniGameDefinition("frena-tiempo-3", "Frena a tiempo 3", 0xFF1B2DBAL, "minigame_frena_tiempo")
+                MiniGameDefinition(
+                    "carrera-reacciones",
+                    "Carrera de Reacciones",
+                    0xFF1B2DBAL,
+                    "minigame_carrera_reacciones"
+                )
             ),
             catalog.games
         )
@@ -99,7 +94,7 @@ class MiniGameCatalogRepositoryTest {
 
             scheduler.runNext()
 
-            assertEquals(12, repository.read().games.size)
+            assertEquals(2, repository.read().games.size)
             assertSame(repository.read(), cache.get(MiniGameCatalogCacheKey.CATALOG))
         } finally {
             coordinator.close()

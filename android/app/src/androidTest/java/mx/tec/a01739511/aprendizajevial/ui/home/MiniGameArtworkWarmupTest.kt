@@ -8,6 +8,7 @@ import mx.tec.a01739511.aprendizajevial.core.warmup.DefaultScreenWarmupCoordinat
 import mx.tec.a01739511.aprendizajevial.core.warmup.WarmupState
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNull
 import org.junit.Test
 import org.junit.runner.RunWith
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -36,9 +37,10 @@ class MiniGameArtworkWarmupTest {
 
             assertEquals(WarmupState.READY, coordinator.state(spec.key))
             assertNotNull(repository.imageFor("minigame_memorama"))
-            assertNotNull(repository.imageFor("minigame_cruza_calle"))
-            assertNotNull(repository.imageFor("minigame_puntos_calma"))
-            assertNotNull(repository.imageFor("minigame_frena_tiempo"))
+            assertNotNull(repository.imageFor("minigame_carrera_reacciones"))
+            assertNull(repository.imageFor("minigame_cruza_calle"))
+            assertNull(repository.imageFor("minigame_puntos_calma"))
+            assertNull(repository.imageFor("minigame_frena_tiempo"))
         } finally {
             coordinator.close()
             scheduler.close()

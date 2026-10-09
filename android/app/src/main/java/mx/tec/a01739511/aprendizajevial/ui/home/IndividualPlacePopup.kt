@@ -49,6 +49,7 @@ import mx.tec.a01739511.aprendizajevial.core.animation.PopupTransitionLifecycle
 import mx.tec.a01739511.aprendizajevial.core.animation.PopupTransitionSpec
 import mx.tec.a01739511.aprendizajevial.core.navigation.AppRoute
 import mx.tec.a01739511.aprendizajevial.core.places.IndividualLevelState
+import mx.tec.a01739511.aprendizajevial.core.places.IndividualPlaceManifest
 import mx.tec.a01739511.aprendizajevial.core.places.IndividualPlaceProgression
 import mx.tec.a01739511.aprendizajevial.ui.theme.AdoPurple
 import mx.tec.a01739511.aprendizajevial.ui.theme.AdoPurpleDeep
@@ -187,8 +188,8 @@ fun IndividualPlacePopup(
                         .fillMaxSize()
                         .testTag("individual-place-popup-levels-column-$placeId")
                 )
-                IndividualPlaceFrontPlaceholder(
-                    isSchool = placeId == "G2",
+                IndividualPlacePopupArtwork(
+                    placeId = placeId,
                     modifier = Modifier
                         .weight(.544f)
                         .fillMaxSize()
@@ -569,8 +570,8 @@ private fun difficultyLabel(level: Int): String = when (level) {
 }
 
 @Composable
-private fun IndividualPlaceFrontPlaceholder(
-    isSchool: Boolean,
+private fun IndividualPlacePopupArtwork(
+    placeId: String,
     modifier: Modifier = Modifier
 ) {
     Surface(
@@ -579,15 +580,22 @@ private fun IndividualPlaceFrontPlaceholder(
         color = AdoPurpleLight.copy(alpha = .18f),
         border = BorderStroke(1.dp, Color(0xFFC648DE))
     ) {
-        if (isSchool) {
-            Image(
+        when (placeId) {
+            IndividualPlaceManifest.G2 -> Image(
                 painter = painterResource(R.drawable.escuela_frontal),
                 contentDescription = "Fachada de la escuela",
                 contentScale = ContentScale.Crop,
                 modifier = Modifier.fillMaxSize()
             )
-        } else {
-            Column(
+
+            IndividualPlaceManifest.G9 -> Image(
+                painter = painterResource(R.drawable.escuela_manejo_pista),
+                contentDescription = "Pista urbana de práctica de manejo",
+                contentScale = ContentScale.Crop,
+                modifier = Modifier.fillMaxSize()
+            )
+
+            else -> Column(
                 modifier = Modifier.fillMaxSize(),
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.Center
@@ -608,7 +616,7 @@ private fun IndividualPlaceFrontPlaceholder(
                 )
                 Spacer(Modifier.height(6.dp))
                 Text(
-                    text = "Imagen del lugar G2",
+                    text = "Imagen del lugar $placeId",
                     color = AdoPurpleMuted,
                     fontSize = 10.sp,
                     maxLines = 1

@@ -24,10 +24,8 @@ class CupRoundSelectorTest {
     }
 
     @Test
-    fun onlyOneThreeAndFiveRoundsAreValidAndCatalogMustCoverTheExactCount() {
-        assertEquals(listOf(1, 3, 5), CupRoundSelector.supportedRoundCounts.sorted())
-
-        listOf(1, 3, 5).forEach { rounds ->
+    fun anyPositiveRoundCountIsValidWhenTheCatalogCoversIt() {
+        listOf(1, 2, 3, 5).forEach { rounds ->
             assertEquals(
                 rounds,
                 CupRoundSelector.selectGameIds(

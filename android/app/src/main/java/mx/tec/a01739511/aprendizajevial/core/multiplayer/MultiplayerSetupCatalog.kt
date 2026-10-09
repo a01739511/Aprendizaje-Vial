@@ -19,6 +19,20 @@ class MultiplayerSetupCatalog private constructor(
     val modes: List<MultiplayerMode> = Collections.unmodifiableList(modes.toList())
     val roundCounts: List<Int> = Collections.unmodifiableList(roundCounts.toList())
 
+    /** Clips configured round counts to this catalog, filling a partial gap to the next point. */
+    fun availableRoundCounts(gameCount: Int): List<Int> {
+        if (gameCount <= 0) return emptyList()
+
+        val configuredCounts = roundCounts.sorted()
+        val availableCounts = configuredCounts.filter { it <= gameCount }.toMutableList()
+        val nextConfiguredCount = configuredCounts.firstOrNull { it > gameCount }
+        if (nextConfiguredCount != null) {
+            val lastAvailableCount = availableCounts.lastOrNull() ?: 0
+            availableCounts += (lastAvailableCount + 1..gameCount)
+        }
+        return availableCounts.distinct()
+    }
+
     override fun equals(other: Any?): Boolean =
         other is MultiplayerSetupCatalog &&
             playerCounts == other.playerCounts &&

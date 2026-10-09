@@ -28,7 +28,7 @@ class MultiplayerSetupGeometryTest {
                 MultiplayerSetupScreen(
                     players = 2,
                     teams = false,
-                    rounds = 3,
+                    rounds = 2,
                     onBack = {},
                     onNext = { _, _, _ -> },
                     onPlayersChange = {},

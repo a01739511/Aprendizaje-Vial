@@ -6,7 +6,7 @@
 | --- | --- | --- | --- | --- |
 | `HOME` | `Standard(HOME)`, sin payload | Inicio/fin de intro o `popToRoot` | Individual, multijugador o INFO | `MainActivity`; overlay `NONE`, `homeVisible` y música habilitada |
 | `INDIVIDUAL_MAP` | `Standard(INDIVIDUAL_MAP)`, sin payload de ruta | HOME → Individual | Back o gameplay individual | pantalla de mapa; viewport y popup locales, progreso en `AppExecutionState` |
-| `MULTIPLAYER_SETUP` | `Standard(MULTIPLAYER_SETUP)`, sin payload de ruta | HOME → Multiplayer | Back o `MINIGAMES` | `MainActivity`; 2 jugadores, sin equipos, 3 rondas |
+| `MULTIPLAYER_SETUP` | `Standard(MULTIPLAYER_SETUP)`, sin payload de ruta | HOME → Multiplayer | Back o `MINIGAMES` | `MainActivity`; 2 jugadores, sin equipos, 2 rondas disponibles por catálogo |
 | `MINIGAMES` | `Standard(MINIGAMES)`, sin payload de ruta | Siguiente desde setup | Back o iniciar copa | `MainActivity`; selección de `gameId` |
 | `GAMEPLAY` | `AppRoute.Gameplay(GameLaunchContext)` | lugar/nivel válido o ronda de copa | resultado, cancelación o salida temporal | contexto tipado; host de juego lazy |
 | `STORE` | `Standard(STORE)`, sin payload | Sin entrada visible desde HOME; sólo lanzamiento diagnóstico/de prueba | Back | catálogo warmup y audio |
@@ -73,19 +73,20 @@ el overview y el frame sigan visibles. Los otros modos cargan frame y roads por
 
 ## Lugares y niveles
 
-`IndividualPlaceManifest.default()` conserva el orden `G2`, `G9`, `G11`. Cada
-lugar tiene cinco niveles y un `gameId` estable:
+`IndividualPlaceManifest.default()` contiene los dos lugares interactivos
+`G2` y `G9`. Cada lugar tiene cinco niveles y un `gameId` estable:
 
 | Lugar | Nombre actual | `gameId` | Bounds `x,y,width,height` |
 | --- | --- | --- | --- |
-| `G2` | `ESCUELA` | `cruza-calle` | `9388,2412,512,512` |
-| `G9` | `Laguna urbana` | `puntos-calma` | `2413,8285,512,512` |
-| `G11` | `Lugar G11` | `frena-tiempo` | `14304,9003,512,512` |
+| `G2` (punto 1) | `ESCUELA` | `cruza-calle` | `2413,8285,512,512` |
+| `G9` (punto 2) | `Escuela de manejo` | `puntos-calma` | `9388,2412,512,512` |
 
-`G2` inicia desbloqueado. Un lugar posterior se desbloquea al completar los
-cinco niveles del anterior. La selección sólo permite niveles completados o el
-siguiente nivel. Los slots decorativos `L##` no están en el manifest y no
-abren popup.
+Los dos lugares se pueden jugar desde el inicio. Cada uno mantiene su propio
+progreso: su nivel 1 está disponible desde el inicio y completar un nivel
+habilita el siguiente de esa misma construcción. Los IDs se conservan al mover
+las parcelas para que el progreso de cada punto permanezca asociado al mismo
+juego. El progreso de `G2` no condiciona ni cambia el de `G9`. Los slots
+decorativos `L##` no están en el manifest y no abren popup.
 
 Un resultado sólo aumenta progreso cuando es `COMPLETED`, coincide en sesión y
 `gameId`, contiene un contexto individual válido, y su `placeId` y nivel
@@ -100,22 +101,23 @@ nuevo crea otro ViewModel con el progreso vacío.
 `COMPLETED` cuyo `sessionId` y `gameId` coincidan con `GameLaunchContext`,
 cuyo `contractVersion` sea `CONTRACT_VERSION` y cuyo contexto individual
 corresponda al `placeId`, nivel y dificultad registrados en el manifest.
-`CANCELLED`, `ERROR`, sesión o juego ajenos, lugar no desbloqueado, dificultad
+`CANCELLED`, `ERROR`, sesión o juego ajenos, lugar desconocido, dificultad
 inválida y niveles omitidos no avanzan el progreso.
 
-El máximo por lugar es monótono. Al completar los cinco niveles de un lugar
-se desbloquea el siguiente lugar en el orden `G2`, `G9`, `G11`. Sólo el nivel
-siguiente al máximo y los niveles ya completados son seleccionables; un slot
+El máximo es monótono e independiente por lugar. Sólo el siguiente nivel de
+cada construcción y los niveles ya completados son seleccionables; un slot
 desconocido no crea popup ni ruta.
 
 ## Copa multijugador
 
 `MultiplayerSetupConfiguration` publica 2, 3 o 4 jugadores, modo `NO_TEAMS` o
-`TEAMS`, y un conteo de 1, 3 o 5 rondas. `CupFlowController.start` exige la
-cantidad exacta de `roundGameIds`, IDs no vacíos y sin repetición. La selección
-por catálogo usa `CupRoundSelector.selectGameIds`: el mismo seed produce el
-mismo orden, cada `gameId` aparece una sola vez y el catálogo debe contener
-suficientes juegos.
+`TEAMS`, y rondas de catálogo suficientes. Los puntos configurados por defecto
+son 1, 3 y 5; si el catálogo disponible queda por debajo del siguiente punto,
+se ofrecen los conteos intermedios hasta su tamaño (con los dos juegos actuales:
+1 y 2). `CupFlowController.start` exige la cantidad exacta de `roundGameIds`,
+IDs no vacíos y sin repetición. La selección por catálogo usa
+`CupRoundSelector.selectGameIds`: el mismo seed produce el mismo orden, cada
+`gameId` aparece una sola vez y el catálogo debe contener suficientes juegos.
 
 La copa comienza en `GAMEPLAY` con la primera ronda. `CupSession` acepta un
 resultado terminal sólo cuando coinciden la sesión y el `gameId` de la ronda

@@ -448,7 +448,7 @@ class MainActivity : ComponentActivity() {
                     }
                     var multiplayerPlayers by rememberSaveable { mutableStateOf(2) }
                     var multiplayerTeams by rememberSaveable { mutableStateOf(false) }
-                    var multiplayerRounds by rememberSaveable { mutableStateOf(3) }
+                    var multiplayerRounds by rememberSaveable { mutableStateOf(2) }
                     var selectedMiniGameIds by rememberSaveable {
                         mutableStateOf(
                             intent.getStringArrayListExtra(EXTRA_DIAGNOSTIC_SELECTED_MINIGAMES)
@@ -469,7 +469,7 @@ class MainActivity : ComponentActivity() {
                             cupController = null
                             multiplayerPlayers = 2
                             multiplayerTeams = false
-                            multiplayerRounds = 3
+                            multiplayerRounds = 2
                             selectedMiniGameIds = emptyList()
                             requestRoot()
                         } else {
@@ -481,7 +481,7 @@ class MainActivity : ComponentActivity() {
                         cupController = null
                         multiplayerPlayers = 2
                         multiplayerTeams = false
-                        multiplayerRounds = 3
+                        multiplayerRounds = 2
                         selectedMiniGameIds = emptyList()
                     }
                     val homeAlpha by animateFloatAsState(

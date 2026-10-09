@@ -115,7 +115,7 @@ object IllustratedMapTileBundle {
     const val ROOT = "individual-map/tiles/illustrated/illustrated"
     const val FILE_EXTENSION = "webp"
     const val OVERVIEW_ASSET = "$ROOT/map-overview.webp"
-    const val MAP_VERSION = "individual-terra-illustrated-v3"
+    const val MAP_VERSION = "individual-terra-illustrated-v4"
     const val TILE_PIXEL_SIZE = 512
     const val PADDING_WORLD = 64.0
     const val MINIMUM_LOD = -4

@@ -5,8 +5,6 @@ import mx.tec.a01739511.aprendizajevial.core.places.IndividualPlaceProgression
 import mx.tec.a01739511.aprendizajevial.core.progress.IndividualProgress
 import mx.tec.a01739511.aprendizajevial.core.progress.InMemoryIndividualProgressStore
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertFalse
-import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -68,10 +66,7 @@ class IndividualMapPlaceOverlayTest {
     }
 
     @Test
-    fun markersKeepCanonicalCentersAndOnlyUnlockedPlacesHitTestAcrossTransforms() {
-        // RED against the current implementation: the default radius is still
-        // the old value and locked centers still resolve to a place id.
-        // GREEN after PS-02: the radius is 2.25x and locked centers resolve null.
+    fun onlyTheTwoAvailablePlacesRenderAndHitTestAcrossTransforms() {
         val manifest = IndividualPlaceManifest.default()
         val progression = IndividualPlaceProgression(
             manifest = manifest,
@@ -85,16 +80,14 @@ class IndividualMapPlaceOverlayTest {
         val overlay = IndividualMapPlaceOverlay(progression, geometry)
         val markers = overlay.markers().associateBy { it.placeId }
 
-        assertEquals(MapPoint(x = 9_644.0, y = 2_668.0), markers.getValue("G2").worldCenter)
-        assertEquals(MapPoint(x = 2_669.0, y = 8_541.0), markers.getValue("G9").worldCenter)
-        assertEquals(MapPoint(x = 14_560.0, y = 9_259.0), markers.getValue("G11").worldCenter)
+        assertEquals(setOf("G2", "G9"), markers.keys)
+        assertEquals(MapPoint(x = 2_669.0, y = 8_541.0), markers.getValue("G2").worldCenter)
+        assertEquals(MapPoint(x = 9_644.0, y = 2_668.0), markers.getValue("G9").worldCenter)
         val expectedRadius = RoadMapTileSize / 4.0 * 2.25
         assertEquals(expectedRadius, markers.getValue("G2").worldRadius, 0.0)
         assertEquals(expectedRadius, markers.getValue("G9").worldRadius, 0.0)
-        assertEquals(expectedRadius, markers.getValue("G11").worldRadius, 0.0)
         assertTrue(markers.getValue("G2").isUnlocked)
-        assertFalse(markers.getValue("G9").isUnlocked)
-        assertFalse(markers.getValue("G11").isUnlocked)
+        assertTrue(markers.getValue("G9").isUnlocked)
 
         val transforms = listOf(
             WorldMapLayerTransform(
@@ -117,11 +110,7 @@ class IndividualMapPlaceOverlayTest {
                 val worldPoint = geometry.worldPointForScreen(screenCenter, transform)
                 assertEquals(marker.worldCenter.x, worldPoint.x, 0.000000001)
                 assertEquals(marker.worldCenter.y, worldPoint.y, 0.000000001)
-                if (marker.isUnlocked) {
-                    assertEquals(marker.placeId, overlay.hitTest(screenCenter, transform))
-                } else {
-                    assertNull(overlay.hitTest(screenCenter, transform))
-                }
+                assertEquals(marker.placeId, overlay.hitTest(screenCenter, transform))
             }
         }
 
@@ -143,8 +132,7 @@ class IndividualMapPlaceOverlayTest {
             assertEquals(expectedX, screenPoint.x, 1.0)
             assertEquals(expectedY, screenPoint.y, 1.0)
         }
-        assertReferenceCenter("G2", expectedX = 541.0, expectedY = 200.0)
-        assertReferenceCenter("G9", expectedX = 228.0, expectedY = 463.0)
-        assertReferenceCenter("G11", expectedX = 761.0, expectedY = 495.0)
+        assertReferenceCenter("G2", expectedX = 228.0, expectedY = 463.0)
+        assertReferenceCenter("G9", expectedX = 541.0, expectedY = 200.0)
     }
 }

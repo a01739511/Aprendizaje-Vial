@@ -5,7 +5,7 @@
 | **Destino** | Valor de `AppDestination` que identifica el subtree visible: HOME, mapa, setup, minijuegos, gameplay o tienda. |
 | **Ruta** | `AppRoute` con destino y, cuando corresponde, payload tipado de gameplay. |
 | **Sesión** | Identificador que enlaza un lanzamiento, sus resultados y su progreso o copa. |
-| **Lugar** | Entrada interactiva del `IndividualPlaceManifest`, identificada por `G2`, `G9` o `G11`. |
+| **Lugar** | Una de las entradas interactivas `G2` o `G9` del `IndividualPlaceManifest`. |
 | **Nivel** | Dificultad 1–5 de un lugar individual. |
 | **Progreso** | Máximo nivel completado por `placeId`; no es un contador de resultados. |
 | **Mapa** | Superficie individual con geometría vial, frame, objetos estáticos, tiles y marcadores. |

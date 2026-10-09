@@ -68,7 +68,7 @@ class C2MultiplayerNavigationContractTest {
             )
             assertNotEquals(
                 MiniGameArtworkCacheKey.forArtwork("minigame_memorama"),
-                MiniGameArtworkCacheKey.forArtwork("minigame_cruza_calle")
+                MiniGameArtworkCacheKey.forArtwork("minigame_carrera_reacciones")
             )
 
             val spec = ScreenWarmupSpec(
@@ -141,8 +141,8 @@ class C2MultiplayerNavigationContractTest {
     fun incompleteSelectionDoesNotEnablePlay() {
         val selection = MiniGameSelectionState.from(
             selectedIds = listOf("memorama"),
-            availableIds = setOf("memorama", "cruza-calle", "puntos-calma"),
-            requiredCount = 3
+            availableIds = setOf("memorama", "carrera-reacciones"),
+            requiredCount = 2
         )
 
         assertEquals(listOf("memorama"), selection.selectedIds)
