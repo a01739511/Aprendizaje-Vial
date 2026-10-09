@@ -78,14 +78,15 @@ el overview y el frame sigan visibles. Los otros modos cargan frame y roads por
 
 | Lugar | Nombre actual | `gameId` | Bounds `x,y,width,height` |
 | --- | --- | --- | --- |
-| `G2` | `ESCUELA` | `cruza-calle` | `9388,2412,512,512` |
-| `G9` | `Escuela de manejo` | `puntos-calma` | `2413,8285,512,512` |
+| `G2` (punto 1) | `ESCUELA` | `cruza-calle` | `2413,8285,512,512` |
+| `G9` (punto 2) | `Escuela de manejo` | `puntos-calma` | `9388,2412,512,512` |
 
 Los dos lugares se pueden jugar desde el inicio. Cada uno mantiene su propio
 progreso: su nivel 1 está disponible desde el inicio y completar un nivel
-habilita el siguiente de esa misma construcción. El progreso de `G2` no
-condiciona ni cambia el de `G9`. Los slots decorativos `L##` no están en el
-manifest y no abren popup.
+habilita el siguiente de esa misma construcción. Los IDs se conservan al mover
+las parcelas para que el progreso de cada punto permanezca asociado al mismo
+juego. El progreso de `G2` no condiciona ni cambia el de `G9`. Los slots
+decorativos `L##` no están en el manifest y no abren popup.
 
 Un resultado sólo aumenta progreso cuando es `COMPLETED`, coincide en sesión y
 `gameId`, contiene un contexto individual válido, y su `placeId` y nivel

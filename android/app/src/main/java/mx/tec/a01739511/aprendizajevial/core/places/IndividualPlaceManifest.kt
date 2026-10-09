@@ -147,13 +147,13 @@ class IndividualPlaceManifest(
                     defaultPlace(
                         placeId = G2,
                         name = "ESCUELA",
-                        bounds = PlaceBounds(9_388, 2_412, 512, 512),
+                        bounds = PlaceBounds(2_413, 8_285, 512, 512),
                         gameId = "cruza-calle"
                     ),
                     defaultPlace(
                         placeId = G9,
                         name = "Escuela de manejo",
-                        bounds = PlaceBounds(2_413, 8_285, 512, 512),
+                        bounds = PlaceBounds(9_388, 2_412, 512, 512),
                         gameId = "puntos-calma"
                     )
                 )

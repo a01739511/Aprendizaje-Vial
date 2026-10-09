@@ -130,8 +130,9 @@ proceso y un PCK separado; no inicializa motor en mapa, popup ni selector.
 
 - `IndividualPlaceManifest.default()` es la única fuente de identidad y orden
   para los dos lugares interactivos: `G2` y `G9`. Sus bounds canónicos son
-  `G2=(9388,2412,512,512)` y `G9=(2413,8285,512,512)`; `G9` se presenta como
-  la Escuela de manejo.
+  `G2=(2413,8285,512,512)` y `G9=(9388,2412,512,512)`. El lugar 1 conserva
+  `G2`, el nombre `ESCUELA` y su progreso, ahora en la parcela `G9`; el lugar 2
+  conserva `G9` y `Escuela de manejo`, ahora en la parcela `G2`.
 - Cada `PlaceDefinition` contiene exactamente cinco niveles consecutivos y
   reutiliza su propio `gameId` con configuraciones de dificultad crecientes.
   Ambos lugares están disponibles desde el inicio y conservan el progreso
@@ -143,6 +144,9 @@ proceso y un PCK separado; no inicializa motor en mapa, popup ni selector.
   `placeId`, muestra nombre, progreso y los cinco niveles, y entrega una ruta
   `AppRoute.Gameplay` individual al elegir un nivel válido. Los slots
   decorativos `L##` no pertenecen al manifest ni abren popup.
+- El arte del popup sigue la identidad estable del lugar y no sus bounds:
+  `G2` conserva la fachada de la escuela y `G9` muestra la pista urbana de
+  práctica de manejo.
 
 ## Host Godot (PS-03/PS-10)
 

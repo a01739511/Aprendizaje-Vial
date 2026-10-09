@@ -45,9 +45,10 @@ Una prueba instrumentada nueva falló en RED e informó 311 PNG empaquetados. Se
 retiraron únicamente esos 311 paths. En GREEN, `IllustratedMapBundleAssetContractTest`
 comprueba los archivos reales del APK contra el manifest, el overview y los
 311 paths WebP calculados. La clase completa pasó 2/2 en Tablet AVD API 36. El
-bundle quedó con 313 archivos y 25,332,852 bytes: tiles WebP, overview WebP y
-manifest JSON. La reducción de bytes fuente es 42,848,423; no implica el mismo
-delta en el APK comprimido.
+En ese checkpoint el bundle quedó con 313 archivos y 25,332,852 bytes: tiles
+WebP, overview WebP y manifest JSON. El bundle v4 actual ocupa 39,048,202 bytes
+tras aplicar el mapa final. La reducción de bytes fuente de PS-15 fue
+42,848,423; no implica el mismo delta en el APK comprimido.
 
 `lintDebug` señaló además 21 IDs `UnusedResources`. Se buscaron referencias en
 manifest, XML, código, carga dinámica, tests y scripts; no había consumidor en

@@ -36,12 +36,12 @@ class C6ActivityLifecycleIntegrationTest {
             }
             composeTestRule.onNodeWithText("MULTIJUGADOR", useUnmergedTree = true).performClick()
             composeTestRule.waitUntil(15_000) {
-                composeTestRule.onAllNodesWithText("CONFIGURA TU PARTIDA", useUnmergedTree = true)
+                composeTestRule.onAllNodesWithText("CONFIGURACIÓN DE PARTIDA", useUnmergedTree = true)
                     .fetchSemanticsNodes().isNotEmpty()
             }
             scenario.recreate()
             composeTestRule.waitUntil(15_000) {
-                composeTestRule.onAllNodesWithText("CONFIGURA TU PARTIDA", useUnmergedTree = true)
+                composeTestRule.onAllNodesWithText("CONFIGURACIÓN DE PARTIDA", useUnmergedTree = true)
                     .fetchSemanticsNodes().isNotEmpty()
             }
 
@@ -120,7 +120,7 @@ class C6ActivityLifecycleIntegrationTest {
         try {
             waitForText("MULTIJUGADOR")
             composeTestRule.onNodeWithText("MULTIJUGADOR").performClick()
-            waitForText("CONFIGURA TU PARTIDA")
+            waitForText("CONFIGURACIÓN DE PARTIDA")
             composeTestRule.onNodeWithText("SIGUIENTE").performClick()
             waitForText("SELECTOR DE MINIJUEGOS")
 
@@ -128,7 +128,7 @@ class C6ActivityLifecycleIntegrationTest {
             waitForText("SELECTOR DE MINIJUEGOS")
 
             composeTestRule.onNodeWithTag("app-back").performClick()
-            waitForText("CONFIGURA TU PARTIDA")
+            waitForText("CONFIGURACIÓN DE PARTIDA")
             composeTestRule.onNodeWithTag("app-back").performClick()
             waitForText("MULTIJUGADOR")
         } finally {

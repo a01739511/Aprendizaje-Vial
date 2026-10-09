@@ -138,7 +138,7 @@ class C1NavigationIntegrationTest {
             }
 
             composeTestRule.runOnIdle { destination = AppDestination.MULTIPLAYER_SETUP }
-            composeTestRule.onNodeWithText("CONFIGURA TU PARTIDA").assertIsDisplayed()
+            composeTestRule.onNodeWithText("CONFIGURACIÓN DE PARTIDA").assertIsDisplayed()
             composeTestRule.waitUntil(5_000) {
                 publishedStates.lastOrNull() == DestinationContentState.LOADING
             }
@@ -196,7 +196,7 @@ class C1NavigationIntegrationTest {
             }
 
             composeTestRule.runOnIdle { destination = AppDestination.MULTIPLAYER_SETUP }
-            composeTestRule.onNodeWithText("CONFIGURA TU PARTIDA").assertIsDisplayed()
+            composeTestRule.onNodeWithText("CONFIGURACIÓN DE PARTIDA").assertIsDisplayed()
             composeTestRule.runOnIdle { destination = AppDestination.MINIGAMES }
             composeTestRule.onNodeWithText("SELECTOR DE MINIJUEGOS").assertIsDisplayed()
 
@@ -305,7 +305,7 @@ class C1NavigationIntegrationTest {
             composeTestRule.waitUntil(5_000) {
                 publishedStates.lastOrNull() == DestinationContentState.FAILED
             }
-            composeTestRule.onNodeWithText("CONFIGURA TU PARTIDA").assertIsDisplayed()
+            composeTestRule.onNodeWithText("CONFIGURACIÓN DE PARTIDA").assertIsDisplayed()
             assertTrue(warmup.submittedKeys.contains(TaskKey("multiplayer:setup:catalog")))
         } finally {
             runtime.close()

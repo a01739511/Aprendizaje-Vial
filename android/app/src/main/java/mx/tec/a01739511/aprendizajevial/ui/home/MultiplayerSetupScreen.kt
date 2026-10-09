@@ -139,7 +139,7 @@ data class MultiplayerSetupShellSpec(
 
 fun multiplayerSetupShellSpec(destination: AppDestination): MultiplayerSetupShellSpec = when (destination) {
     AppDestination.MULTIPLAYER_SETUP -> MultiplayerSetupShellSpec(
-        title = "CONFIGURA TU PARTIDA",
+        title = "CONFIGURACIÓN DE PARTIDA",
         backDestination = AppDestination.HOME
     )
 
@@ -1722,15 +1722,17 @@ private fun SetupHeader(
                 modifier = Modifier.fillMaxSize(),
                 label = "setup-header-title"
             ) { animatedTitle ->
-                Text(
-                    text = animatedTitle,
-                    color = AdoWhite,
-                    fontFamily = SetupFont,
-                    fontWeight = FontWeight.ExtraBold,
-                    fontSize = if (compact) 20.sp else 28.sp,
-                    textAlign = TextAlign.Center,
-                    modifier = Modifier.fillMaxWidth()
-                )
+                Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                    Text(
+                        text = animatedTitle,
+                        color = AdoWhite,
+                        fontFamily = SetupFont,
+                        fontWeight = FontWeight.ExtraBold,
+                        fontSize = if (compact) 20.sp else 28.sp,
+                        textAlign = TextAlign.Center,
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                }
             }
         }
     }
@@ -2100,6 +2102,7 @@ private fun RoundsSelector(
     val visualFraction = remember(availableValues) { Animatable(targetFraction) }
     val animationScope = rememberCoroutineScope()
     val latestOnValueChange = rememberUpdatedState(onValueChange)
+    val latestPlayInteractionSound = rememberUpdatedState(LocalInteractiveButtonSound.current)
     val thumbSize = if (compact) 40.dp else 52.dp
     val sliderHeight = if (compact) 44.dp else 58.dp
     val density = LocalDensity.current
@@ -2125,6 +2128,7 @@ private fun RoundsSelector(
     }
 
     fun selectRound(rounds: Int) {
+        if (rounds != requestedRounds) latestPlayInteractionSound.value?.invoke()
         requestedRounds = rounds
         settleRequest += 1
         latestOnValueChange.value(rounds)

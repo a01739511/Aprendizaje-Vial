@@ -112,12 +112,12 @@ class AppExecutionActivityRecreationTest {
     private fun waitForSetupScreen() {
         composeTestRule.waitUntil(15_000) {
             composeTestRule.onAllNodesWithText(
-                "CONFIGURA TU PARTIDA",
+                "CONFIGURACIÓN DE PARTIDA",
                 useUnmergedTree = true
             ).fetchSemanticsNodes().isNotEmpty()
         }
         composeTestRule.onNodeWithText(
-            "CONFIGURA TU PARTIDA",
+            "CONFIGURACIÓN DE PARTIDA",
             useUnmergedTree = true
         ).assertIsDisplayed()
     }

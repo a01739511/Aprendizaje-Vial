@@ -109,7 +109,7 @@ class IndividualMapChromeLayoutPolicyTest {
         assertFalse("RUTA INDIVIDUAL must not cover G2's marker", titleOverlapsMarker)
         assertFalse("RUTA INDIVIDUAL must not cover G2's hit target", titleOverlapsHitTarget)
         assertEquals(marker.placeId, IndividualMapPlaceOverlay(progression, geometry).hitTest(center, transform))
-        assertEquals(MapPoint(9_644.0, 2_668.0), marker.worldCenter)
+        assertEquals(MapPoint(2_669.0, 8_541.0), marker.worldCenter)
         assertTrue(titleLeftPx > 0.0)
     }
 }

@@ -22,8 +22,8 @@ class IndividualPlaceProgressionTest {
         )
 
         assertEquals(listOf("G2", "G9"), manifest.places.map { it.placeId })
-        assertEquals(PlaceBounds(9_388, 2_412, 512, 512), manifest.requirePlace("G2").bounds)
-        assertEquals(PlaceBounds(2_413, 8_285, 512, 512), manifest.requirePlace("G9").bounds)
+        assertEquals(PlaceBounds(2_413, 8_285, 512, 512), manifest.requirePlace("G2").bounds)
+        assertEquals(PlaceBounds(9_388, 2_412, 512, 512), manifest.requirePlace("G9").bounds)
         assertEquals(
             listOf("cruza-calle", "puntos-calma"),
             manifest.places.map { it.gameId }

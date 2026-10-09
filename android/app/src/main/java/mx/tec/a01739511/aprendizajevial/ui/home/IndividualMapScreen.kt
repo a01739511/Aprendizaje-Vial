@@ -701,10 +701,11 @@ fun IndividualMapScreen(
             identity = placeMarkersRevealIdentity,
             animationProfile = animationProfile
         )
+        val latestPlayInteractionSound = rememberUpdatedState(LocalInteractiveButtonSound.current)
         val placeTapHandler = rememberUpdatedState<(Offset) -> Unit> { position ->
             if (!placeMarkersReady) return@rememberUpdatedState
             val overlay = placeOverlay ?: return@rememberUpdatedState
-            selectedPlaceId = overlay.hitTest(
+            val tappedPlaceId = overlay.hitTest(
                 screenPoint = MapPoint(
                     x = position.x.toDouble(),
                     y = position.y.toDouble()
@@ -713,6 +714,8 @@ fun IndividualMapScreen(
                     fitScale = resolvedWorldFitScale
                 )
             )
+            selectedPlaceId = tappedPlaceId
+            if (tappedPlaceId != null) latestPlayInteractionSound.value?.invoke()
         }
 
         if (!mapViewportReady) {

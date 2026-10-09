@@ -30,7 +30,7 @@ class NavigationDiagnosticFlowTest {
         val result = runDiagnosticFlow("home-to-multiplayer") {
             waitForText("MULTIJUGADOR")
             onNodeWithText("MULTIJUGADOR").performClick()
-            waitForText("CONFIGURA TU PARTIDA")
+            waitForText("CONFIGURACIÓN DE PARTIDA")
         }
 
         assertReportContains(result, DiagnosticScenarioCatalog.HOME_TO_MULTIPLAYER_SETUP)
@@ -42,7 +42,7 @@ class NavigationDiagnosticFlowTest {
             runId = "setup-to-next",
             startDestination = AppDestination.MULTIPLAYER_SETUP
         ) {
-            waitForText("CONFIGURA TU PARTIDA")
+            waitForText("CONFIGURACIÓN DE PARTIDA")
             onNodeWithText("SIGUIENTE").performClick()
             waitForText("SELECTOR DE MINIJUEGOS")
         }
@@ -63,7 +63,7 @@ class NavigationDiagnosticFlowTest {
             waitForText("Gameplay")
             onNodeWithTag("gameplay-placeholder-finish", useUnmergedTree = true)
                 .performClick()
-            waitForText("CONFIGURA TU PARTIDA")
+            waitForText("CONFIGURACIÓN DE PARTIDA")
         }
 
         assertReportContains(result, "MINIGAMES_TO_GAMEPLAY")

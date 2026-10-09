@@ -19,7 +19,7 @@ class MultiplayerSetupShellContractTest {
         assertEquals(configuration.musicButtonId, miniGames.musicButtonId)
         assertEquals(AppDestination.HOME, configuration.backDestination)
         assertEquals(AppDestination.MULTIPLAYER_SETUP, miniGames.backDestination)
-        assertEquals("CONFIGURA TU PARTIDA", configuration.title)
+        assertEquals("CONFIGURACIÓN DE PARTIDA", configuration.title)
         assertEquals("SELECTOR DE MINIJUEGOS", miniGames.title)
         assertNotEquals(configuration.title, miniGames.title)
     }

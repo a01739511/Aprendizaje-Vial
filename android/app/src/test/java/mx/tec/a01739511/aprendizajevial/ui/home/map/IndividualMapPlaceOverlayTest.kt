@@ -81,8 +81,8 @@ class IndividualMapPlaceOverlayTest {
         val markers = overlay.markers().associateBy { it.placeId }
 
         assertEquals(setOf("G2", "G9"), markers.keys)
-        assertEquals(MapPoint(x = 9_644.0, y = 2_668.0), markers.getValue("G2").worldCenter)
-        assertEquals(MapPoint(x = 2_669.0, y = 8_541.0), markers.getValue("G9").worldCenter)
+        assertEquals(MapPoint(x = 2_669.0, y = 8_541.0), markers.getValue("G2").worldCenter)
+        assertEquals(MapPoint(x = 9_644.0, y = 2_668.0), markers.getValue("G9").worldCenter)
         val expectedRadius = RoadMapTileSize / 4.0 * 2.25
         assertEquals(expectedRadius, markers.getValue("G2").worldRadius, 0.0)
         assertEquals(expectedRadius, markers.getValue("G9").worldRadius, 0.0)
@@ -132,7 +132,7 @@ class IndividualMapPlaceOverlayTest {
             assertEquals(expectedX, screenPoint.x, 1.0)
             assertEquals(expectedY, screenPoint.y, 1.0)
         }
-        assertReferenceCenter("G2", expectedX = 541.0, expectedY = 200.0)
-        assertReferenceCenter("G9", expectedX = 228.0, expectedY = 463.0)
+        assertReferenceCenter("G2", expectedX = 228.0, expectedY = 463.0)
+        assertReferenceCenter("G9", expectedX = 541.0, expectedY = 200.0)
     }
 }
