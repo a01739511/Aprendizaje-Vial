@@ -21,12 +21,16 @@ enum class PlayerCorner {
 data class ActivePlayer(
     val playerId: String,
     val corner: PlayerCorner,
-    val teamId: String? = null
+    val teamId: String? = null,
+    val displayName: String? = null
 ) {
     init {
         require(playerId.isNotBlank()) { "Player id cannot be blank." }
         require(teamId == null || teamId.isNotBlank()) {
             "Team id cannot be blank when supplied."
+        }
+        require(displayName == null || displayName.isNotBlank()) {
+            "Display name cannot be blank when supplied."
         }
     }
 }
@@ -57,10 +61,13 @@ class GameLaunchContext(
     val totalRounds: Int,
     val seed: Long,
     /** Android-owned individual place identity; null keeps multiplayer compatibility. */
-    val placeId: String? = null
+    val placeId: String? = null,
+    /** Complete platform-selected cup order. Empty preserves the legacy single-round launch. */
+    roundGameIds: List<String> = emptyList()
 ) {
     val activePlayers: List<ActivePlayer> =
         Collections.unmodifiableList(activePlayers.toList())
+    val roundGameIds: List<String> = Collections.unmodifiableList(roundGameIds.toList())
 
     val players: List<ActivePlayer>
         get() = activePlayers
@@ -95,6 +102,26 @@ class GameLaunchContext(
         }
         require(activePlayers.map { it.corner }.toSet().size == activePlayers.size) {
             "Active player corners must be unique."
+        }
+        require(roundGameIds.all { GAME_ID_PATTERN.matches(it) }) {
+            "Cup game ids must use lowercase words separated by hyphens."
+        }
+        require(roundGameIds.toSet().size == roundGameIds.size) {
+            "Cup game ids must be unique."
+        }
+        if (roundGameIds.isNotEmpty()) {
+            require(flow == GameFlow.MULTIPLAYER) {
+                "Only multiplayer launches may provide a cup game order."
+            }
+            require(roundGameIds.size == totalRounds) {
+                "Cup game order must contain one game per round."
+            }
+            require(roundGameIds.first() == gameId) {
+                "The launch game id must be the first game in the selected cup order."
+            }
+            require(currentRound == 1) {
+                "A Godot-orchestrated cup starts at its first round."
+            }
         }
 
         when (flow) {
@@ -139,7 +166,8 @@ class GameLaunchContext(
             currentRound == other.currentRound &&
             totalRounds == other.totalRounds &&
             seed == other.seed &&
-            placeId == other.placeId
+            placeId == other.placeId &&
+            roundGameIds == other.roundGameIds
 
     override fun hashCode(): Int = listOf(
         contractVersion,
@@ -153,14 +181,16 @@ class GameLaunchContext(
         currentRound,
         totalRounds,
         seed,
-        placeId
+        placeId,
+        roundGameIds
     ).hashCode()
 
     override fun toString(): String =
         "GameLaunchContext(contractVersion=$contractVersion, sessionId=$sessionId, " +
             "gameId=$gameId, flow=$flow, mode=$mode, level=$level, difficulty=$difficulty, " +
             "activePlayers=$activePlayers, currentRound=$currentRound, " +
-            "totalRounds=$totalRounds, seed=$seed, placeId=$placeId)"
+            "totalRounds=$totalRounds, seed=$seed, placeId=$placeId, " +
+            "roundGameIds=$roundGameIds)"
 }
 
 /** Terminal state emitted once by a game. */
@@ -176,7 +206,13 @@ data class GameResult(
     val gameId: String,
     val status: GameResultStatus,
     val points: Map<String, Int> = emptyMap(),
-    val errorMessage: String? = null
+    val errorMessage: String? = null,
+    /** Full selected order, echoed only when Godot closes a complete multiplayer cup. */
+    val completedGameIds: List<String> = emptyList(),
+    /** Final ordered standings produced by Godot's shared podium model. */
+    val podium: List<GamePodiumEntry> = emptyList(),
+    /** Individual level outcome; null remains accepted for older completed payloads. */
+    val passed: Boolean? = null
 ) {
     init {
         require(sessionId.isNotBlank()) { "Session id cannot be blank." }
@@ -186,11 +222,28 @@ data class GameResult(
         require(points.keys.all { it.isNotBlank() }) {
             "Point target ids cannot be blank."
         }
+        require(points.values.all { it >= 0 }) {
+            "Points cannot be negative."
+        }
         require(status != GameResultStatus.CANCELLED || points.isEmpty()) {
             "Cancelled results cannot carry points."
         }
         require(status != GameResultStatus.ERROR || !errorMessage.isNullOrBlank()) {
             "Error results require a diagnostic message."
+        }
+        require(completedGameIds.all { GAME_ID_PATTERN.matches(it) }) {
+            "Completed game ids must use lowercase words separated by hyphens."
+        }
+        require(completedGameIds.toSet().size == completedGameIds.size) {
+            "Completed game ids must be unique."
+        }
+        require(status == GameResultStatus.COMPLETED ||
+            (completedGameIds.isEmpty() && podium.isEmpty() && passed == null)
+        ) {
+            "Only completed results can carry cup or individual outcomes."
+        }
+        require(podium.all { it.rank > 0 && it.points >= 0 && it.displayName.isNotBlank() }) {
+            "Podium entries require a positive rank, nonnegative points, and a display name."
         }
     }
 
@@ -198,8 +251,19 @@ data class GameResult(
         fun completed(
             sessionId: String,
             gameId: String,
-            points: Map<String, Int> = emptyMap()
-        ): GameResult = GameResult(sessionId, gameId, GameResultStatus.COMPLETED, points)
+            points: Map<String, Int> = emptyMap(),
+            completedGameIds: List<String> = emptyList(),
+            podium: List<GamePodiumEntry> = emptyList(),
+            passed: Boolean? = null
+        ): GameResult = GameResult(
+            sessionId = sessionId,
+            gameId = gameId,
+            status = GameResultStatus.COMPLETED,
+            points = points,
+            completedGameIds = completedGameIds,
+            podium = podium,
+            passed = passed
+        )
 
         fun cancelled(sessionId: String, gameId: String): GameResult =
             GameResult(sessionId, gameId, GameResultStatus.CANCELLED)
@@ -211,6 +275,27 @@ data class GameResult(
                 status = GameResultStatus.ERROR,
                 errorMessage = message
             )
+    }
+}
+
+/** One final player or team row returned from the Godot cup podium. */
+data class GamePodiumEntry(
+    val recipientId: String,
+    val displayName: String,
+    val points: Int,
+    val rank: Int,
+    val isTeam: Boolean,
+    val memberIds: List<String> = emptyList(),
+    val memberNames: List<String> = emptyList()
+) {
+    init {
+        require(recipientId.isNotBlank()) { "Podium recipient cannot be blank." }
+        require(displayName.isNotBlank()) { "Podium display name cannot be blank." }
+        require(points >= 0) { "Podium points cannot be negative." }
+        require(rank > 0) { "Podium rank must be positive." }
+        require(memberIds.size == memberNames.size) {
+            "Podium member ids and names must have matching sizes."
+        }
     }
 }
 

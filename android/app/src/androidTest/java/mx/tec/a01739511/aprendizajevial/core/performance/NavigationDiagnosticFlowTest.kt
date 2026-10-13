@@ -5,7 +5,7 @@ import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.junit4.ComposeTestRule
 import androidx.compose.ui.test.junit4.createEmptyComposeRule
-import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -60,14 +60,16 @@ class NavigationDiagnosticFlowTest {
             waitForText("SELECTOR DE MINIJUEGOS")
 
             onNodeWithText("JUGAR").assertIsEnabled().performClick()
-            waitForText("Gameplay")
-            onNodeWithTag("gameplay-placeholder-finish", useUnmergedTree = true)
-                .performClick()
-            waitForText("CONFIGURACIÓN DE PARTIDA")
+            waitUntil(15_000) {
+                onAllNodesWithTag("gameplay-godot-surface", useUnmergedTree = true)
+                    .fetchSemanticsNodes()
+                    .isNotEmpty()
+            }
+            onNodeWithTag("gameplay-godot-surface", useUnmergedTree = true)
+                .assertIsDisplayed()
         }
 
         assertReportContains(result, "MINIGAMES_TO_GAMEPLAY")
-        assertReportContains(result, "GAMEPLAY_TO_MULTIPLAYER_SETUP")
     }
 
     private fun runDiagnosticFlow(

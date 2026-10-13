@@ -26,10 +26,11 @@ fun configureMultiplayerGame(
     playerCount: Int,
     mode: MultiplayerMode,
     totalRounds: Int,
+    playerNames: List<String> = emptyList(),
     onConfigured: (MultiplayerSetupConfiguration) -> Unit = {}
 ): MultiplayerSetupConfiguration {
     val configuration = MultiplayerSetupConfiguration(
-        assignment = MultiplayerPlayerAssignment.forPlayerCount(playerCount, mode),
+        assignment = MultiplayerPlayerAssignment.forPlayerCount(playerCount, mode, playerNames),
         totalRounds = totalRounds
     )
     onConfigured(configuration)

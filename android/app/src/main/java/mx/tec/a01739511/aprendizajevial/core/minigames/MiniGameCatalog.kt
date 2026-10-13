@@ -9,12 +9,29 @@ data class MiniGameDefinition(
     /** Opaque ARGB color value retained for the platform UI layer. */
     val accentArgb: Long,
     /** Stable semantic key that the platform UI maps to its artwork resource. */
-    val artworkKey: String
+    val artworkKey: String,
+    val minPlayers: Int = MIN_PLAYERS,
+    val maxPlayers: Int = MAX_PLAYERS,
+    val supportsTeams: Boolean = true
 ) {
     init {
         require(id.isNotBlank()) { "Minigame id cannot be blank." }
         require(title.isNotBlank()) { "Minigame title cannot be blank." }
         require(artworkKey.isNotBlank()) { "Minigame artwork key cannot be blank." }
+        require(minPlayers in MIN_PLAYERS..MAX_PLAYERS) {
+            "Minigame minimum player count must be between $MIN_PLAYERS and $MAX_PLAYERS."
+        }
+        require(maxPlayers in minPlayers..MAX_PLAYERS) {
+            "Minigame maximum player count must be between minPlayers and $MAX_PLAYERS."
+        }
+    }
+
+    fun supports(players: Int, teams: Boolean): Boolean =
+        players in minPlayers..maxPlayers && (!teams || supportsTeams)
+
+    private companion object {
+        const val MIN_PLAYERS = 2
+        const val MAX_PLAYERS = 4
     }
 }
 

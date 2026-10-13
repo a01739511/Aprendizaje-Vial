@@ -56,24 +56,29 @@ interface SessionAudioOutput {
 /** Android-owned audio state shared by every destination in one activity session. */
 class AudioSessionController(
     private val playlist: AudioPlaylist,
-    private val output: SessionAudioOutput
+    private val output: SessionAudioOutput,
+    initialMusicEnabled: Boolean = true
 ) {
     private val lock = Any()
     private var destination = AudioDestination.INTRO
     private var lifecycleResumed = false
     private var startedAfterIntro = false
     private var closed = false
-    private var musicEnabled = true
+    private var musicEnabled = initialMusicEnabled
     private var currentTrack: AudioTrack? = null
     private var positionMillis = 0L
     private var playing = false
     private var trackPaused = false
     private var animationProfile = AnimationProfile.FULL
-    private val musicTransition = MusicMuteTransition()
+    private val musicTransition = MusicMuteTransition(
+        initialProgress = if (initialMusicEnabled) 0f else 1f
+    )
+    private val _musicEnabled = MutableStateFlow(initialMusicEnabled)
     private val _musicProgress = MutableStateFlow(musicTransition.progress)
     private val _musicTransitionActive = MutableStateFlow(musicTransition.isAnimating)
     private val _musicTransitionRequest = MutableStateFlow(0L)
 
+    val musicEnabledState: StateFlow<Boolean> = _musicEnabled.asStateFlow()
     val musicProgress: StateFlow<Float> = _musicProgress.asStateFlow()
     val musicTransitionActive: StateFlow<Boolean> = _musicTransitionActive.asStateFlow()
     val musicTransitionRequest: StateFlow<Long> = _musicTransitionRequest.asStateFlow()
@@ -122,6 +127,7 @@ class AudioSessionController(
     fun toggleMusic(): Boolean = synchronized(lock) {
         if (closed) return musicEnabled
         musicEnabled = !musicEnabled
+        _musicEnabled.value = musicEnabled
         musicTransition.setTarget(animationProfile, musicEnabled)
         publishMusicTransitionRequestLocked()
         publishMusicProgressLocked()

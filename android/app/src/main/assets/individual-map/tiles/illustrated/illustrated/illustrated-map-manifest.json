@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "mapVersion": "individual-terra-illustrated-v4",
+  "mapVersion": "individual-terra-illustrated-v5",
   "sourceLayers": {
     "map": "mapa_transparente.png"
   },
@@ -26,7 +26,7 @@
       2432,
       1536
     ],
-    "totalBytes": 2120620
+    "totalBytes": 2176960
   },
   "worldWidth": 19456,
   "worldHeight": 12288,
@@ -36,7 +36,7 @@
   "minimumLod": -4,
   "maximumLod": 0,
   "tileCount": 311,
-  "totalBytes": 36925320,
+  "totalBytes": 37860056,
   "format": "webp-lossless",
   "lods": [
     {
@@ -47,8 +47,8 @@
       "paddingWorld": 64,
       "haloPixels": 2,
       "tileCount": 2,
-      "totalBytes": 251480,
-      "indexSha256": "e273c222d0c11ea8255059117c19ea3498e1a8879322bf5d35e33902ad2b152f"
+      "totalBytes": 256668,
+      "indexSha256": "bf04b0f7a09d57bd553cec0f03fcbc20f4dc63f5bd76c79480229843e41c5a1d"
     },
     {
       "lod": -3,
@@ -58,8 +58,8 @@
       "paddingWorld": 64,
       "haloPixels": 4,
       "tileCount": 6,
-      "totalBytes": 740150,
-      "indexSha256": "49a0f93473d4f4f5a655a02274fc9df7571501c17ad212207394055922fa0c1f"
+      "totalBytes": 757554,
+      "indexSha256": "3e2d5f6417180ed6647fce5cbb28d7582f2886d1f527bfc12f5bf0e202489e03"
     },
     {
       "lod": -2,
@@ -69,8 +69,8 @@
       "paddingWorld": 64,
       "haloPixels": 8,
       "tileCount": 15,
-      "totalBytes": 2275580,
-      "indexSha256": "c58e64957c9f0cc067a220a7026aebde2fb35206eebadd0a911c4d335a31c26a"
+      "totalBytes": 2329608,
+      "indexSha256": "a2209d00fe2a48a6e3c115c66ac70bad8b0cb8642b4747caa5b26b2549d67f9f"
     },
     {
       "lod": -1,
@@ -80,8 +80,8 @@
       "paddingWorld": 64,
       "haloPixels": 16,
       "tileCount": 60,
-      "totalBytes": 7633820,
-      "indexSha256": "d89ccef914de9d34f0d5500a4039f998efdf3d7a2edeab331808758bf2221cdb"
+      "totalBytes": 7819830,
+      "indexSha256": "e29b5b63132adf32ba28924f0fc1fd8b5cfe444c47c7cbca2ae158429e154499"
     },
     {
       "lod": 0,
@@ -91,8 +91,8 @@
       "paddingWorld": 64,
       "haloPixels": 32,
       "tileCount": 228,
-      "totalBytes": 26024290,
-      "indexSha256": "a78de844431f7d747bbd942d5a025c3f240e55086bf693402f77068c5e76f970"
+      "totalBytes": 26696396,
+      "indexSha256": "f2f9f42626f152231e58c8c9abba98f7b53c782f6e7113563bad760bdb33c3e3"
     }
   ]
 }

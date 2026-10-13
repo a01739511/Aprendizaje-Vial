@@ -3,17 +3,17 @@ package mx.tec.a01739511.aprendizajevial.ui.home
 import android.app.Activity
 import android.util.Log
 import android.view.View
+import android.view.ViewGroup
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.Button
+import androidx.compose.foundation.layout.absoluteOffset
+import androidx.compose.foundation.layout.size
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -33,15 +33,17 @@ import mx.tec.a01739511.aprendizajevial.core.gameplay.GodotGameRegistry
 import mx.tec.a01739511.aprendizajevial.core.gameplay.GodotLaunchStatus
 import mx.tec.a01739511.aprendizajevial.core.minigames.GameResult
 import mx.tec.a01739511.aprendizajevial.core.navigation.AppRoute
+import kotlinx.coroutines.flow.flowOf
 
 /**
- * Reusable native gameplay surface. The engine and render surface are created
- * only when this GAMEPLAY destination is composed.
+ * Reusable native gameplay surface. It reuses the process engine warmed during
+ * the native intro and displays a native status until the Godot host is ready.
  */
 @Composable
 fun GodotGameplayHost(
-    route: AppRoute,
+    route: AppRoute?,
     onResult: (GameResult) -> Unit,
+    registry: GodotGameRegistry = GodotGameRegistry.default(),
     onFinish: () -> Unit = {},
     modifier: Modifier = Modifier
 ) {
@@ -59,16 +61,21 @@ fun GodotGameplayHost(
             )
         }
     }
-    val host = remember(existingHost, bridge) {
+    val host = remember(existingHost, bridge, registry) {
         existingHost ?: bridge?.let {
             GodotGameHostProcess.obtain(
-                registry = GodotGameRegistry.default(),
+                registry = registry,
                 engine = it,
                 onResult = onResult,
                 onDiagnostic = { message -> Log.d("GodotGameHost", message) }
             )
         }
     }
+    val readiness = remember(host) { host?.readiness ?: flowOf(false) }
+    val engineReady by readiness.collectAsState(initial = host?.isEngineReady ?: false)
+    val initializationError by remember(host) {
+        host?.initializationError ?: flowOf(null)
+    }.collectAsState(initial = null)
     var status by remember { mutableStateOf<GodotLaunchStatus?>(null) }
 
     SideEffect { host?.setResultListener(onResult) }
@@ -84,70 +91,78 @@ fun GodotGameplayHost(
         }
     }
 
-    val state = when (status) {
-        GodotLaunchStatus.STARTED -> "started"
+    val state = if (route is AppRoute.Gameplay && initializationError != null) {
+        "engine-unavailable"
+    } else when (status) {
+        GodotLaunchStatus.STARTED -> if (engineReady) "started" else "preparing"
         GodotLaunchStatus.UNKNOWN_GAME -> "unknown-game"
+        GodotLaunchStatus.UNSUPPORTED_CONFIGURATION -> "unsupported-configuration"
         GodotLaunchStatus.CONTRACT_MISMATCH -> "contract-mismatch"
         GodotLaunchStatus.ACTIVE_SESSION -> "active-session"
         GodotLaunchStatus.ENGINE_UNAVAILABLE -> "engine-unavailable"
         null -> "idle"
     }
-    GameplayPlaceholder(
+    val surfaceModifier = if (route is AppRoute.Gameplay) {
+        modifier.fillMaxSize()
+    } else {
+        // Keep Godot's SurfaceView attached so its main loop and threaded
+        // scene preloads can finish during the native intro and app screens.
+        // This 1dp surface sits entirely outside the display and receives no
+        // app input until the same view expands into the gameplay route.
+        modifier.size(1.dp).absoluteOffset(x = (-2).dp, y = (-2).dp)
+    }
+    GodotGameplaySurface(
         renderView = host?.renderView,
-        onFinish = {
-            host?.releaseActiveSession()
-            onFinish()
-        },
-        modifier = modifier
+        state = state,
+        modifier = surfaceModifier
             .testTag("gameplay-route")
             .semantics { stateDescription = state }
     )
 }
 
 /**
- * Temporary gameplay surface. Replace the content inside this function with
- * the real host for the selected minigame while preserving the process-owned
- * [renderView] and the [onFinish] lifecycle callback.
+ * Shows the process-owned Godot render surface directly.
  */
 @Composable
-fun GameplayPlaceholder(
+fun GodotGameplaySurface(
     renderView: View?,
-    onFinish: () -> Unit,
+    state: String,
     modifier: Modifier = Modifier
 ) {
-    Box(modifier = modifier.fillMaxSize()) {
+    Box(
+        modifier = modifier
+            .fillMaxSize()
+            .background(Color(0xFF101827))
+    ) {
         renderView?.let { view ->
             AndroidView(
-                factory = { view },
+                factory = {
+                    // A process-owned Godot view can outlive its Activity. Compose
+                    // may still hold it in the previous AndroidViewHolder while a
+                    // replacement Activity is being attached.
+                    (view.parent as? ViewGroup)?.removeView(view)
+                    view
+                },
                 modifier = Modifier
                     .fillMaxSize()
                     .testTag("gameplay-godot-surface")
             )
         }
-        Box(
-            modifier = Modifier
-                .fillMaxSize()
-                .background(Color.White)
-                .testTag("gameplay-placeholder-overlay")
-                .semantics { stateDescription = "white overlay over Godot surface" },
-            contentAlignment = Alignment.Center
-        ) {
-            Column(
-                horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.spacedBy(16.dp),
-                modifier = Modifier.padding(24.dp)
-            ) {
-                Text(
-                    text = "Gameplay",
-                    modifier = Modifier.testTag("gameplay-placeholder-text")
-                )
-                Button(
-                    onClick = interactiveButtonAction(onFinish),
-                    modifier = Modifier.testTag("gameplay-placeholder-finish")
-                ) {
-                    Text("Finalizar gameplay")
-                }
+        if (renderView == null || state != "started") {
+            val message = when (state) {
+                "unknown-game" -> "Este minijuego no está disponible."
+                "unsupported-configuration" -> "Este minijuego no admite esta configuración."
+                "contract-mismatch" -> "La versión del minijuego no es compatible."
+                "engine-unavailable" -> "No se pudo iniciar Godot."
+                "active-session" -> "Reanudando minijuego…"
+                "preparing" -> "Preparando minijuego…"
+                else -> "Conectando con Godot…"
             }
+            Text(
+                text = message,
+                color = Color.White,
+                modifier = Modifier.align(Alignment.Center).testTag("gameplay-status")
+            )
         }
     }
 }

@@ -73,6 +73,21 @@ class CupSession(
         true
     }
 
+    /** Accepts the one final Godot result only after it confirms the full selected order. */
+    fun recordCupResult(result: GameResult): Boolean = synchronized(lock) {
+        if (cancelled || completedGames.isNotEmpty()) return false
+        if (result.status != GameResultStatus.COMPLETED || result.sessionId != sessionId) return false
+        if (result.gameId != roundGameIds.firstOrNull()) return false
+        if (result.completedGameIds != roundGameIds) return false
+        if (activePlayerIds.isNotEmpty() && result.points.keys != activePlayerIds) return false
+        if (result.podium.size != result.points.size) return false
+        if (result.podium.map { it.recipientId }.toSet() != result.points.keys) return false
+        if (result.podium.any { entry -> result.points[entry.recipientId] != entry.points }) return false
+
+        completedGames.addAll(roundGameIds)
+        true
+    }
+
     /** Cancels the cup and clears accepted-round state. */
     fun cancel(): Boolean = synchronized(lock) {
         if (cancelled) return false

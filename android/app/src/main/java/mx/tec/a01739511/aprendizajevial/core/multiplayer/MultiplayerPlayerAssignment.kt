@@ -70,12 +70,16 @@ class MultiplayerPlayerAssignment private constructor(
 
         fun forPlayerCount(
             playerCount: Int,
-            mode: MultiplayerMode
+            mode: MultiplayerMode,
+            playerNames: List<String> = emptyList()
         ): MultiplayerPlayerAssignment {
             require(playerCount in 2..FIXED_PLAYERS.size) {
                 "Local multiplayer supports two to four players."
             }
-            val players = FIXED_PLAYERS.take(playerCount).map { (playerId, corner) ->
+            require(playerNames.isEmpty() || playerNames.size == playerCount) {
+                "Provide either no custom names or exactly one name per player."
+            }
+            val players = FIXED_PLAYERS.take(playerCount).mapIndexed { index, (playerId, corner) ->
                 ActivePlayer(
                     playerId = playerId,
                     corner = corner,
@@ -83,7 +87,10 @@ class MultiplayerPlayerAssignment private constructor(
                         teamFor(playerId).id
                     } else {
                         null
-                    }
+                    },
+                    displayName = playerNames.getOrNull(index)
+                        ?.trim()
+                        ?.takeIf(String::isNotEmpty)
                 )
             }
             return MultiplayerPlayerAssignment(mode, players)

@@ -46,7 +46,7 @@ retiraron únicamente esos 311 paths. En GREEN, `IllustratedMapBundleAssetContra
 comprueba los archivos reales del APK contra el manifest, el overview y los
 311 paths WebP calculados. La clase completa pasó 2/2 en Tablet AVD API 36. El
 En ese checkpoint el bundle quedó con 313 archivos y 25,332,852 bytes: tiles
-WebP, overview WebP y manifest JSON. El bundle v4 actual ocupa 39,048,202 bytes
+WebP, overview WebP y manifest JSON. El bundle v5 actual ocupa 40,039,278 bytes
 tras aplicar el mapa final. La reducción de bytes fuente de PS-15 fue
 42,848,423; no implica el mismo delta en el APK comprimido.
 

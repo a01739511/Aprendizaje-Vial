@@ -5,7 +5,9 @@ import android.os.Build
 import android.os.Handler
 import android.os.Looper
 import android.os.Trace
+import android.content.Context
 import android.content.res.Configuration
+import android.util.Log
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
@@ -41,6 +43,7 @@ import java.util.concurrent.Executor
 import java.util.UUID
 import java.io.File
 import kotlinx.coroutines.isActive
+import kotlinx.coroutines.delay
 import mx.tec.a01739511.aprendizajevial.core.async.DefaultAppTaskScheduler
 import mx.tec.a01739511.aprendizajevial.core.runtime.AppExecutionState
 import mx.tec.a01739511.aprendizajevial.core.runtime.AppExecutionStateBoundary
@@ -63,6 +66,8 @@ import mx.tec.a01739511.aprendizajevial.core.audio.AudioSfx
 import mx.tec.a01739511.aprendizajevial.core.audio.AudioTrack
 import mx.tec.a01739511.aprendizajevial.core.audio.audioDestinationFor
 import mx.tec.a01739511.aprendizajevial.core.gameplay.GodotGameHostProcess
+import mx.tec.a01739511.aprendizajevial.core.gameplay.AndroidMiniGamePackageCatalogLoader
+import mx.tec.a01739511.aprendizajevial.core.gameplay.GodotAndroidEngineBridge
 import mx.tec.a01739511.aprendizajevial.core.multiplayer.MultiplayerMode
 import mx.tec.a01739511.aprendizajevial.core.multiplayer.configureMultiplayerGame
 import mx.tec.a01739511.aprendizajevial.core.navigation.DefaultAppNavigator
@@ -90,6 +95,7 @@ import mx.tec.a01739511.aprendizajevial.core.performance.NoOpPatternDiagnosticRe
 import mx.tec.a01739511.aprendizajevial.ui.home.AprendizajeVialHome
 import mx.tec.a01739511.aprendizajevial.ui.home.AprendizajeVialBackground
 import mx.tec.a01739511.aprendizajevial.ui.home.AppScreenHost
+import mx.tec.a01739511.aprendizajevial.ui.home.GodotGameplayHost
 import mx.tec.a01739511.aprendizajevial.ui.home.LocalMusicMuteProgress
 import mx.tec.a01739511.aprendizajevial.ui.home.LocalInteractiveButtonSound
 import mx.tec.a01739511.aprendizajevial.ui.intro.FundacionAdoIntroCanvas
@@ -99,36 +105,44 @@ import mx.tec.a01739511.aprendizajevial.ui.intro.FundacionAdoEntryAnimationValid
 import mx.tec.a01739511.aprendizajevial.ui.intro.FundacionAdoEntryMorphValidationScreen
 import mx.tec.a01739511.aprendizajevial.ui.theme.AprendizajeVialTheme
 
+private fun defaultMultiplayerPlayerNames(): ArrayList<String> = arrayListOf(
+    "Jugador 1",
+    "Jugador 2",
+    "Jugador 3",
+    "Jugador 4"
+)
+
 class MainActivity : ComponentActivity() {
     private lateinit var appExecutionState: AppExecutionState
     private var audioSessionController: AudioSessionController? = null
 
     override fun onStart() {
         super.onStart()
-        GodotGameHostProcess.onActivityStart()
+        GodotGameHostProcess.onActivityStart(this)
     }
 
     override fun onResume() {
         super.onResume()
         configureSystemBars()
         audioSessionController?.onLifecycleResumed()
-        GodotGameHostProcess.onActivityResume()
+        GodotGameHostProcess.onActivityResume(this)
     }
 
     override fun onPause() {
         audioSessionController?.onLifecyclePaused()
-        GodotGameHostProcess.onActivityPause()
+        GodotGameHostProcess.onActivityPause(this)
         super.onPause()
     }
 
     override fun onStop() {
-        GodotGameHostProcess.onActivityStop()
+        GodotGameHostProcess.onActivityStop(this)
         super.onStop()
     }
 
     override fun onDestroy() {
         audioSessionController = null
         GodotGameHostProcess.onActivityDestroyed(
+            activity = this,
             isChangingConfigurations = isChangingConfigurations
         )
         super.onDestroy()
@@ -136,7 +150,7 @@ class MainActivity : ComponentActivity() {
 
     override fun onConfigurationChanged(newConfig: Configuration) {
         super.onConfigurationChanged(newConfig)
-        GodotGameHostProcess.onActivityConfigurationChanged(newConfig)
+        GodotGameHostProcess.onActivityConfigurationChanged(this, newConfig)
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -147,6 +161,23 @@ class MainActivity : ComponentActivity() {
             allowAppExtras = BuildConfig.ALLOW_DIAGNOSTIC_INTENT_EXTRAS
         )
         appExecutionState = ViewModelProvider(this)[AppExecutionState::class.java]
+        val audioPreferences = getSharedPreferences(
+            AUDIO_PREFERENCES_NAME,
+            Context.MODE_PRIVATE
+        )
+        val persistedMusicEnabled = audioPreferences.getBoolean(MUSIC_ENABLED_KEY, true)
+        val godotRegistry = AndroidMiniGamePackageCatalogLoader
+            .load(assets)
+            .godotRegistry
+        val godotGameHost = GodotGameHostProcess.current() ?: GodotGameHostProcess.obtain(
+            registry = godotRegistry,
+            engine = GodotAndroidEngineBridge(
+                activity = this,
+                onDiagnostic = { message -> Log.d("GodotGameHost", message) }
+            ),
+            onDiagnostic = { message -> Log.d("GodotGameHost", message) }
+        )
+        godotGameHost.bindActivity(this)
         val audioCatalog = AudioCatalog(
             playlist = listOf(
                 AudioTrack(
@@ -159,7 +190,8 @@ class MainActivity : ComponentActivity() {
         audioSessionController = appExecutionState.audioControllerOrCreate {
             AudioSessionController(
                 playlist = AudioPlaylist(audioCatalog.playlist, seed = 0L),
-                output = AndroidSessionAudioOutput(applicationContext, audioCatalog)
+                output = AndroidSessionAudioOutput(applicationContext, audioCatalog),
+                initialMusicEnabled = persistedMusicEnabled
             )
         }
         val audioController = checkNotNull(audioSessionController)
@@ -191,6 +223,7 @@ class MainActivity : ComponentActivity() {
             AprendizajeVialTheme {
                 AppExecutionStateBoundary(appExecutionState.namespace) {
                     val musicProgress by audioController.musicProgress.collectAsState()
+                    val musicEnabled by audioController.musicEnabledState.collectAsState()
                     val musicTransitionActive by audioController.musicTransitionActive.collectAsState()
                     val musicTransitionRequest by audioController.musicTransitionRequest.collectAsState()
                     LaunchedEffect(
@@ -268,6 +301,15 @@ class MainActivity : ComponentActivity() {
                     }
                     val appDestination by navigator.currentDestination.collectAsState()
                     val appRoute by navigator.currentRoute.collectAsState()
+                    val godotEngineReady by godotGameHost.readiness.collectAsState(
+                        initial = godotGameHost.isEngineReady
+                    )
+                    val godotInitializationError by godotGameHost.initializationError.collectAsState(
+                        initial = null
+                    )
+                    var pendingGameplayRoute by remember {
+                        mutableStateOf<AppRoute.Gameplay?>(null)
+                    }
                     LaunchedEffect(appDestination, appRoute) {
                         audioController.setDestination(audioDestinationFor(appDestination, appRoute))
                     }
@@ -343,7 +385,35 @@ class MainActivity : ComponentActivity() {
                             }
                         }
                     }
+                    val requestPreparedGameplay = { route: AppRoute.Gameplay ->
+                        if (godotEngineReady || godotInitializationError != null) {
+                            pendingGameplayRoute = null
+                            requestIndividualGameplay(route)
+                        } else {
+                            pendingGameplayRoute = route
+                        }
+                    }
+                    LaunchedEffect(
+                        pendingGameplayRoute,
+                        godotEngineReady,
+                        godotInitializationError
+                    ) {
+                        val pendingRoute = pendingGameplayRoute ?: return@LaunchedEffect
+                        if (!godotEngineReady && godotInitializationError == null) {
+                            return@LaunchedEffect
+                        }
+                        pendingGameplayRoute = null
+                        requestIndividualGameplay(pendingRoute)
+                    }
                     val requestBack = {
+                        val pendingRoute = pendingGameplayRoute
+                        if (pendingRoute != null) {
+                            pendingGameplayRoute = null
+                            if (pendingRoute.context.flow == GameFlow.MULTIPLAYER) {
+                                cupController?.cancel()
+                                cupController = null
+                            }
+                        }
                         if (navigator.back()) {
                             val destination = navigator.currentDestination.value
                             val requestedAtNanos = System.nanoTime()
@@ -382,9 +452,8 @@ class MainActivity : ComponentActivity() {
                     }
                     fun multiplayerGameplayRoute(cup: CupFlowController): AppRoute.Gameplay {
                         val snapshot = cup.snapshot()
-                        val gameId = requireNotNull(snapshot.currentGameId) {
-                            "A cup gameplay route requires an active round."
-                        }
+                        val gameId = snapshot.roundGameIds.firstOrNull()
+                            ?: error("A cup gameplay route requires at least one selected minigame.")
                         return AppRoute.Gameplay(
                             context = GameLaunchContext(
                                 contractVersion = 1,
@@ -395,9 +464,10 @@ class MainActivity : ComponentActivity() {
                                 level = 1,
                                 difficulty = "default",
                                 activePlayers = snapshot.configuration.players,
-                                currentRound = snapshot.currentRound,
+                                currentRound = 1,
                                 totalRounds = snapshot.roundGameIds.size,
-                                seed = snapshot.sessionId.hashCode().toLong()
+                                seed = snapshot.sessionId.hashCode().toLong(),
+                                roundGameIds = snapshot.roundGameIds
                             )
                         )
                     }
@@ -414,11 +484,9 @@ class MainActivity : ComponentActivity() {
                             } else {
                                 val cup = cupController
                                 if (cup != null && cup.session.sessionId == result.sessionId) {
-                                     if (cup.acceptResult(result)) {
+                                     if (cup.acceptFinalResult(result)) {
                                          when (cup.snapshot().phase) {
-                                             CupPhase.GAMEPLAY -> requestRouteReplacement(
-                                                 multiplayerGameplayRoute(cup)
-                                             )
+                                             CupPhase.GAMEPLAY -> Unit
                                              CupPhase.COMPLETE -> {
                                                   cupController = null
                                                   requestRouteReplacement(
@@ -430,6 +498,10 @@ class MainActivity : ComponentActivity() {
                                                   )
                                              }
                                              CupPhase.CANCELLED -> {
+                                                 cupController = null
+                                                 requestRoot()
+                                             }
+                                             CupPhase.ERROR -> {
                                                  cupController = null
                                                  requestRoot()
                                              }
@@ -446,6 +518,23 @@ class MainActivity : ComponentActivity() {
                                 intent.getBooleanExtra(EXTRA_DIAGNOSTIC_PATTERN, false)
                         )
                     }
+                    LaunchedEffect(homePrepared) {
+                        if (!homePrepared) return@LaunchedEffect
+
+                        // Let Android present its first native frame before
+                        // Godot starts its low-priority initialization worker.
+                        // Engine setup must never occupy the UI thread.
+                        withFrameNanos { }
+                        delay(120)
+                        val started = GodotGameHostProcess.prepareForGameplay(
+                            activity = this@MainActivity,
+                            registry = godotRegistry,
+                            onDiagnostic = { message -> Log.d("GodotGameHost", message) }
+                        )
+                        if (!started) {
+                            Log.w("GodotGameHost", "Godot prewarm could not be started.")
+                        }
+                    }
                     var multiplayerPlayers by rememberSaveable { mutableStateOf(2) }
                     var multiplayerTeams by rememberSaveable { mutableStateOf(false) }
                     var multiplayerRounds by rememberSaveable { mutableStateOf(2) }
@@ -456,7 +545,9 @@ class MainActivity : ComponentActivity() {
                                 .orEmpty()
                         )
                     }
-                    var musicEnabled by rememberSaveable { mutableStateOf(true) }
+                    var multiplayerPlayerNames by rememberSaveable {
+                        mutableStateOf(defaultMultiplayerPlayerNames())
+                    }
                     var overlay by rememberSaveable { mutableStateOf(AppOverlay.NONE) }
                     BackHandler(enabled = appDestination != AppDestination.HOME || overlay != AppOverlay.NONE) {
                         if (overlay != AppOverlay.NONE) {
@@ -470,6 +561,7 @@ class MainActivity : ComponentActivity() {
                             multiplayerPlayers = 2
                             multiplayerTeams = false
                             multiplayerRounds = 2
+                            multiplayerPlayerNames = defaultMultiplayerPlayerNames()
                             selectedMiniGameIds = emptyList()
                             requestRoot()
                         } else {
@@ -482,6 +574,7 @@ class MainActivity : ComponentActivity() {
                         multiplayerPlayers = 2
                         multiplayerTeams = false
                         multiplayerRounds = 2
+                        multiplayerPlayerNames = defaultMultiplayerPlayerNames()
                         selectedMiniGameIds = emptyList()
                     }
                     val homeAlpha by animateFloatAsState(
@@ -515,8 +608,10 @@ class MainActivity : ComponentActivity() {
                                 multiplayerPlayers = multiplayerPlayers,
                                 multiplayerTeams = multiplayerTeams,
                                 multiplayerRounds = multiplayerRounds,
+                                multiplayerPlayerNames = multiplayerPlayerNames,
                                 selectedMiniGameIds = selectedMiniGameIds,
                                 musicEnabled = musicEnabled,
+                                gameplayPending = pendingGameplayRoute != null,
                                 overlay = overlay,
                                 onMultiplayerBack = {
                                     resetMultiplayerSetup()
@@ -530,6 +625,9 @@ class MainActivity : ComponentActivity() {
                                     requestNavigation(AppDestination.MINIGAMES)
                                 },
                                 onPlayersChange = { multiplayerPlayers = it },
+                                onPlayerNamesChange = { names ->
+                                    multiplayerPlayerNames = ArrayList(names.take(4))
+                                },
                                 onTeamsChange = { multiplayerTeams = it },
                                 onRoundsChange = { rounds ->
                                     multiplayerRounds = rounds
@@ -546,7 +644,8 @@ class MainActivity : ComponentActivity() {
                                     val configuration = configureMultiplayerGame(
                                         playerCount = multiplayerPlayers,
                                         mode = mode,
-                                        totalRounds = multiplayerRounds
+                                        totalRounds = multiplayerRounds,
+                                        playerNames = multiplayerPlayerNames.take(multiplayerPlayers)
                                     )
                                     val newCup = runCatching {
                                         CupFlowController.start(
@@ -557,7 +656,7 @@ class MainActivity : ComponentActivity() {
                                     }.getOrNull()
                                     cupController = newCup
                                     if (newCup != null) {
-                                        requestIndividualGameplay(
+                                        requestPreparedGameplay(
                                             multiplayerGameplayRoute(newCup)
                                         )
                                     }
@@ -572,32 +671,18 @@ class MainActivity : ComponentActivity() {
                                     requestNavigation(AppDestination.MULTIPLAYER_SETUP)
                                 },
                                 onHomeStore = { requestNavigation(AppDestination.STORE) },
-                                  onIndividualGameplay = requestIndividualGameplay,
-                                  onGameplayResult = requestGameplayResult,
-                                  onGameplayFinish = {
-                                      val gameplayRoute =
-                                          navigator.currentRoute.value as? AppRoute.Gameplay
-                                      if (gameplayRoute != null) {
-                                          if (gameplayRoute.context.flow == GameFlow.MULTIPLAYER) {
-                                              cupController?.cancel()
-                                              cupController = null
-                                          }
-                                          val destination =
-                                              GameplayReturnPolicy.temporaryExitDestinationFor(
-                                                  gameplayRoute.context.flow
-                                              )
-                                          requestRouteReplacement(AppRoute.Standard(destination))
-                                      }
-                                  },
-                                  individualPlaceProgression = individualPlaceProgression,
+                                onIndividualGameplay = requestPreparedGameplay,
+                                individualPlaceProgression = individualPlaceProgression,
                                 onInfo = { overlay = AppOverlay.INFO },
                                 onLogin = { overlay = AppOverlay.LOGIN },
                                 onOverlayDismiss = { overlay = AppOverlay.NONE },
                                 onMusicToggle = {
-                                    musicEnabled = audioController.toggleMusic()
+                                    val enabled = audioController.toggleMusic()
+                                    audioPreferences.edit()
+                                        .putBoolean(MUSIC_ENABLED_KEY, enabled)
+                                        .apply()
                                 },
                                 onAnimationProfileChanged = audioController::setAnimationProfile,
-                                route = appRoute
                             )
                             }
                         }
@@ -621,6 +706,11 @@ class MainActivity : ComponentActivity() {
                             )
                         }
                     }
+                    GodotGameplayHost(
+                                route = appRoute,
+                                onResult = requestGameplayResult,
+                                registry = godotRegistry
+                    )
                     }
                 }
             }
@@ -846,6 +936,8 @@ class MainActivity : ComponentActivity() {
     }
 
     private companion object {
+        const val AUDIO_PREFERENCES_NAME = "aprendizaje_vial_audio"
+        const val MUSIC_ENABLED_KEY = "music_enabled"
         const val EXTRA_DIAGNOSTIC_NAVIGATION = "diagnostic_navigation"
         const val EXTRA_DIAGNOSTIC_MAP = "diagnostic_map"
         const val EXTRA_DIAGNOSTIC_MAP_BASELINE = "diagnostic_map_baseline"

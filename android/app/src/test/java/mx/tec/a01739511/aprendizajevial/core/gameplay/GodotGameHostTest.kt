@@ -14,9 +14,13 @@ import org.junit.Test
 
 class GodotGameHostTest {
     @Test
-    fun productionBridgeUsesTheVersionedMainPackWithoutEagerEngineCreation() {
+    fun productionBridgeUsesTheVersionedMainPackAndDisablesGodotSplash() {
         assertEquals(
-            listOf("--main-pack", "res://godot/la-ciudad-paciente.pck"),
+            listOf(
+                "--main-pack",
+                "res://godot/la-ciudad-paciente.pck",
+                "--disable_godot_splash"
+            ),
             GodotAndroidEngineBridge.mainPackCommandLine()
         )
         assertEquals(GODOT_CONTRACT_VERSION, GodotAndroidEngineBridge.CONTRACT_VERSION)
@@ -31,7 +35,8 @@ class GodotGameHostTest {
                 listOf(
                     GodotSceneRegistration(
                         gameId = "tracer",
-                        scenePath = "res://scenes/Tracer.tscn"
+                        scenePath = "res://scenes/Tracer.tscn",
+                        individualEnabled = true
                     )
                 )
             ),
@@ -98,11 +103,33 @@ class GodotGameHostTest {
     }
 
     @Test
+    fun preparingTheEngineDoesNotStartAGameSession() {
+        val bridge = RecordingGodotEngineBridge()
+        val host = GodotGameHost(
+            registry = GodotGameRegistry(
+                listOf(
+                    GodotSceneRegistration(
+                        gameId = "tracer",
+                        scenePath = "res://scenes/Tracer.tscn",
+                        individualEnabled = true
+                    )
+                )
+            ),
+            engine = bridge
+        )
+
+        assertTrue(host.prepareEngine())
+        assertEquals(1, bridge.prepareCount)
+        assertEquals(0, bridge.loadCount)
+        assertEquals(null, host.activeSessionId)
+    }
+
+    @Test
     fun invalidContractAndUnknownGameNeverInitializeTheEngine() {
         val bridge = RecordingGodotEngineBridge()
         val host = GodotGameHost(
             registry = GodotGameRegistry(
-                listOf(GodotSceneRegistration("tracer", "res://scenes/Tracer.tscn"))
+                listOf(GodotSceneRegistration("tracer", "res://scenes/Tracer.tscn", individualEnabled = true))
             ),
             engine = bridge
         )
@@ -123,7 +150,7 @@ class GodotGameHostTest {
         val bridge = RecordingGodotEngineBridge()
         val host = GodotGameHost(
             registry = GodotGameRegistry(
-                listOf(GodotSceneRegistration("tracer", "res://scenes/Tracer.tscn"))
+                listOf(GodotSceneRegistration("tracer", "res://scenes/Tracer.tscn", individualEnabled = true))
             ),
             engine = bridge
         )
@@ -168,7 +195,7 @@ class GodotGameHostTest {
         val results = mutableListOf<GameResult>()
         val host = GodotGameHost(
             registry = GodotGameRegistry(
-                listOf(GodotSceneRegistration("tracer", "res://scenes/Tracer.tscn"))
+                listOf(GodotSceneRegistration("tracer", "res://scenes/Tracer.tscn", individualEnabled = true))
             ),
             engine = bridge,
             onResult = results::add
@@ -207,7 +234,7 @@ class GodotGameHostTest {
         val results = mutableListOf<GameResult>()
         val host = GodotGameHost(
             registry = GodotGameRegistry(
-                listOf(GodotSceneRegistration("tracer", "res://scenes/Tracer.tscn"))
+                listOf(GodotSceneRegistration("tracer", "res://scenes/Tracer.tscn", individualEnabled = true))
             ),
             engine = bridge,
             onResult = results::add
@@ -243,7 +270,7 @@ class GodotGameHostTest {
         val bridge = RecordingGodotEngineBridge()
         val host = GodotGameHost(
             registry = GodotGameRegistry(
-                listOf(GodotSceneRegistration("tracer", "res://scenes/Tracer.tscn"))
+                listOf(GodotSceneRegistration("tracer", "res://scenes/Tracer.tscn", individualEnabled = true))
             ),
             engine = bridge
         )
@@ -270,7 +297,7 @@ class GodotGameHostTest {
         val bridge = RecordingGodotEngineBridge()
         val host = GodotGameHost(
             registry = GodotGameRegistry(
-                listOf(GodotSceneRegistration("tracer", "res://scenes/Tracer.tscn"))
+                listOf(GodotSceneRegistration("tracer", "res://scenes/Tracer.tscn", individualEnabled = true))
             ),
             engine = bridge
         )
@@ -290,7 +317,7 @@ class GodotGameHostTest {
         val reboundResults = mutableListOf<GameResult>()
         val host = GodotGameHost(
             registry = GodotGameRegistry(
-                listOf(GodotSceneRegistration("tracer", "res://scenes/Tracer.tscn"))
+                listOf(GodotSceneRegistration("tracer", "res://scenes/Tracer.tscn", individualEnabled = true))
             ),
             engine = bridge,
             onResult = previousResults::add
@@ -333,7 +360,7 @@ class GodotGameHostTest {
         val nextResults = mutableListOf<GameResult>()
         val host = GodotGameHost(
             registry = GodotGameRegistry(
-                listOf(GodotSceneRegistration("tracer", "res://scenes/Tracer.tscn"))
+                listOf(GodotSceneRegistration("tracer", "res://scenes/Tracer.tscn", individualEnabled = true))
             ),
             engine = bridge,
             onResult = previousResults::add
@@ -387,7 +414,7 @@ class GodotGameHostTest {
         val bridge = RecordingGodotEngineBridge()
         val host = GodotGameHost(
             registry = GodotGameRegistry(
-                listOf(GodotSceneRegistration("tracer", "res://scenes/Tracer.tscn"))
+                listOf(GodotSceneRegistration("tracer", "res://scenes/Tracer.tscn", individualEnabled = true))
             ),
             engine = bridge
         )
@@ -404,7 +431,7 @@ class GodotGameHostTest {
     fun processProviderReturnsOneLogicalHost() {
         val bridge = RecordingGodotEngineBridge()
         val registry = GodotGameRegistry(
-            listOf(GodotSceneRegistration("tracer", "res://scenes/Tracer.tscn"))
+            listOf(GodotSceneRegistration("tracer", "res://scenes/Tracer.tscn", individualEnabled = true))
         )
 
         val first = GodotGameHostProcess.obtain(registry, bridge)
@@ -433,6 +460,8 @@ class GodotGameHostTest {
     )
 
     private class RecordingGodotEngineBridge : GodotEngineBridge {
+        var prepareCount: Int = 0
+            private set
         var loadCount: Int = 0
             private set
         var loadedScenePath: String? = null
@@ -452,6 +481,11 @@ class GodotGameHostTest {
             private set
         var lastActivityDestroyWasConfigurationChange: Boolean? = null
             private set
+
+        override fun prepareEngine(): Boolean {
+            prepareCount += 1
+            return true
+        }
 
         override fun loadScene(
             scene: GodotSceneRegistration,

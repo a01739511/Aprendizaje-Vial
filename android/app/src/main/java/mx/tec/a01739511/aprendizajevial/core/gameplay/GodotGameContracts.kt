@@ -4,10 +4,15 @@ import android.app.Activity
 import android.content.res.Configuration
 import android.view.View
 import java.util.Collections
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.flowOf
+import mx.tec.a01739511.aprendizajevial.core.minigames.GameFlow
 import mx.tec.a01739511.aprendizajevial.core.minigames.GameLaunchContext
+import mx.tec.a01739511.aprendizajevial.core.minigames.GamePodiumEntry
 import mx.tec.a01739511.aprendizajevial.core.minigames.GameResult
 import mx.tec.a01739511.aprendizajevial.core.minigames.GameResultStatus
 import mx.tec.a01739511.aprendizajevial.core.minigames.MiniGameCatalog
+import mx.tec.a01739511.aprendizajevial.core.multiplayer.MultiplayerMode
 import mx.tec.a01739511.aprendizajevial.core.places.IndividualPlaceManifest
 
 /** Version shared by the Android boundary and the Godot GDScript envelope. */
@@ -23,7 +28,12 @@ enum class GodotMessageType {
 /** Lazy scene registration; resolving this value never loads a Godot resource. */
 data class GodotSceneRegistration(
     val gameId: String,
-    val scenePath: String
+    val scenePath: String,
+    val cupEnabled: Boolean = true,
+    val individualEnabled: Boolean = false,
+    val minPlayers: Int = 2,
+    val maxPlayers: Int = 4,
+    val supportsTeams: Boolean = true
 ) {
     init {
         require(GAME_ID_PATTERN.matches(gameId)) {
@@ -32,6 +42,23 @@ data class GodotSceneRegistration(
         require(scenePath.startsWith("res://") && scenePath.endsWith(".tscn")) {
             "Godot scene path must be a res:// .tscn resource."
         }
+        require(cupEnabled || individualEnabled) {
+            "A Godot game must be enabled for at least one flow."
+        }
+        require(minPlayers in 1..4 && maxPlayers in minPlayers..4) {
+            "Godot game player range must be within 1..4."
+        }
+        if (cupEnabled) {
+            require(minPlayers >= 2) { "Cup games require at least two players." }
+        }
+    }
+
+    fun supports(context: GameLaunchContext): Boolean = when (context.flow) {
+        GameFlow.MULTIPLAYER -> cupEnabled &&
+            context.activePlayers.size in minPlayers..maxPlayers &&
+            (context.mode != MultiplayerMode.TEAMS || supportsTeams)
+        GameFlow.INDIVIDUAL -> individualEnabled &&
+            context.mode == null && context.activePlayers.size == 1
     }
 }
 
@@ -57,13 +84,34 @@ class GodotGameRegistry(
 
         /** Selectable games and individual map games share the temporary tracer scene. */
         fun default(): GodotGameRegistry {
-            val gameIds = MiniGameCatalog.default().games.map { it.id } +
-                IndividualPlaceManifest.default().places.map { it.gameId } +
-                "tracer"
+            val selectableGames = MiniGameCatalog.default().games.map { game ->
+                GodotSceneRegistration(
+                    gameId = game.id,
+                    scenePath = TRACER_SCENE_PATH,
+                    cupEnabled = true,
+                    minPlayers = game.minPlayers,
+                    maxPlayers = game.maxPlayers,
+                    supportsTeams = game.supportsTeams
+                )
+            }
+            val individualGames = IndividualPlaceManifest.default().places.map { place ->
+                GodotSceneRegistration(
+                    gameId = place.gameId,
+                    scenePath = TRACER_SCENE_PATH,
+                    cupEnabled = false,
+                    individualEnabled = true,
+                    minPlayers = 1,
+                    maxPlayers = 1,
+                    supportsTeams = false
+                )
+            }
             return GodotGameRegistry(
-                gameIds.distinct().map { gameId ->
-                    GodotSceneRegistration(gameId = gameId, scenePath = TRACER_SCENE_PATH)
-                }
+                selectableGames + individualGames + GodotSceneRegistration(
+                    gameId = "tracer",
+                    scenePath = TRACER_SCENE_PATH,
+                    cupEnabled = true,
+                    individualEnabled = true
+                )
             )
         }
     }
@@ -92,27 +140,31 @@ data class GodotStartMessage(
     }
 
     /** Field names mirror the Dictionary consumed by `GameHost.start_game`. */
-    fun toPayload(): Map<String, Any?> = mapOf(
-        "protocol_version" to contractVersion,
-        "type" to type.name,
-        "session_id" to sessionId,
-        "game_id" to gameId,
-        "flow" to context.flow.name,
-        "mode" to context.mode?.name,
-        "place_id" to context.placeId,
-        "level" to context.level,
-        "difficulty" to context.difficulty,
-        "current_round" to context.currentRound,
-        "total_rounds" to context.totalRounds,
-        "seed" to context.seed,
-        "active_players" to context.activePlayers.map { player ->
-            mapOf(
-                "player_id" to player.playerId,
-                "corner" to player.corner.name,
-                "team_id" to player.teamId
-            )
+    fun toPayload(): Map<String, Any?> = buildMap {
+        put("protocol_version", contractVersion)
+        put("type", type.name)
+        put("session_id", sessionId)
+        put("game_id", gameId)
+        put("flow", context.flow.name)
+        put("mode", context.mode?.name)
+        put("place_id", context.placeId)
+        put("level", context.level)
+        put("difficulty", context.difficulty)
+        put("current_round", context.currentRound)
+        put("total_rounds", context.totalRounds)
+        put("seed", context.seed)
+        put("active_players", context.activePlayers.map { player ->
+            buildMap {
+                put("player_id", player.playerId)
+                put("corner", player.corner.name)
+                put("team_id", player.teamId)
+                player.displayName?.let { put("display_name", it) }
+            }
+        })
+        if (context.roundGameIds.isNotEmpty()) {
+            put("round_game_ids", context.roundGameIds)
         }
-    )
+    }
 }
 
 /** Versioned terminal envelope emitted by Godot and converted to GameResult. */
@@ -122,7 +174,10 @@ data class GodotResultMessage(
     override val gameId: String,
     val status: GameResultStatus,
     val points: Map<String, Int> = emptyMap(),
-    val errorMessage: String? = null
+    val errorMessage: String? = null,
+    val completedGameIds: List<String> = emptyList(),
+    val podium: List<GamePodiumEntry> = emptyList(),
+    val passed: Boolean? = null
 ) : GodotMessage {
     override val type: GodotMessageType = when (status) {
         GameResultStatus.COMPLETED -> GodotMessageType.COMPLETED
@@ -138,11 +193,27 @@ data class GodotResultMessage(
         require(GAME_ID_PATTERN.matches(gameId)) {
             "Godot game id must use lowercase words separated by hyphens."
         }
+        require(points.keys.all { it.isNotBlank() } && points.values.all { it >= 0 }) {
+            "Godot points require nonblank recipients and nonnegative values."
+        }
         require(status != GameResultStatus.CANCELLED || points.isEmpty()) {
             "Cancelled Godot results cannot carry points."
         }
         require(status != GameResultStatus.ERROR || !errorMessage.isNullOrBlank()) {
             "Godot error results require a diagnostic message."
+        }
+        require(status == GameResultStatus.COMPLETED ||
+            (completedGameIds.isEmpty() && podium.isEmpty() && passed == null)
+        ) {
+            "Only completed Godot results can carry cup or individual outcomes."
+        }
+        require(completedGameIds.all { GAME_ID_PATTERN.matches(it) } &&
+            completedGameIds.toSet().size == completedGameIds.size
+        ) {
+            "Completed Godot game ids must be valid and unique."
+        }
+        require(podium.map { it.recipientId }.toSet().size == podium.size) {
+            "Godot podium recipients must be unique."
         }
     }
 
@@ -151,17 +222,35 @@ data class GodotResultMessage(
         gameId = gameId,
         status = status,
         points = points,
-        errorMessage = errorMessage
+        errorMessage = errorMessage,
+        completedGameIds = completedGameIds,
+        podium = podium,
+        passed = passed
     )
 
-    fun toPayload(): Map<String, Any?> = mapOf(
-        "protocol_version" to contractVersion,
-        "type" to type.name,
-        "session_id" to sessionId,
-        "game_id" to gameId,
-        "points" to points,
-        "error_message" to errorMessage
-    )
+    fun toPayload(): Map<String, Any?> = buildMap {
+        put("protocol_version", contractVersion)
+        put("type", type.name)
+        put("session_id", sessionId)
+        put("game_id", gameId)
+        put("points", points)
+        if (errorMessage != null) put("error_message", errorMessage)
+        if (completedGameIds.isNotEmpty()) put("completed_game_ids", completedGameIds)
+        if (podium.isNotEmpty()) {
+            put("podium", podium.map { entry ->
+                mapOf(
+                    "recipient_id" to entry.recipientId,
+                    "display_name" to entry.displayName,
+                    "points" to entry.points,
+                    "rank" to entry.rank,
+                    "is_team" to entry.isTeam,
+                    "member_ids" to entry.memberIds,
+                    "member_names" to entry.memberNames
+                )
+            })
+        }
+        if (passed != null) put("passed", passed)
+    }
 
     companion object {
         fun from(result: GameResult): GodotResultMessage = GodotResultMessage(
@@ -170,13 +259,30 @@ data class GodotResultMessage(
             gameId = result.gameId,
             status = result.status,
             points = result.points,
-            errorMessage = result.errorMessage
+            errorMessage = result.errorMessage,
+            completedGameIds = result.completedGameIds,
+            podium = result.podium,
+            passed = result.passed
         )
     }
 }
 
 /** The only Android↔Godot engine seam. The engine implementation is replaceable. */
 interface GodotEngineBridge {
+    /** Emits whether the Godot root and its background resource warmup are ready. */
+    val readiness: Flow<Boolean>
+        get() = flowOf(true)
+
+    /** Reports asynchronous startup failures without blocking the native UI. */
+    val initializationError: Flow<String?>
+        get() = flowOf(null)
+
+    val isReady: Boolean
+        get() = true
+
+    /** Initializes the process-owned engine without starting a game session. */
+    fun prepareEngine(): Boolean = true
+
     fun loadScene(
         scene: GodotSceneRegistration,
         start: GodotStartMessage,

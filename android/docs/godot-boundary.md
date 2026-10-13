@@ -1,21 +1,49 @@
 # Límite Android–Godot
 
-Esta página registra el contrato Android actual, el comportamiento del SDK
-Godot 4.7.2 usado por ese límite y las incompatibilidades informadas por el
-agente propietario del Framework Godot. No acredita el contenido ni la
-procedencia del PCK incluido en Android.
+Esta página registra el contrato Android actual, el SDK Godot 4.7.2 y el
+adaptador del Framework Godot que se empaqueta en Android.
 
 ## Responsabilidades
 
-Android conserva navegación, contexto, sesión, cancelación, validación de
-resultado y siguiente destino. Godot recibe `START`, presenta el juego y emite
-un resultado terminal. `GodotGameHostProcess` evita crear un segundo host
-lógico en el mismo proceso; `GodotGameHost` reemplaza la escena activa y libera
-la anterior.
+Android conserva navegación, selección del orden de copa, jugadores, contexto,
+sesión, cancelación, validación final y siguiente destino. Godot recibe el
+orden completo y su GameHost crea un ActivityConfig para el ActivityHost
+compartido. Ese Host controla las rondas, marcador, recapitulaciones y podio.
+GodotGameHostProcess evita crear un segundo motor lógico en el mismo proceso;
+GodotGameHost recibe un solo resultado terminal.
 
-El motor se inicializa sólo cuando `GAMEPLAY` se compone. Mapa, popup y setup
-no crean el bridge Godot. La superficie de render se monta en Compose
-mediante `AndroidView` cuando está disponible.
+El bridge se prepara durante la intro nativa, después de que ésta haya dibujado
+su primer fotograma. Una sola vista Godot permanece montada en un rectángulo de
+1 dp fuera del área visible y táctil mientras Android presenta sus pantallas;
+así el bucle del motor y la precarga de escenas pueden terminar antes de tocar
+Jugar. Al entrar a `GAMEPLAY`, esa misma vista ocupa la pantalla. La
+inicialización también revierte los efectos de ventana que el SDK Godot aplica
+al crearla: no deja activada la pantalla y no conserva un callback global de
+animación del teclado en la ventana de Android. El splash de Godot está
+desactivado. Si se pulsa Jugar antes de `hostReady()`, Android conserva visible
+el selector nativo, muestra `PREPARANDO` y bloquea la selección para evitar que
+la sesión cambie mientras se prepara. Solo navega a `GAMEPLAY` cuando Godot está
+listo.
+
+`Godot.initEngine()` ejecuta inicialización nativa síncrona. El bridge la corre
+en un worker de prioridad de fondo; la creación de la vista y el ciclo de vida
+del SDK siguen en el hilo principal. Así, el precalentamiento no bloquea la
+intro, la navegación ni los controles de Android. Si se solicita un juego
+antes de `hostReady()`, Android conserva la ruta pendiente sobre el selector
+nativo y navega a Gameplay en cuanto Godot puede recibir `START`; un fallo
+asíncrono se muestra como error de motor.
+
+GameHost precarga las escenas del catálogo de forma asíncrona, una por una y
+sin subprocesos adicionales. Sólo llama `hostReady()` cuando termina esa cola;
+Android mantiene el selector nativo al frente mientras queda trabajo y luego
+envía `START` al navegar a `GAMEPLAY`. Godot limita su ciclo idle a 5 FPS y sube
+a 60 FPS al comenzar una sesión. Las rondas y los niveles reutilizan el mismo
+motor del proceso.
+
+La navegación Atrás pertenece a Android. `config/quit_on_go_back=false` evita
+que Godot cierre su bucle interno cuando la Activity recibe ese evento; de lo
+contrario, el engine persistente quedaría marcado como listo aunque ya no
+pudiera aceptar otro `START`.
 
 ## Protocolo observable
 
@@ -24,23 +52,36 @@ mediante `AndroidView` cuando está disponible.
 
 - `protocol_version`, `type=START`, `session_id`, `game_id`;
 - `flow`, `mode`, `place_id`, `level`, `difficulty`;
-- `current_round`, `total_rounds`, `seed` y `active_players`.
+- `current_round`, `total_rounds`, `seed`, `active_players` y
+  `round_game_ids` cuando es una copa.
 
 Godot → Android entra por el método `publishResult`. El payload debe contener
-`protocol_version`, `type`, `session_id`, `game_id`, `points` y, para `ERROR`,
-`error_message`. Los estados terminales son `COMPLETED`, `CANCELLED` y `ERROR`.
+`protocol_version`, `type`, `session_id`, `game_id` y `points`. Una copa
+completada añade `completed_game_ids` y `podium`; un nivel individual añade
+`passed`. `ERROR` requiere `error_message`. Los estados terminales son
+`COMPLETED`, `CANCELLED` y `ERROR`.
+
+El adaptador convierte las listas del payload en arreglos Java `Object[]` y los
+mapas en `org.godotengine.godot.Dictionary`. El JNI de Godot convierte
+recursivamente esos arreglos a `Array` de GDScript; `java.util.List` se conserva
+como objeto Java y no satisface la validación del contrato.
 
 El bridge ignora payloads mal formados. El host además rechaza versión
-incorrecta, sesión o juego ajenos, duplicados, mensajes después de cancelación
-y callbacks tardíos. `CANCELLED` no lleva puntos; `ERROR` requiere mensaje.
+incorrecta, sesión o juego ajenos, orden de copa incompleto, destinatarios
+inesperados, podios incoherentes, duplicados, mensajes después de cancelación y
+callbacks tardíos. `CANCELLED` no lleva puntos; `ERROR` requiere mensaje.
 
 
-La evidencia JVM focalizada cubre un `START` válido con carga lazy, rechazo de
-versión incompatible y `gameId` no registrado sin llamar al bridge, y rechazo
-de sesiones o juegos ajenos sin consumir la sesión activa. También cubre una
-sola entrega para `COMPLETED`, `CANCELLED` y `ERROR`, incluyendo duplicados y
-callbacks posteriores. La prueba de UI verifica la superficie Godot detrás del
-overlay temporal y las salidas de cada flujo.
+La compilación usa Godot 4.7.2. En dos arranques fríos del emulador Android
+x86_64 (2560×1600), la inicialización comenzó durante la intro nativa y
+`hostReady()` llegó a los 8.5 y 12.2 segundos de abrir la app. En las rutas
+rápidas a Memorama se pulsó Jugar a los 7.9 y 8.1 segundos; el selector nativo
+permaneció visible con `PREPARANDO` durante 0.6 y 4.2 segundos, respectivamente.
+Godot recibió `START` al quedar listo y el tablero apareció después, sin pantalla
+negra ni splash de Godot. La variación muestra que la espera queda oculta en
+parte, pero aún no es estable ni prácticamente cero. Es una medición del
+emulador, no de un dispositivo físico. No se completó una copa de principio a
+fin.
 
 ## Lifecycle Android
 
@@ -51,13 +92,14 @@ Activity actual.
 
 La Activity declara `orientation|screenSize|smallestScreenSize|screenLayout`
 en `configChanges`; `MainActivity.onConfigurationChanged()` pasa el cambio al
-engine. En una recreación de Activity, `MainActivity.onDestroy()` pausa la
-entrega y llama `Godot.onDestroy(bridge)` para retirar el host antiguo. No
-cancela la sesión ni elimina el propietario del proceso. La nueva Activity
-enlaza su referencia al mismo bridge y vuelve a llamar `onInitRenderView`, que
-puede devolver el contenedor ya creado; el bridge adopta ese retorno. Así se
-conservan plugin, router, callback de sesión y superficie, y el `START` de la
-misma ruta se reconoce por su `sessionId` sin reenviarse.
+engine. Al destruirse una Activity, el bridge pausa Godot y desprende el
+contenedor de su parent, pero no llama `Godot.onDestroy()`: esa llamada termina
+el render thread y no permite reutilizar el singleton nativo en el mismo
+proceso. La Activity siguiente enlaza su referencia al mismo bridge y vuelve a
+llamar `onInitRenderView`; Godot devuelve el contenedor que ya creó, que se
+reanuda al recibir `onStart` y `onResume`. Así se conservan plugin, router y
+superficie. La sesión se cancela sólo cuando la Activity termina una ejecución;
+una recreación por configuración la conserva.
 
 Los resultados recibidos mientras la Activity no está reanudada se encolan.
 La nueva composición registra su listener y el host los entrega una sola vez
@@ -72,75 +114,78 @@ crea otra Activity antes de matar el proceso. Una ejecución nueva obtiene un
 también el engine singleton. La API `close()` queda para cierre explícito del
 host; `MainActivity.onDestroy()` no la usa.
 
-La evidencia JVM prueba que una recreación preserva la sesión, no repite
-`START`, encola callbacks durante el intervalo y entrega al listener nuevo. La
-prueba instrumentada `GodotHostActivityLifecycleIntegrationTest` recorre
-`ActivityScenario.recreate()`, fin de Activity y nueva sesión usando un bridge
-falso. Compila; no se ejecutó porque no había dispositivo conectado. Esa
-prueba tampoco sustituye la comprobación del reanclaje del SDK Godot real en
-un dispositivo.
+El proyecto contiene pruebas JVM e instrumentadas para el lifecycle y el
+contrato de la integración. La suite JVM y `:app:assembleDebug` pasan con el
+precalentamiento en intro y el splash desactivado. La recreación de Activity y
+el reanclaje del SDK Godot real requieren una comprobación instrumentada.
 
-## Registro actual y placeholder
+## Catálogo de paquetes y escenas
 
-`GodotGameRegistry.default()` registra los dos IDs del catálogo multijugador,
-los `gameId` de los dos lugares individuales y el ID diagnóstico `tracer`.
-Todos apuntan de forma lazy a `res://scenes/Tracer.tscn`; resolver el registro
-no carga la escena. Una prueba de contrato exige que cada entrada seleccionable
-y cada lugar individual resuelvan a esa escena temporal.
-El host UI todavía muestra `GameplayPlaceholder` con overlay blanco y un botón
-temporal. Por ello el Android observado demuestra el límite de integración y
-el flujo de resultado, pero no demuestra gameplay educativo final dentro de
-cada ID.
+Android carga `assets/godot/minigames/catalog.json` para poblar el selector,
+resolver las portadas importadas y construir `GodotGameRegistry`. GameHost
+carga el catálogo equivalente desde `res://minigames/catalog.json` dentro del
+PCK. El importador mantiene las copias alineadas y agrega la ruta de escena a
+ambos lados. El manifest declara los flujos habilitados, rango de jugadores y
+compatibilidad con equipos. Android adapta sus opciones a esas capacidades y
+valida cada juego antes de inicializar Godot; GameHost repite la validación
+antes de abrir ActivityHost. Resolver el registro no instancia escenas.
 
-Este es el checkpoint que se clonará primero en iOS: conserva el host y el
-placeholder que existen hoy, sin integrar el Framework ni minijuegos reales.
-Android no presenta pantallas propias de recapitulación ni podio; la futura
-actividad de Godot será responsable de administrar sus presentaciones completas.
+Memorama carga su escena real desde `res://minigames/memorama/scenes/Main.tscn`.
+Carrera de Reacciones y los dos `gameId` individuales de lugares todavía
+apuntan a `Tracer.tscn`. Cada START de copa incluye la lista seleccionada
+completa y GameHost crea en ese orden las definiciones que consume
+ActivityHost.
+Android muestra directamente la superficie Godot y conserva la navegación.
 
-## Compatibilidad con el Framework Godot
+## Integración con el Framework Godot
 
-La revisión coordinada con su agente identificó el Framework Godot
-`0.1.0-prototype`, cuya entrada tipada es
-`ActivityHost.start_activity(ActivityConfig)`. No incluye un adaptador para el
-protocolo Android v1 (`start_game`, `hostReady`, `publishResult`), ni se
-confirmó el mapa de cada `gameId` a su escena real. Los dos IDs seleccionables,
-los dos juegos individuales y el ID diagnóstico Android siguen apuntando a
-`Tracer.tscn`.
+El paquete fuente es Godot Framework 1.1.0-alpha.1. Se instala como add-on
+completo en el proyecto Godot empaquetado. Su ActivityHost conserva marcador,
+recapitulaciones y podio; cada escena recibe level, difficulty, seed, place_id,
+jugadores y destinatarios por RoundContext.
 
-También hay dos datos de dominio que deben cerrarse al acordar ese adaptador:
-Android envía `player_id`, `corner` y `team_id`, pero no nombre de jugador; su
-`GameResult` no modela `passed`. El propietario de Godot debe confirmar si la
-API final los requiere y cómo se traduce el resultado individual a la
-progresión Android.
+El adaptador convierte las esquinas y equipos de Android a asientos explícitos
+del marco, conserva los IDs de jugadores y traduce TEAM_LEFT/TEAM_RIGHT a los
+IDs de plataforma left/right. En cada ronda, MinigameConnector acepta un
+resultado completo tipado. Android valida el orden completo, que puntos y
+podio coincidan y que las filas incluyan todos los destinatarios.
 
-Para mantener este checkpoint acotado, Android conserva el protocolo v1 y su
-PCK actual. No se añadió el Framework, escenas ni un PCK nuevo. El siguiente
-gate de integración requiere un adaptador Godot compatible, selección real de
-escena por ID, contrato de resultados/cancelación acordado y verificación del
-PCK resultante desde Android.
+## Incorporación de juegos
+
+`games/shared/core/import_godot_minigame.ps1` instala un paquete validado,
+actualiza el catálogo canónico, las copias para Godot y Android, y su portada
+Android. El selector Android y ambos registros de escenas leen ese catálogo.
+Un paquete nuevo no requiere modificar código Kotlin ni `game_host.gd`.
+
+Las partidas individuales devuelven passed y Android solo registra el avance
+si el nivel fue aprobado. La política de cancelación sigue compartida:
+cancelación desde Android invalida inmediatamente la entrega y la señal de
+Godot se descarta si llega después.
 
 ## PCK empaquetado
 
-El bridge declara `--main-pack res://godot/la-ciudad-paciente.pck`. La cabecera observada comienza con `GDPC`; esto solo confirma que el recurso
-presente tiene la firma esperada del formato PCK en este snapshot.
+El bridge declara `--main-pack res://godot/la-ciudad-paciente.pck` y
+`--disable_godot_splash`. El proyecto también desactiva la imagen del splash
+interno. El script
+`games/shared/core/build_godot_pack.ps1` exporta en una ruta de preparación,
+valida la cabecera `GDPC` y después actualiza el asset consumido por Android.
+El paquete incluye GameHost, Tracer, Memorama, el add-on 1.1.0-alpha.1 y sus
+escenas compartidas; excluye los recursos bajo `tests/`.
 
-El archivo
-presente en Android es:
+El asset fuente incluido en Android es:
 
 ```text
 app/src/main/assets/godot/la-ciudad-paciente.pck
 ```
 
-En el snapshot inspeccionado mide 12,720 bytes y su SHA-256 es
-`BA3FDC46CE6F15C9FE1999832FC93C1BDCE956B339B85C0E99ED5F201D699396`.
-`:app:assembleDebug` pasó y el APK resultante contiene la entrada
-`assets/godot/la-ciudad-paciente.pck` con el mismo tamaño y SHA-256 que el asset
-fuente. `GodotPckAssetContractTest` la abre desde los assets de la app instalada
-y verifica la ruta consumida por el bridge y la cabecera `GDPC`.
-
-Esto prueba el empaquetado en este snapshot. Android no permite atribuir aquí
-la procedencia, frescura ni el contenido interno del PCK; la validación de
-generación y de inputs queda como pendiente de pipeline.
+El renderer está configurado en modo Compatibility para evitar la pérdida de
+presentación Vulkan reproducida en el emulador. El PCK mide 25,221,892 bytes y
+su SHA-256 es
+`4E4C4157081009B929B5E695D7B2F2AE2F2654ECD14AFCD52773075A65EFDF15`.
+La entrada del APK coincide en tamaño y SHA-256 con el asset fuente; los
+25,221,892 bytes almacenados confirman que el PCK va sin compresión. El APK
+contiene el catálogo compartido y la portada importada de Memorama en
+`assets/minigames/covers/`.
 
 ## Fuentes y pruebas
 

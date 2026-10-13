@@ -1,5 +1,16 @@
 package mx.tec.a01739511.aprendizajevial.ui.home
 
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.LocalTextStyle
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.input.KeyboardCapitalization
+import androidx.compose.ui.window.Dialog
+import androidx.compose.ui.window.DialogProperties
 import androidx.compose.animation.Crossfade
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.Animatable
@@ -34,7 +45,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
@@ -221,7 +231,9 @@ fun MultiplayerSetupScreen(
     modifier: Modifier = Modifier,
     setupCatalog: MultiplayerSetupCatalog = MultiplayerSetupCatalog.default(),
     miniGameCatalog: MiniGameCatalog = MiniGameCatalog.default(),
-    animationProfile: AnimationProfile? = null
+    animationProfile: AnimationProfile? = null,
+    playerNames: List<String> = listOf("Jugador 1", "Jugador 2", "Jugador 3", "Jugador 4"),
+    onPlayerNamesChange: (List<String>) -> Unit = {}
 ) {
     val resolvedAnimationProfile = animationProfile
         ?: AnimationProfileProvider.rememberCurrent(LocalContext.current)
@@ -245,7 +257,9 @@ fun MultiplayerSetupScreen(
             onConfigurationReady = onConfigurationReady,
             setupCatalog = setupCatalog,
             miniGameCatalog = miniGameCatalog,
-            animationProfile = resolvedAnimationProfile
+            animationProfile = resolvedAnimationProfile,
+            playerNames = playerNames,
+            onPlayerNamesChange = onPlayerNamesChange
         )
     }
 }
@@ -262,13 +276,28 @@ internal fun MultiplayerSetupDestinationContent(
     onConfigurationReady: (MultiplayerSetupConfiguration) -> Unit = {},
     setupCatalog: MultiplayerSetupCatalog,
     miniGameCatalog: MiniGameCatalog,
-    animationProfile: AnimationProfile? = null
+    animationProfile: AnimationProfile? = null,
+    playerNames: List<String> = listOf("Jugador 1", "Jugador 2", "Jugador 3", "Jugador 4"),
+    onPlayerNamesChange: (List<String>) -> Unit = {}
 ) {
     val resolvedAnimationProfile = animationProfile
         ?: AnimationProfileProvider.rememberCurrent(LocalContext.current)
+    val teamPlayerCounts = setupCatalog.playerCounts.filter { playerCount ->
+        miniGameCatalog.games.any { game -> game.supports(playerCount, teams = true) }
+    }
+    val allowTeams = MultiplayerMode.TEAMS in setupCatalog.modes && teamPlayerCounts.isNotEmpty()
+    val safeTeams = teams && allowTeams
+    val availablePlayerCounts = setupCatalog.playerCounts.filter { playerCount ->
+        miniGameCatalog.games.any { game -> game.supports(playerCount, teams = safeTeams) }
+    }
+    val safePlayers = availablePlayerCounts.minByOrNull { abs(it - players) } ?: players
+    LaunchedEffect(teams, allowTeams, players, safePlayers) {
+        if (teams && !allowTeams) onTeamsChange(false)
+        if (players != safePlayers) onPlayersChange(safePlayers)
+    }
     val availableRoundOptions = roundOptionsFor(
-        miniGameCount = miniGameCatalog.games.count {
-            miniGameArtworkResource(it.artworkKey) != null
+        miniGameCount = miniGameCatalog.games.count { game ->
+            game.supports(safePlayers, safeTeams)
         },
         setupCatalog = setupCatalog
     )
@@ -278,8 +307,10 @@ internal fun MultiplayerSetupDestinationContent(
     }
 
     MultiplayerSetupContent(
-        players = players,
-        teams = teams,
+        players = safePlayers,
+        teams = safeTeams,
+        availablePlayerCounts = availablePlayerCounts,
+        allowTeams = allowTeams,
         safeRounds = safeRounds,
         availableRoundOptions = availableRoundOptions,
         onNext = onNext,
@@ -288,7 +319,9 @@ internal fun MultiplayerSetupDestinationContent(
         onRoundsChange = onRoundsChange,
         onConfigurationReady = onConfigurationReady,
         setupCatalog = setupCatalog,
-        animationProfile = resolvedAnimationProfile
+        animationProfile = resolvedAnimationProfile,
+        playerNames = playerNames,
+        onPlayerNamesChange = onPlayerNamesChange
     )
 }
 
@@ -296,6 +329,8 @@ internal fun MultiplayerSetupDestinationContent(
 private fun MultiplayerSetupContent(
     players: Int,
     teams: Boolean,
+    availablePlayerCounts: List<Int>,
+    allowTeams: Boolean,
     safeRounds: Int,
     availableRoundOptions: List<Int>,
     onNext: (Int, Boolean, Int) -> Unit,
@@ -305,8 +340,11 @@ private fun MultiplayerSetupContent(
     onConfigurationReady: (MultiplayerSetupConfiguration) -> Unit,
     setupCatalog: MultiplayerSetupCatalog,
     animationProfile: AnimationProfile,
+    playerNames: List<String>,
+    onPlayerNamesChange: (List<String>) -> Unit,
     modifier: Modifier = Modifier
 ) {
+    var showPlayerNamesDialog by rememberSaveable { mutableStateOf(false) }
     BoxWithConstraints(modifier.fillMaxSize().testTag("multiplayer-setup-root")) {
         val responsive = appResponsiveMetrics(maxWidth, maxHeight)
         val setupLayout = multiplayerSetupLayout(
@@ -341,6 +379,7 @@ private fun MultiplayerSetupContent(
                 SetupChoiceCard(
                     title = "JUGADORES",
                     subtitle = "¿Cuántos van a jugar?",
+                    subtitleAction = { showPlayerNamesDialog = true },
                     iconRes = R.drawable.setup_icon_players,
                     patternRes = R.drawable.setup_pattern_players,
                     headerColor = AdoRed,
@@ -353,7 +392,7 @@ private fun MultiplayerSetupContent(
                     PlayerSelector(
                         value = players,
                         onValueChange = onPlayersChange,
-                        options = setupCatalog.playerCounts,
+                        options = availablePlayerCounts,
                         animationProfile = animationProfile,
                         compact = responsive.isCompact
                     )
@@ -373,7 +412,7 @@ private fun MultiplayerSetupContent(
                     TeamSelector(
                         value = teams,
                         onValueChange = onTeamsChange,
-                        allowTeams = MultiplayerMode.TEAMS in setupCatalog.modes,
+                        allowTeams = allowTeams,
                         animationProfile = animationProfile,
                         compact = responsive.isCompact
                     )
@@ -411,6 +450,7 @@ private fun MultiplayerSetupContent(
                     playerCount = players,
                     mode = mode,
                     totalRounds = safeRounds,
+                    playerNames = playerNames.take(players),
                     onConfigured = onConfigurationReady
                 )
                 onNext(
@@ -434,6 +474,151 @@ private fun MultiplayerSetupContent(
             }.testTag("setup-next"),
             compact = responsive.isCompact
         )
+        if (showPlayerNamesDialog) {
+            MultiplayerPlayerNamesDialog(
+                playerCount = players,
+                playerNames = playerNames,
+                referenceCardWidth = setupLayout.cardWidth,
+                viewportWidth = maxWidth,
+                onDismiss = { showPlayerNamesDialog = false },
+                onSave = { names ->
+                    onPlayerNamesChange(names)
+                    showPlayerNamesDialog = false
+                }
+            )
+        }
+    }
+}
+
+@Composable
+private fun MultiplayerPlayerNamesDialog(
+    playerCount: Int,
+    playerNames: List<String>,
+    referenceCardWidth: Dp,
+    viewportWidth: Dp,
+    onDismiss: () -> Unit,
+    onSave: (List<String>) -> Unit
+) {
+    var draftNames by remember(playerNames, playerCount) {
+        mutableStateOf(
+            (0 until 4).map { index ->
+                playerNames.getOrNull(index)
+                    ?.trim()
+                    ?.takeIf(String::isNotEmpty)
+                    ?: "Jugador ${index + 1}"
+            }
+        )
+    }
+    val maxDialogHeight = (LocalConfiguration.current.screenHeightDp.dp - 32.dp)
+        .coerceAtLeast(220.dp)
+        .coerceAtMost(520.dp)
+    val minimumReadableWidth = minOf(viewportWidth * .72f, 340.dp)
+    val dialogWidth = minOf(
+        maxOf(referenceCardWidth * 1.12f, minimumReadableWidth),
+        viewportWidth * .88f,
+        420.dp
+    )
+
+    Dialog(
+        onDismissRequest = onDismiss,
+        properties = DialogProperties(usePlatformDefaultWidth = false)
+    ) {
+        Surface(
+            modifier = Modifier
+                .width(dialogWidth)
+                .heightIn(max = maxDialogHeight)
+                .testTag("setup-player-names-dialog"),
+            shape = RoundedCornerShape(24.dp),
+            color = AdoWhite
+        ) {
+            Column(
+                modifier = Modifier
+                    .verticalScroll(rememberScrollState())
+                    .padding(20.dp),
+                verticalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
+                Text(
+                    text = "NOMBRES DE JUGADORES",
+                    color = AdoInk,
+                    fontFamily = SetupFont,
+                    fontWeight = FontWeight.ExtraBold,
+                    fontSize = 20.sp,
+                    textAlign = TextAlign.Center,
+                    modifier = Modifier.fillMaxWidth()
+                )
+                Text(
+                    text = "Así aparecerán durante la partida.",
+                    color = AdoInk.copy(alpha = .75f),
+                    fontFamily = SetupFont,
+                    fontSize = 14.sp,
+                    textAlign = TextAlign.Center,
+                    modifier = Modifier.fillMaxWidth()
+                )
+                for (index in 0 until playerCount.coerceIn(2, 4)) {
+                    OutlinedTextField(
+                        value = draftNames[index],
+                        onValueChange = { value ->
+                            draftNames = draftNames.toMutableList().also { updated ->
+                                updated[index] = value.take(18)
+                            }
+                        },
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .testTag("setup-player-name-$index"),
+                        textStyle = LocalTextStyle.current.copy(color = Color.Black),
+                        label = {
+                            Text(
+                                "Jugador ${index + 1}",
+                                color = Color.Black.copy(alpha = .72f)
+                            )
+                        },
+                        singleLine = true,
+                        keyboardOptions = KeyboardOptions(
+                            capitalization = KeyboardCapitalization.Words,
+                            imeAction = if (index == playerCount - 1) {
+                                ImeAction.Done
+                            } else {
+                                ImeAction.Next
+                            }
+                        )
+                    )
+                }
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(10.dp, Alignment.End),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text(
+                        text = "CANCELAR",
+                        color = AdoInk,
+                        fontFamily = SetupFont,
+                        fontWeight = FontWeight.Bold,
+                        modifier = Modifier
+                            .clip(RoundedCornerShape(12.dp))
+                            .clickable(onClick = onDismiss)
+                            .padding(horizontal = 14.dp, vertical = 12.dp)
+                    )
+                    Text(
+                        text = "GUARDAR",
+                        color = AdoWhite,
+                        fontFamily = SetupFont,
+                        fontWeight = FontWeight.Bold,
+                        modifier = Modifier
+                            .clip(RoundedCornerShape(12.dp))
+                            .background(AdoRed)
+                            .clickable {
+                                onSave(
+                                    draftNames.mapIndexed { index, name ->
+                                        name.trim().ifEmpty { "Jugador ${index + 1}" }
+                                    }
+                                )
+                            }
+                            .padding(horizontal = 16.dp, vertical = 12.dp)
+                            .testTag("setup-player-names-save")
+                    )
+                }
+            }
+        }
     }
 }
 
@@ -441,7 +626,7 @@ private data class MiniGameOption(
     val id: String,
     val title: String,
     val color: Color,
-    val artworkRes: Int,
+    val artworkRes: Int?,
     val artworkKey: String
 )
 
@@ -454,8 +639,14 @@ private fun miniGameArtworkResource(artworkKey: String): Int? = when (artworkKey
     else -> null
 }
 
-private fun toMiniGameOption(definition: MiniGameDefinition): MiniGameOption? {
-    val artworkRes = miniGameArtworkResource(definition.artworkKey) ?: return null
+private fun toMiniGameOption(
+    definition: MiniGameDefinition,
+    artworkProvider: MiniGameArtworkProvider?
+): MiniGameOption? {
+    val artworkRes = miniGameArtworkResource(definition.artworkKey)
+    if (artworkRes == null && artworkProvider?.supportsArtwork(definition.artworkKey) != true) {
+        return null
+    }
     return MiniGameOption(
         id = definition.id,
         title = definition.title,
@@ -481,6 +672,7 @@ fun MiniGameListScreen(
     selectedMiniGameIds: List<String>,
     onSelectedMiniGameIdsChange: (List<String>) -> Unit,
     onPlay: () -> Unit = {},
+    gameplayPending: Boolean = false,
     modifier: Modifier = Modifier,
     setupCatalog: MultiplayerSetupCatalog = MultiplayerSetupCatalog.default(),
     catalog: MiniGameCatalog = MiniGameCatalog.default(),
@@ -497,6 +689,7 @@ fun MiniGameListScreen(
         selectedMiniGameIds = selectedMiniGameIds,
         onSelectedMiniGameIdsChange = onSelectedMiniGameIdsChange,
         onPlay = onPlay,
+        gameplayPending = gameplayPending,
         modifier = modifier,
         setupCatalog = setupCatalog,
         catalog = catalog,
@@ -518,6 +711,7 @@ internal fun MiniGameListDestinationContent(
     selectedMiniGameIds: List<String>,
     onSelectedMiniGameIdsChange: (List<String>) -> Unit,
     onPlay: () -> Unit = {},
+    gameplayPending: Boolean = false,
     modifier: Modifier = Modifier,
     setupCatalog: MultiplayerSetupCatalog = MultiplayerSetupCatalog.default(),
     catalog: MiniGameCatalog = MiniGameCatalog.default(),
@@ -536,6 +730,7 @@ internal fun MiniGameListDestinationContent(
         selectedMiniGameIds = selectedMiniGameIds,
         onSelectedMiniGameIdsChange = onSelectedMiniGameIdsChange,
         onPlay = onPlay,
+        gameplayPending = gameplayPending,
         modifier = modifier,
         setupCatalog = setupCatalog,
         catalog = catalog,
@@ -557,6 +752,7 @@ private fun MiniGameListScreenImpl(
     selectedMiniGameIds: List<String>,
     onSelectedMiniGameIdsChange: (List<String>) -> Unit,
     onPlay: () -> Unit,
+    gameplayPending: Boolean,
     modifier: Modifier,
     setupCatalog: MultiplayerSetupCatalog,
     catalog: MiniGameCatalog,
@@ -565,7 +761,11 @@ private fun MiniGameListScreenImpl(
     onRandomScreenVisibilityChanged: (Boolean) -> Unit,
     animationProfile: AnimationProfile?
 ) {
-    val availableMiniGames = catalog.games.mapNotNull(::toMiniGameOption)
+    val availableMiniGames = catalog.games
+        .filter { game -> game.supports(players, teams) }
+        .mapNotNull { game ->
+            toMiniGameOption(game, artworkProvider)
+        }
     val validRoundOptions = roundOptionsFor(
         miniGameCount = availableMiniGames.size,
         setupCatalog = setupCatalog
@@ -611,9 +811,11 @@ private fun MiniGameListScreenImpl(
         gameId to order + 1
     }
     val selectMiniGame: (String) -> Unit = { gameId ->
-        onSelectedMiniGameIdsChange(
-            selectionState.toggle(gameId, availableMiniGameIds).selectedIds
-        )
+        if (!gameplayPending) {
+            onSelectedMiniGameIdsChange(
+                selectionState.toggle(gameId, availableMiniGameIds).selectedIds
+            )
+        }
     }
 
     if (showRandomScreen) {
@@ -722,7 +924,7 @@ private fun MiniGameListScreenImpl(
                             .height(settingsBarHeight)
                         )
                         MiniGameRandomButton(
-                            enabled = selectionLimit > 0,
+                            enabled = selectionLimit > 0 && !gameplayPending,
                             onClick = {
                                 onRandomScreenVisibilityChanged(true)
                                 showRandomScreen = true
@@ -740,11 +942,14 @@ private fun MiniGameListScreenImpl(
                                 }
                         ) {
                             MiniGamePlayButton(
-                                enabled = selectionState.canPlay,
+                                label = if (gameplayPending) "PREPARANDO" else "JUGAR",
+                                enabled = selectionState.canPlay && !gameplayPending,
                                 onClick = onPlay,
-                onDisabledClick = {
-                    if (!selectionState.canPlay) showPlayGuidance.value = true
-                },
+                                onDisabledClick = {
+                                    if (!gameplayPending && !selectionState.canPlay) {
+                                        showPlayGuidance.value = true
+                                    }
+                                },
                                 modifier = Modifier.fillMaxSize(),
                                 compact = responsive.isCompact
                             )
@@ -1383,6 +1588,7 @@ private fun MiniGameSettingItem(
 
 @Composable
 private fun MiniGamePlayButton(
+    label: String,
     enabled: Boolean,
     onClick: () -> Unit,
     onDisabledClick: () -> Unit,
@@ -1421,7 +1627,7 @@ private fun MiniGamePlayButton(
         border = BorderStroke(1.dp, AdoWhite.copy(alpha = .82f))
     ) {
         Text(
-            text = "JUGAR",
+            text = label,
             color = AdoWhite,
             fontFamily = SetupFont,
             fontWeight = FontWeight.ExtraBold,
@@ -1599,13 +1805,26 @@ private fun MiniGameArtworkImage(
             modifier = modifier,
             contentScale = ContentScale.Crop
         )
-    } else {
+    } else if (game.artworkRes != null) {
         Image(
             painter = painterResource(game.artworkRes),
             contentDescription = contentDescription,
             modifier = modifier,
             contentScale = ContentScale.Crop
         )
+    } else {
+        Box(
+            modifier = modifier.background(game.color),
+            contentAlignment = Alignment.Center
+        ) {
+            Text(
+                text = game.title.take(2).uppercase(),
+                color = AdoWhite,
+                fontFamily = SetupFont,
+                fontWeight = FontWeight.ExtraBold,
+                fontSize = 36.sp
+            )
+        }
     }
 }
 
@@ -1751,6 +1970,7 @@ private fun SetupChoiceCard(
     height: Dp,
     compact: Boolean = false,
     modifier: Modifier = Modifier,
+    subtitleAction: (() -> Unit)? = null,
     content: @Composable () -> Unit
 ) {
     Surface(
@@ -1815,14 +2035,56 @@ private fun SetupChoiceCard(
                     textAlign = TextAlign.Center
                 )
                 Spacer(Modifier.height(if (compact) 4.dp else 8.dp))
-                Text(
-                    text = subtitle,
-                    color = AdoInk,
-                    fontFamily = SetupFont,
-                    fontSize = if (compact) 12.sp else 17.sp,
-                    maxLines = 1,
-                    textAlign = TextAlign.Center
-                )
+                if (subtitleAction == null) {
+                    Text(
+                        text = subtitle,
+                        color = AdoInk,
+                        fontFamily = SetupFont,
+                        fontSize = if (compact) 12.sp else 17.sp,
+                        maxLines = 1,
+                        textAlign = TextAlign.Center
+                    )
+                } else {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(4.dp)
+                    ) {
+                        Text(
+                            text = subtitle,
+                            color = AdoInk,
+                            fontFamily = SetupFont,
+                            fontSize = if (compact) 10.sp else 15.sp,
+                            maxLines = 1,
+                            textAlign = TextAlign.Center,
+                            modifier = Modifier.weight(1f)
+                        )
+                        Surface(
+                            modifier = Modifier
+                                .height(if (compact) 24.dp else 28.dp)
+                                .clickable(onClick = subtitleAction)
+                                .semantics {
+                                    contentDescription = "Personalizar nombres de jugadores"
+                                }
+                                .testTag("setup-edit-player-names"),
+                            shape = RoundedCornerShape(50),
+                            color = AdoRed
+                        ) {
+                            Box(contentAlignment = Alignment.Center) {
+                                Text(
+                                    text = "Personalizar",
+                                    color = AdoWhite,
+                                    fontFamily = SetupFont,
+                                    fontWeight = FontWeight.ExtraBold,
+                                    fontSize = if (compact) 9.sp else 11.sp,
+                                    modifier = Modifier.padding(
+                                        horizontal = if (compact) 8.dp else 10.dp
+                                    )
+                                )
+                            }
+                        }
+                    }
+                }
                 Spacer(Modifier.height(if (compact) 7.dp else 20.dp))
                 content()
             }
