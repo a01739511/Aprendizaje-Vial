@@ -21,10 +21,8 @@ func update_score(new_score):
 	score_label.text = "✩ " + str(new_score)
 
 func update_speed():
-	if player.is_braking:
-		speed_label.text = "8"
-	else:
-		speed_label.text = "30"
+	var speed_kmh = round(player.speed / 10.0)
+	speed_label.text = str(speed_kmh)
 
 func update_multiplier(new_multiplier):
 	multiplier_label.text = "× " + str(new_multiplier)

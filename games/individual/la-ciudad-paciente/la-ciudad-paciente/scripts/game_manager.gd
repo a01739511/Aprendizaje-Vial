@@ -46,7 +46,11 @@ func register_distraction(time_taken: float):
 	
 	print("Distracción eliminada en ", time_taken, " segundos")
 	print("Puntos base: ", base_points)
-	
+
+func register_calm_zone():
+	add_calm_points(100)
+	print("Zona de calma: +100 puntos")
+
 func register_ideal_behavior():
 	calm_streak += 1
 	

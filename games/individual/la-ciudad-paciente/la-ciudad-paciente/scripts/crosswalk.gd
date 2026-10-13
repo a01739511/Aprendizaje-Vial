@@ -1,5 +1,6 @@
 extends ColorRect
 
+signal event_finished
 @onready var player = get_tree().current_scene.get_node("Player")
 @onready var game_manager = get_tree().current_scene.get_node("GameManager")
 
@@ -19,6 +20,7 @@ func _process(delta: float) -> void:
 	check_player()
 	
 	if position.y > 720:
+		event_finished.emit()
 		# elimina de escena
 		queue_free()
 		
@@ -31,6 +33,7 @@ func check_player():
 	if distance <= warning_distance and distance > 0:
 		if not warning_active:
 			warning_active = true
+			player.enter_crosswalk()
 			get_tree().current_scene.get_node("CrosswalkWarning").visible = true
 		
 		# Registrar el primer momento que comienza a frenar
@@ -42,6 +45,7 @@ func check_player():
 	if (position.y > player.position.y): #|| (player.is_braking == true):
 		if warning_active:
 			get_tree().current_scene.get_node("CrosswalkWarning").visible = false
+			player.exit_crosswalk()
 			
 		evaluate_braking()
 		completed = true
