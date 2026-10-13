@@ -9,7 +9,8 @@ import mx.tec.a01739511.aprendizajevial.core.multiplayer.MultiplayerSetupConfigu
 enum class CupPhase {
     GAMEPLAY,
     COMPLETE,
-    CANCELLED
+    CANCELLED,
+    ERROR
 }
 
 /** Read-only state required to launch and validate the active cup round. */
@@ -30,6 +31,8 @@ class CupFlowController private constructor(
 ) {
     private val lock = Any()
     private var phase = CupPhase.GAMEPLAY
+    var finalResult: GameResult? = null
+        private set
 
     fun snapshot(): CupFlowSnapshot = synchronized(lock) {
         CupFlowSnapshot(
@@ -60,9 +63,38 @@ class CupFlowController private constructor(
         true
     }
 
+    /** Accepts the one terminal result after Godot runs the entire selected cup. */
+    fun acceptFinalResult(result: GameResult): Boolean = synchronized(lock) {
+        if (phase != CupPhase.GAMEPLAY) return false
+        if (result.sessionId != session.sessionId || result.gameId != session.roundGameIds.first()) {
+            return false
+        }
+
+        when (result.status) {
+            GameResultStatus.COMPLETED -> {
+                if (!session.recordCupResult(result)) return false
+                phase = CupPhase.COMPLETE
+                finalResult = result
+            }
+            GameResultStatus.CANCELLED -> {
+                if (result.points.isNotEmpty() || result.completedGameIds.isNotEmpty() || result.podium.isNotEmpty()) {
+                    return false
+                }
+                session.cancel()
+                phase = CupPhase.CANCELLED
+            }
+            GameResultStatus.ERROR -> {
+                session.cancel()
+                phase = CupPhase.ERROR
+                finalResult = result
+            }
+        }
+        true
+    }
+
     /** Cancels the sequence and makes late engine callbacks inert. */
     fun cancel(): Boolean = synchronized(lock) {
-        if (phase == CupPhase.CANCELLED || phase == CupPhase.COMPLETE) return false
+        if (phase == CupPhase.CANCELLED || phase == CupPhase.COMPLETE || phase == CupPhase.ERROR) return false
         session.cancel()
         phase = CupPhase.CANCELLED
         true

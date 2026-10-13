@@ -108,10 +108,13 @@ proceso y un PCK separado; no inicializa motor en mapa, popup ni selector.
 
 ## Recorridos finales y políticas transversales
 
-- Un resultado individual vuelve a `INDIVIDUAL_MAP`; un resultado válido de
-  copa inicia la ronda siguiente, y el último vuelve a `MULTIPLAYER_SETUP`.
-  La ruta tipada y la sesión validan `sessionId`/`gameId`, por lo que un
-  duplicado o callback tardío no avanza la navegación.
+- Un resultado individual aprobado vuelve a `INDIVIDUAL_MAP`; un resultado
+  reprobado no abre progreso. El selector fija el orden de copa y Android lo
+  envía completo una sola vez a Godot. El ActivityHost de Godot ejecuta las
+  rondas y devuelve marcador y podio finales; Android valida el orden y vuelve
+  a `MULTIPLAYER_SETUP` al terminar. La ruta tipada y la sesión validan
+  `sessionId`/`gameId`, por lo que un duplicado o callback tardío no avanza
+  la navegación.
 - `AppExecutionState` posee `AudioSessionController`, que centraliza playlist
   y SFX. La playlist comienza al
   terminar intro/inicio, permanece en destinos normales, se detiene en
@@ -123,8 +126,10 @@ proceso y un PCK separado; no inicializa motor en mapa, popup ni selector.
   conserva logo placeholder y calcula márgenes iguales. `RoundedPressable`
   centraliza pulsación/ripple redondeado de `Cerrar`, `ALEATORIO` y `JUGAR`.
 - `CupRoundSelector` selecciona rondas reproducibles con semilla, sin repetir
-  `gameId`; `CupFlowController` secuencia los resultados aceptados sin pantallas
-  de presentación Android. Cancelar limpia la sesión y vuelve a `HOME`.
+  `gameId`; `CupFlowController` entrega la lista elegida una sola vez y
+  acepta un resultado final de Godot. Marcador intermedio, recapitulaciones y
+  podio pertenecen al ActivityHost. Cancelar limpia la sesión y vuelve a
+  `HOME`.
 
 ## Lugares individuales (PS-02)
 
@@ -150,22 +155,22 @@ proceso y un PCK separado; no inicializa motor en mapa, popup ni selector.
 
 ## Host Godot (PS-03/PS-10)
 
-- `GodotGameRegistry` contiene únicamente descriptores `gameId`/`res://...tscn`;
-  resolverlos no carga escenas. `GodotGameHost` conserva una sola sesión
+- `GodotGameRegistry` contiene descriptores `gameId`/`res://...tscn` y las
+  capacidades declaradas por paquete; resolverlos no carga escenas.
+  `GodotGameHost` conserva una sola sesión
   activa, libera la escena anterior y entrega `GameResult` a través de
   `GameResultDelivery`.
-- El registro predeterminado incluye los IDs seleccionables de
-  `MiniGameCatalog.default()`, los `gameId` de los lugares individuales y el ID
-  diagnóstico `tracer`; todos resuelven hacia la escena temporal.
-  `GodotGameRegistryContractTest` impide que una opción o lugar visible quede
-  sin destino registrado.
+- Android carga `assets/godot/minigames/catalog.json` para construir el catálogo
+  seleccionable y las rutas reales de cada escena. Los `gameId` de lugares
+  individuales y el ID diagnóstico `tracer` conservan registros provisionales
+  cuando no tienen paquete propio.
 - `GodotMessage` usa `GODOT_CONTRACT_VERSION=1` y distingue `START`,
   `COMPLETED`, `CANCELLED` y `ERROR`. El host ignora duplicados, sesiones
   ajenas y mensajes posteriores a cancelación.
 
-- `GodotGameHost.start` devuelve `CONTRACT_MISMATCH` o `UNKNOWN_GAME` sin
-  cargar el bridge; solo un contexto compatible de un registro conocido crea
-  una sesión activa.
+- `GodotGameHost.start` devuelve `CONTRACT_MISMATCH`, `UNKNOWN_GAME` o
+  `UNSUPPORTED_CONFIGURATION` sin cargar el bridge; solo un contexto compatible
+  de un registro conocido crea una sesión activa.
 - `GodotGameHost.receive` exige la versión, `sessionId` y `gameId` activos.
   Entrega una sola vez `COMPLETED`, `CANCELLED` o `ERROR`; callbacks tardíos,
   duplicados o ajenos no consumen la sesión.
@@ -173,19 +178,20 @@ proceso y un PCK separado; no inicializa motor en mapa, popup ni selector.
   usa `org.godotengine:godot:4.7.2.stable` desde Maven Central y
   `GodotAndroidEngineBridge`; `UnavailableGodotEngineBridge` queda solo como
   costura de prueba, no como fallback de producción.
-- `GameplayPlaceholder` compone la superficie Godot detrás de un overlay blanco
-  con el texto `Gameplay` y un botón temporal. El callback `onFinish` es el
-  punto de sustitución por el host real de cada minijuego; mientras el
-  placeholder exista, el flujo individual vuelve al mapa y el multijugador
-  cancela la copa y vuelve a `MULTIPLAYER_SETUP`.
+- `GodotGameplaySurface` muestra la superficie de render sin un overlay nativo.
+  El GameHost de la PCK adapta el protocolo Android al ActivityHost compartido;
+  el botón de casa del marco cancela una sesión activa o cierra un resultado
+  terminal tras mostrarlo.
 - `GodotGameHost.releaseActiveSession()` es idempotente: una salida libera la
   sesión y la superficie una sola vez, y una recomposición o disposición
   posterior no vuelve a liberar una sesión ya terminada.
-- El detalle interno del tracer no es observable desde este árbol Android. La
-  evidencia Android se limita al registro lazy, al protocolo versionado, al
-  bridge y al placeholder descritos arriba; cualquier afirmación sobre su
-  viewport, nodos, física, audio o assets requiere verificar el contenido
-  externo del PCK y queda pendiente aquí.
+- Memorama carga su escena real desde el catálogo compartido. Carrera de
+  Reacciones y los dos juegos individuales de lugares siguen apuntando al
+  Tracer provisional. `import_godot_minigame.ps1` actualiza el catálogo
+  canónico, la copia en el PCK y el asset leído por Android; no exige cambios de
+  Kotlin ni del GameHost para cada paquete nuevo. El PCK usa Framework
+  1.1.0-alpha.1 y la exportación valida la cabecera GDPC antes de actualizar el
+  asset Android.
 - El paquete consumido por Android es
   `app/src/main/assets/godot/la-ciudad-paciente.pck`, mediante
   `GodotAndroidEngineBridge.MAIN_PACK_PATH`. `:app:assembleDebug` lo incluye

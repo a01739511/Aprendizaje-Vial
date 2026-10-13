@@ -17,10 +17,11 @@ object MiniGameCatalogCacheKey {
 }
 
 class DefaultMiniGameCatalogRepository(
-    private val cache: ResourceCache<MiniGameCatalog>
+    private val cache: ResourceCache<MiniGameCatalog>,
+    private val bundledCatalog: MiniGameCatalog = FALLBACK_CATALOG
 ) : MiniGameCatalogRepository {
     override fun read(): MiniGameCatalog =
-        cache.get(MiniGameCatalogCacheKey.CATALOG) ?: FALLBACK_CATALOG
+        cache.get(MiniGameCatalogCacheKey.CATALOG) ?: bundledCatalog
 
     override fun warmupSpec(): ScreenWarmupSpec = ScreenWarmupSpec.prepared(
         key = TaskKey("minigames:catalog"),

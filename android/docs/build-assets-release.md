@@ -82,7 +82,7 @@ constituye una matriz de soporte publicada por Dokka.
   entrada desde los assets empaquetados y verifica la firma del formato.
 - `app/src/main/assets/individual-map/tiles/illustrated/illustrated/` contiene
   un manifest JSON, 311 tiles WebP y `map-overview.webp`; el manifest declara
-  311 tiles y la versión `individual-terra-illustrated-v4`. El renderer activo
+  311 tiles y la versión `individual-terra-illustrated-v5`. El renderer activo
   solicita la extensión WebP. `IllustratedMapBundleAssetContractTest` valida
   las constantes de runtime, la presencia de los 311 paths, las dimensiones
   del overview y que el bundle no empaquete archivos extra. PS-15 retiró las
@@ -98,8 +98,8 @@ constituye una matriz de soporte publicada por Dokka.
   los assets. La procedencia fuera de `android/` no se inspeccionó y queda
   pendiente; el plan no puede declarar esos recursos verificados.
 
-El bundle ilustrado v4 ocupa 39,048,202 bytes: 36,925,320 en tiles WebP,
-2,120,620 en el overview y 2,262 en el manifest. Estas cifras ayudan a detectar
+El bundle ilustrado v5 ocupa 40,039,278 bytes: 37,860,056 en tiles WebP,
+2,176,960 en el overview y 2,262 en el manifest. Estas cifras ayudan a detectar
 cambios de empaquetado; no son un presupuesto de RAM ni el tamaño comprimido
 del APK.
 

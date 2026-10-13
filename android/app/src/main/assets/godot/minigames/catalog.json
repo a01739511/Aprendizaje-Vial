@@ -1,0 +1,35 @@
+{
+  "schema_version": 1,
+  "games": [
+    {
+      "id": "memorama",
+      "title": "Memorama",
+      "accent_argb": "FF7A45A7",
+      "artwork_key": "minigame_memorama",
+      "artwork_resource_name": "memorama",
+      "artwork_asset_path": "minigames/covers/memorama.png",
+      "scene_path": "res://minigames/memorama/scenes/Main.tscn",
+      "cup_enabled": true,
+      "individual_enabled": false,
+      "uses_turns": true,
+      "min_players": 2,
+      "max_players": 4,
+      "team_mode_enabled": true
+    },
+    {
+      "id": "carrera-reacciones",
+      "title": "Carrera de Reacciones",
+      "accent_argb": "FF1B2DBA",
+      "artwork_key": "minigame_carrera_reacciones",
+      "artwork_resource_name": "minigame_frena_tiempo",
+      "artwork_asset_path": "",
+      "scene_path": "res://scenes/Tracer.tscn",
+      "cup_enabled": true,
+      "individual_enabled": false,
+      "uses_turns": false,
+      "min_players": 2,
+      "max_players": 4,
+      "team_mode_enabled": true
+    }
+  ]
+}

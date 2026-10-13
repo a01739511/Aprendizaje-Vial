@@ -117,6 +117,7 @@ class IndividualPlaceProgression(
         if (context.flow != GameFlow.INDIVIDUAL ||
             context.contractVersion != CONTRACT_VERSION ||
             result.status != GameResultStatus.COMPLETED ||
+            result.passed == false ||
             result.sessionId != context.sessionId ||
             result.gameId != context.gameId ||
             result.errorMessage != null

@@ -27,6 +27,7 @@ import androidx.compose.ui.semantics.stateDescription
 import kotlinx.coroutines.delay
 import mx.tec.a01739511.aprendizajevial.core.async.TaskScope
 import mx.tec.a01739511.aprendizajevial.core.async.TaskKey
+import mx.tec.a01739511.aprendizajevial.core.gameplay.AndroidMiniGamePackageCatalogLoader
 import mx.tec.a01739511.aprendizajevial.core.minigames.DefaultMiniGameCatalogRepository
 import mx.tec.a01739511.aprendizajevial.core.minigames.MiniGameCatalog
 import mx.tec.a01739511.aprendizajevial.core.multiplayer.DefaultMultiplayerSetupCatalogRepository
@@ -37,7 +38,6 @@ import mx.tec.a01739511.aprendizajevial.core.navigation.DestinationTransitionPol
 import mx.tec.a01739511.aprendizajevial.core.animation.AnimationProfileProvider
 import mx.tec.a01739511.aprendizajevial.core.navigation.AppOverlay
 import mx.tec.a01739511.aprendizajevial.core.navigation.DestinationContentState
-import mx.tec.a01739511.aprendizajevial.core.minigames.GameResult
 import mx.tec.a01739511.aprendizajevial.core.places.IndividualPlaceProgression
 import mx.tec.a01739511.aprendizajevial.ui.home.map.DefaultRoadMapWarmupRepository
 import mx.tec.a01739511.aprendizajevial.ui.home.map.IndividualMapConfiguration
@@ -66,12 +66,17 @@ fun AppScreenHost(
     multiplayerPlayers: Int,
     multiplayerTeams: Boolean,
     multiplayerRounds: Int,
+    multiplayerPlayerNames: List<String> = listOf(
+        "Jugador 1", "Jugador 2", "Jugador 3", "Jugador 4"
+    ),
     selectedMiniGameIds: List<String>,
     musicEnabled: Boolean,
+    gameplayPending: Boolean = false,
     overlay: AppOverlay,
     onMultiplayerBack: () -> Unit,
     onMultiplayerNext: (Int, Boolean, Int) -> Unit,
     onPlayersChange: (Int) -> Unit,
+    onPlayerNamesChange: (List<String>) -> Unit = {},
     onTeamsChange: (Boolean) -> Unit,
     onRoundsChange: (Int) -> Unit,
     onMiniGameBack: () -> Unit,
@@ -88,12 +93,9 @@ fun AppScreenHost(
     onMusicToggle: () -> Unit,
     onAnimationProfileChanged: (mx.tec.a01739511.aprendizajevial.core.animation.AnimationProfile) -> Unit = {},
     modifier: Modifier = Modifier,
-    route: AppRoute = AppRoute.forDestination(destination),
     onDestinationContentStateChanged: (DestinationContentState) -> Unit = {},
     onIndividualMapPresentationStateChanged: (IndividualMapPresentationState) -> Unit = {},
     onIndividualGameplay: (AppRoute.Gameplay) -> Unit = {},
-    onGameplayResult: (GameResult) -> Unit = {},
-    onGameplayFinish: () -> Unit = {},
     individualPlaceProgression: IndividualPlaceProgression? = null
 ) {
     val stateHolder = rememberSaveableStateHolder()
@@ -129,13 +131,21 @@ fun AppScreenHost(
     val multiplayerSetupCatalogRepository = remember(runtime) {
         DefaultMultiplayerSetupCatalogRepository(runtime.cacheFor<MultiplayerSetupCatalog>())
     }
-    val miniGameCatalogRepository = remember(runtime) {
-        DefaultMiniGameCatalogRepository(runtime.cacheFor<MiniGameCatalog>())
+    val miniGamePackageCatalog = remember(context) {
+        AndroidMiniGamePackageCatalogLoader.load(context.applicationContext.assets)
     }
-    val miniGameArtworkRepository = remember(runtime, context) {
+    val miniGameCatalogRepository = remember(runtime, miniGamePackageCatalog) {
+        DefaultMiniGameCatalogRepository(
+            cache = runtime.cacheFor<MiniGameCatalog>(),
+            bundledCatalog = miniGamePackageCatalog.selectorCatalog
+        )
+    }
+    val miniGameArtworkRepository = remember(runtime, context, miniGamePackageCatalog) {
         MiniGameArtworkWarmupRepository(
             resources = context.resources,
-            cache = runtime.cacheFor<Bitmap>()
+            cache = runtime.cacheFor<Bitmap>(),
+            assets = context.applicationContext.assets,
+            artworkAssetPaths = miniGamePackageCatalog.artworkAssetPaths
         )
     }
     val individualMapWarmupRepository = remember(runtime) {
@@ -240,12 +250,14 @@ fun AppScreenHost(
                 when (destination) {
                     AppDestination.MULTIPLAYER_SETUP -> MultiplayerSetupDestinationContent(
                         players = multiplayerPlayers,
+                        playerNames = multiplayerPlayerNames,
                         teams = multiplayerTeams,
                         rounds = multiplayerRounds,
                         setupCatalog = multiplayerSetupCatalogRepository.read(),
                         miniGameCatalog = miniGameCatalogRepository.read(),
                         onNext = onMultiplayerNext,
                         onPlayersChange = onPlayersChange,
+                        onPlayerNamesChange = onPlayerNamesChange,
                         onTeamsChange = onTeamsChange,
                         onRoundsChange = onRoundsChange,
                         onConfigurationReady = {}
@@ -263,6 +275,7 @@ fun AppScreenHost(
                         onMusicToggle = onMusicToggle,
                         selectedMiniGameIds = selectedMiniGameIds,
                         onSelectedMiniGameIdsChange = onSelectedMiniGameIdsChange,
+                        gameplayPending = gameplayPending,
                         onPlay = onMiniGamePlay,
                         renderSharedShell = false,
                         animationProfile = animationProfile,
@@ -271,11 +284,10 @@ fun AppScreenHost(
                         }
                     )
 
-                    AppDestination.GAMEPLAY -> GodotGameplayHost(
-                        route = route,
-                        onResult = onGameplayResult,
-                        onFinish = onGameplayFinish
-                    )
+                    // The process-owned Godot surface stays mounted by
+                    // MainActivity; that single view is moved from its hidden
+                    // warmup bounds into the gameplay route.
+                    AppDestination.GAMEPLAY -> Unit
 
                     AppDestination.STORE -> StoreScreen(
                         onBack = onStoreBack,

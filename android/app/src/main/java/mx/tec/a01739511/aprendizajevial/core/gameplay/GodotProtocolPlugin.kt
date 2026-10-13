@@ -64,7 +64,7 @@ private fun Any?.toGodotValue(): Any? = when (this) {
             if (key is String) target[key] = value.toGodotValue()
         }
     }
-    is List<*> -> ArrayList(map { value -> value.toGodotValue() })
+    is List<*> -> map { value -> value.toGodotValue() }.toTypedArray()
     else -> this
 }
 

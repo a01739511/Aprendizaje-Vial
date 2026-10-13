@@ -33,7 +33,7 @@ del manifest.
 `MAP_RENDERER_MODE=illustrated`. El código contiene el camino ilustrado y
 test tags específicos (`individual-map-illustrated-tiles` y
 `individual-map-illustrated-frame`). El asset manifest declara la versión
-`individual-terra-illustrated-v4`.
+`individual-terra-illustrated-v5`.
 
 La prueba de instrumentación valida el valor actual `illustrated`. Las pruebas
 de interacción y evidencia seleccionan el tag del frame a partir del mismo
@@ -55,8 +55,8 @@ no lo llama.
 El manifest ilustrado declara LOD -4 a 0. Los manifests de bundles offline
 roads/static-objects declaran LOD hasta 1; pertenecen a otro formato y no
 contradicen el límite del renderer activo. El directorio ilustrado contiene
-311 tiles WebP, `map-overview.webp` y el JSON (313 archivos, 39,048,202 bytes
-en el bundle v4). La auditoría identificó 311 PNG con las mismas claves de tile,
+311 tiles WebP, `map-overview.webp` y el JSON (313 archivos, 40,039,278 bytes
+en el bundle v5). La auditoría identificó 311 PNG con las mismas claves de tile,
 pero ningún consumidor: el runtime solicita `IllustratedMapTileBundle.FILE_EXTENSION`
 (`webp`), los índices no los nombran y ninguna herramienta los genera o carga.
 Se retiraron los 311 PNG (42,848,423 bytes) tras una prueba instrumentada RED

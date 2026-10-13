@@ -5,10 +5,12 @@ import android.content.res.Configuration
 import mx.tec.a01739511.aprendizajevial.core.minigames.GameLaunchContext
 import mx.tec.a01739511.aprendizajevial.core.minigames.GameResult
 import mx.tec.a01739511.aprendizajevial.core.minigames.GameResultDelivery
+import kotlinx.coroutines.flow.Flow
 
 enum class GodotLaunchStatus {
     STARTED,
     UNKNOWN_GAME,
+    UNSUPPORTED_CONFIGURATION,
     CONTRACT_MISMATCH,
     ACTIVE_SESSION,
     ENGINE_UNAVAILABLE
@@ -37,6 +39,7 @@ class GodotGameHost(
     private val lock = Any()
     private var activeSession: ActiveSession? = null
     private var closed = false
+    private var boundActivity: Activity? = null
     private var resultListener: ((GameResult) -> Unit)? = onResult
     private var resultDeliveryEnabled = true
     private val pendingResults = mutableListOf<GameResult>()
@@ -50,6 +53,23 @@ class GodotGameHost(
     val renderView: android.view.View?
         get() = (engine as? GodotRenderSurface)?.renderView
 
+    val readiness: Flow<Boolean>
+        get() = engine.readiness
+
+    val initializationError: Flow<String?>
+        get() = engine.initializationError
+
+    val isEngineReady: Boolean
+        get() = engine.isReady
+
+    /** Warms the existing engine while leaving the activity's current screen in place. */
+    fun prepareEngine(): Boolean {
+        if (synchronized(lock) { closed }) return false
+        return runCatching { engine.prepareEngine() }
+            .onFailure { onDiagnostic("Godot engine prewarm failed: ${it.message}") }
+            .getOrDefault(false)
+    }
+
     /** Resolves the scene string and starts it only after this call. */
     fun start(context: GameLaunchContext): GodotLaunchResult {
         if (context.contractVersion != GODOT_CONTRACT_VERSION) {
@@ -59,11 +79,29 @@ class GodotGameHost(
             )
         }
 
+        val requestedGames = context.roundGameIds.ifEmpty { listOf(context.gameId) }
+        val unavailableGameId = requestedGames.firstOrNull { registry.resolve(it) == null }
         val scene = registry.resolve(context.gameId)
             ?: return GodotLaunchResult(
                 status = GodotLaunchStatus.UNKNOWN_GAME,
-                gameId = context.gameId
+                gameId = unavailableGameId ?: context.gameId
             )
+        if (unavailableGameId != null) {
+            return GodotLaunchResult(
+                status = GodotLaunchStatus.UNKNOWN_GAME,
+                gameId = unavailableGameId
+            )
+        }
+        val unsupportedGameId = requestedGames.firstOrNull { gameId ->
+            registry.resolve(gameId)?.supports(context) != true
+        }
+        if (unsupportedGameId != null) {
+            return GodotLaunchResult(
+                status = GodotLaunchStatus.UNSUPPORTED_CONFIGURATION,
+                gameId = unsupportedGameId,
+                scenePath = registry.resolve(unsupportedGameId)?.scenePath
+            )
+        }
 
         val previous = synchronized(lock) {
             if (closed) {
@@ -201,9 +239,13 @@ class GodotGameHost(
         pending.forEach(listener)
     }
 
-    fun onActivityStart() = engine.onHostStart()
+    fun onActivityStart(activity: Activity? = null) {
+        if (!isCurrentActivity(activity)) return
+        engine.onHostStart()
+    }
 
-    fun onActivityResume() {
+    fun onActivityResume(activity: Activity? = null) {
+        if (!isCurrentActivity(activity)) return
         engine.onHostResume()
         val (listener, pending) = synchronized(lock) {
             resultDeliveryEnabled = true
@@ -218,29 +260,49 @@ class GodotGameHost(
         if (listener != null) pending.forEach(listener)
     }
 
-    fun onActivityPause() {
+    fun onActivityPause(activity: Activity? = null) {
+        if (!isCurrentActivity(activity)) return
         synchronized(lock) { resultDeliveryEnabled = false }
         engine.onHostPause()
     }
 
-    fun onActivityStop() = engine.onHostStop()
+    fun onActivityStop(activity: Activity? = null) {
+        if (!isCurrentActivity(activity)) return
+        engine.onHostStop()
+    }
 
     fun bindActivity(activity: Activity) {
+        synchronized(lock) { boundActivity = activity }
         (engine as? GodotActivityBoundEngineBridge)?.bindActivity(activity)
     }
 
-    fun onActivityCreated() = engine.onHostActivityCreated()
+    fun onActivityCreated(activity: Activity? = null) {
+        if (!isCurrentActivity(activity)) return
+        engine.onHostActivityCreated()
+    }
 
-    fun onActivityConfigurationChanged(newConfiguration: Configuration) =
+    fun onActivityConfigurationChanged(
+        newConfiguration: Configuration,
+        activity: Activity? = null
+    ) {
+        if (!isCurrentActivity(activity)) return
         engine.onHostConfigurationChanged(newConfiguration)
+    }
 
     /**
      * A configuration recreation rebinds the same process engine and keeps its
      * active game. A finished execution abandons that game but leaves the
      * process-owned engine available for the next Activity in this process.
      */
-    fun onActivityDestroyed(isChangingConfigurations: Boolean) {
+    fun onActivityDestroyed(
+        isChangingConfigurations: Boolean,
+        activity: Activity? = null
+    ) {
         val abandonedSession = synchronized(lock) {
+            if (activity != null && boundActivity != null && boundActivity !== activity) {
+                return
+            }
+            if (activity != null) boundActivity = null
             resultDeliveryEnabled = false
             resultListener = null
             if (isChangingConfigurations) {
@@ -258,6 +320,10 @@ class GodotGameHost(
             engine.releaseScene()
         }
         engine.onHostActivityDestroyed(isChangingConfigurations)
+    }
+
+    private fun isCurrentActivity(activity: Activity?): Boolean = synchronized(lock) {
+        activity == null || boundActivity == null || boundActivity === activity
     }
 
     /** Releases only the current scene while preserving the process-owned engine. */
@@ -319,25 +385,48 @@ object GodotGameHostProcess {
         GodotGameHost(registry, engine, onResult, onDiagnostic).also { host = it }
     }
 
-    fun onActivityStart() = (synchronized(lock) { host })?.onActivityStart()
+    /** Creates or reuses the singleton host and initializes it without a game session. */
+    fun prepareForGameplay(
+        activity: Activity,
+        registry: GodotGameRegistry,
+        onDiagnostic: (String) -> Unit = {}
+    ): Boolean {
+        val current = current()
+        val host = current ?: obtain(
+            registry = registry,
+            engine = GodotAndroidEngineBridge(
+                activity = activity,
+                onDiagnostic = onDiagnostic
+            ),
+            onDiagnostic = onDiagnostic
+        )
+        host.bindActivity(activity)
+        return host.prepareEngine()
+    }
 
-    fun onActivityResume() = (synchronized(lock) { host })?.onActivityResume()
+    fun onActivityStart(activity: Activity) =
+        (synchronized(lock) { host })?.onActivityStart(activity)
 
-    fun onActivityPause() = (synchronized(lock) { host })?.onActivityPause()
+    fun onActivityResume(activity: Activity) =
+        (synchronized(lock) { host })?.onActivityResume(activity)
 
-    fun onActivityStop() = (synchronized(lock) { host })?.onActivityStop()
+    fun onActivityPause(activity: Activity) =
+        (synchronized(lock) { host })?.onActivityPause(activity)
+
+    fun onActivityStop(activity: Activity) =
+        (synchronized(lock) { host })?.onActivityStop(activity)
 
     fun onActivityCreated(activity: Activity) {
         val current = synchronized(lock) { host } ?: return
         current.bindActivity(activity)
-        current.onActivityCreated()
+        current.onActivityCreated(activity)
     }
 
-    fun onActivityConfigurationChanged(newConfiguration: Configuration) =
-        (synchronized(lock) { host })?.onActivityConfigurationChanged(newConfiguration)
+    fun onActivityConfigurationChanged(activity: Activity, newConfiguration: Configuration) =
+        (synchronized(lock) { host })?.onActivityConfigurationChanged(newConfiguration, activity)
 
-    fun onActivityDestroyed(isChangingConfigurations: Boolean) =
-        (synchronized(lock) { host })?.onActivityDestroyed(isChangingConfigurations)
+    fun onActivityDestroyed(activity: Activity, isChangingConfigurations: Boolean) =
+        (synchronized(lock) { host })?.onActivityDestroyed(isChangingConfigurations, activity)
 
     fun close() {
         val current = synchronized(lock) {

@@ -13,6 +13,10 @@ dokka {
 }
 
 android {
+    androidResources {
+        noCompress += "pck"
+    }
+
     namespace = "mx.tec.a01739511.aprendizajevial"
     compileSdk {
         version = release(37)

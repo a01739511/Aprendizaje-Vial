@@ -4,14 +4,21 @@ import android.app.Activity
 import android.content.res.Configuration
 import android.os.Handler
 import android.os.Looper
+import android.os.Process
 import android.widget.FrameLayout
 import android.view.ViewGroup
+import android.view.WindowManager
+import androidx.core.view.ViewCompat
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
 import org.godotengine.godot.Godot
 import org.godotengine.godot.GodotHost
+import java.util.concurrent.Executors
 
 /**
- * Production bridge for Godot 4.7.2. The engine is initialized on the first
- * GAMEPLAY start and remains the one process-owned instance for later scenes.
+ * Production bridge for Godot 4.7.2. The engine can be initialized during the
+ * native intro and remains the one process-owned instance for later scenes.
  */
 class GodotAndroidEngineBridge(
     activity: Activity,
@@ -22,7 +29,20 @@ class GodotAndroidEngineBridge(
         const val CONTRACT_VERSION: Int = GODOT_CONTRACT_VERSION
         const val MAIN_PACK_PATH = "res://godot/la-ciudad-paciente.pck"
 
-        fun mainPackCommandLine(): List<String> = listOf("--main-pack", MAIN_PACK_PATH)
+        fun mainPackCommandLine(): List<String> = listOf(
+            "--main-pack",
+            MAIN_PACK_PATH,
+            "--disable_godot_splash"
+        )
+
+        private val engineInitializationExecutor = Executors.newSingleThreadExecutor { task ->
+            Thread({
+                runCatching {
+                    Process.setThreadPriority(Process.THREAD_PRIORITY_BACKGROUND)
+                }
+                task.run()
+            }, "GodotEngineInitialization").apply { isDaemon = true }
+        }
     }
 
     private var activity: Activity? = activity
@@ -31,14 +51,27 @@ class GodotAndroidEngineBridge(
 
     private var godot: Godot? = null
     private var plugin: GodotProtocolPlugin? = null
+    private var engineInitializationStarted = false
+    private var nativeEngineInitialized = false
     private var initialized = false
     private var godotReady = false
     private var hostStarted = false
     private var hostResumed = false
+    private var hostShouldBeStarted = false
+    private var hostShouldBeResumed = false
     private var closed = false
+    private var initializationFailure: String? = null
     private var pendingStart: GodotStartMessage? = null
     private var activeListener: ((GodotMessage) -> Boolean)? = null
     private val mainHandler = Handler(Looper.getMainLooper())
+    private val mutableReadiness = MutableStateFlow(false)
+    private val mutableInitializationError = MutableStateFlow<String?>(null)
+
+    override val readiness: StateFlow<Boolean> = mutableReadiness.asStateFlow()
+    override val initializationError: StateFlow<String?> =
+        mutableInitializationError.asStateFlow()
+    override val isReady: Boolean
+        get() = mutableReadiness.value
 
     override fun getActivity(): Activity? = activity
 
@@ -51,6 +84,18 @@ class GodotAndroidEngineBridge(
 
     override fun getCommandLine(): List<String> = mainPackCommandLine()
 
+    /** Starts the engine early while Android keeps its own UI in front. */
+    override fun prepareEngine(): Boolean {
+        checkMainThread()
+        if (closed) return false
+        return runCatching {
+            ensureEngine()
+            true
+        }.onFailure { error ->
+            diagnose("Godot engine prewarm failed: ${error.message}")
+        }.getOrDefault(false)
+    }
+
     override fun loadScene(
         scene: GodotSceneRegistration,
         start: GodotStartMessage,
@@ -59,6 +104,10 @@ class GodotAndroidEngineBridge(
         checkMainThread()
         if (closed) return false
 
+        diagnose(
+            "Godot START requested: session=${start.sessionId}, game=${start.gameId}, " +
+                "surfaceReady=$initialized, hostReady=$godotReady."
+        )
         activeListener = onMessage
         pendingStart = start
 
@@ -113,19 +162,20 @@ class GodotAndroidEngineBridge(
     /** Reuses this bridge, plugin, router, and render container after Activity recreation. */
     override fun onHostActivityCreated() {
         checkMainThread()
-        if (!initialized || closed) return
+        if (closed || !nativeEngineInitialized) return
 
         val currentActivity = checkNotNull(activity) {
             "Godot Activity must be rebound before the engine view is reattached."
         }
         val currentGodot = checkNotNull(godot)
+        if (!initialized) {
+            finishEngineInitialization()
+            currentGodot.onConfigurationChanged(currentActivity.resources.configuration)
+            return
+        }
         hostStarted = false
         hostResumed = false
-        renderContainer = checkNotNull(
-            currentGodot.onInitRenderView(this, renderContainer)
-        ) {
-            "Godot did not return a render container while rebinding the Activity."
-        }
+        renderContainer = initializeRenderView(currentGodot, renderContainer)
         currentGodot.onConfigurationChanged(currentActivity.resources.configuration)
         diagnose("Godot render host rebound to a new Activity.")
     }
@@ -133,19 +183,21 @@ class GodotAndroidEngineBridge(
     /** Mirrors GodotFragment's host detach while retaining the process singleton. */
     override fun onHostActivityDestroyed(isChangingConfigurations: Boolean) {
         checkMainThread()
+        hostShouldBeStarted = false
+        hostShouldBeResumed = false
         if (!closed && initialized) {
             onHostStop()
-            godot?.onDestroy(this)
             (renderContainer.parent as? ViewGroup)?.removeView(renderContainer)
             hostStarted = false
             hostResumed = false
+            diagnose("Godot render host detached; process engine retained.")
         }
         activity = null
         diagnose(
             if (isChangingConfigurations) {
                 "Godot Activity detached for configuration recreation."
             } else {
-                "Godot Activity detached after the app execution ended."
+                "Godot Activity detached; process engine retained for the next Activity."
             }
         )
     }
@@ -156,12 +208,14 @@ class GodotAndroidEngineBridge(
     }
 
     override fun onHostStart() {
+        hostShouldBeStarted = true
         if (!initialized || closed || hostStarted) return
         godot?.onStart(this)
         hostStarted = true
     }
 
     override fun onHostResume() {
+        hostShouldBeResumed = true
         if (!initialized || closed || hostResumed) return
         onHostStart()
         godot?.onResume(this)
@@ -169,12 +223,15 @@ class GodotAndroidEngineBridge(
     }
 
     override fun onHostPause() {
+        hostShouldBeResumed = false
         if (!initialized || closed || !hostResumed) return
         godot?.onPause(this)
         hostResumed = false
     }
 
     override fun onHostStop() {
+        hostShouldBeResumed = false
+        hostShouldBeStarted = false
         if (!initialized || closed) return
         if (hostResumed) onHostPause()
         if (hostStarted) {
@@ -188,7 +245,12 @@ class GodotAndroidEngineBridge(
     }
 
     private fun ensureEngine() {
-        if (initialized) return
+        if (initialized || engineInitializationStarted) return
+        initializationFailure?.let { throw IllegalStateException(it) }
+        if (nativeEngineInitialized) {
+            finishEngineInitialization()
+            return
+        }
 
         val currentActivity = checkNotNull(activity) {
             "Godot Activity must be bound before starting gameplay."
@@ -201,22 +263,97 @@ class GodotAndroidEngineBridge(
             onResult = { payload -> onGodotPayload(payload) }
         )
         plugin = runtimePlugin
-        check(instance.initEngine(this, mainPackCommandLine(), setOf(runtimePlugin))) {
-            "Godot.initEngine returned false."
+        engineInitializationStarted = true
+        diagnose("Godot native initialization queued at background priority.")
+        try {
+            engineInitializationExecutor.execute {
+                val failure = runCatching {
+                    check(instance.initEngine(this, mainPackCommandLine(), setOf(runtimePlugin))) {
+                        "Godot.initEngine returned false."
+                    }
+                }.exceptionOrNull()
+                mainHandler.post {
+                    if (closed) {
+                        instance.onDestroy(this)
+                    } else if (failure != null) {
+                        failEngineInitialization(failure)
+                    } else {
+                        nativeEngineInitialized = true
+                        finishEngineInitialization()
+                    }
+                }
+            }
+        } catch (error: Throwable) {
+            engineInitializationStarted = false
+            throw error
         }
-        renderContainer = checkNotNull(instance.onInitRenderView(this, renderContainer)) {
-            "Godot did not return a render container after engine initialization."
-        }
-        initialized = true
-        onHostStart()
-        onHostResume()
+    }
+
+    /** Completes Android View and lifecycle setup after Godot's native setup. */
+    private fun finishEngineInitialization() {
+        checkMainThread()
+        if (!nativeEngineInitialized || initialized || closed || activity == null) return
+
+        runCatching {
+            val instance = checkNotNull(godot)
+            renderContainer = initializeRenderView(instance, renderContainer)
+            initialized = true
+            when {
+                hostShouldBeResumed -> onHostResume()
+                hostShouldBeStarted -> onHostStart()
+            }
+            diagnose("Godot render surface attached after native initialization.")
+            dispatchPendingStartIfReady()
+        }.onFailure(::failEngineInitialization)
+    }
+
+    private fun failEngineInitialization(error: Throwable) {
+        checkMainThread()
+        initializationFailure = error.message ?: error.javaClass.simpleName
+        pendingStart = null
+        activeListener = null
+        mutableInitializationError.value = initializationFailure
+        diagnose("Godot engine initialization failed: $initializationFailure")
     }
 
     private fun onGodotReady() {
         runOnMain {
             if (closed) return@runOnMain
             godotReady = true
+            mutableReadiness.value = true
+            diagnose("Godot host ready after catalog preload and first-frame warmup.")
             dispatchPendingStartIfReady()
+        }
+    }
+
+    /** Removes the embedded host's window side effects from Android-owned screens. */
+    private fun initializeRenderView(
+        engine: Godot,
+        providedContainer: FrameLayout
+    ): FrameLayout {
+        val currentActivity = checkNotNull(activity) {
+            "Godot Activity must be bound before initializing its render view."
+        }
+        val alreadyTurnScreenOn =
+            currentActivity.window.attributes.flags and
+                WindowManager.LayoutParams.FLAG_TURN_SCREEN_ON != 0
+        val initializedContainer = try {
+            engine.onInitRenderView(this, providedContainer)
+        } finally {
+            if (!alreadyTurnScreenOn) {
+                currentActivity.window.clearFlags(
+                    WindowManager.LayoutParams.FLAG_TURN_SCREEN_ON
+                )
+            }
+            // Godot installs a decor-wide IME animation callback. The app owns
+            // keyboard and window-inset behavior on its native screens.
+            ViewCompat.setWindowInsetsAnimationCallback(
+                currentActivity.window.decorView,
+                null
+            )
+        }
+        return checkNotNull(initializedContainer) {
+            "Godot did not return a render container."
         }
     }
 
@@ -225,6 +362,7 @@ class GodotAndroidEngineBridge(
         val runtimePlugin = plugin ?: return
         if (!godotReady) return
         pendingStart = null
+        diagnose("Sending Godot START: session=${start.sessionId}, game=${start.gameId}.")
         runtimePlugin.sendStart(start.toPayload())
     }
 
@@ -273,12 +411,55 @@ private fun Map<String, Any?>.toGodotResultMessage(): GodotResultMessage? {
         "ERROR" -> mx.tec.a01739511.aprendizajevial.core.minigames.GameResultStatus.ERROR
         else -> return null
     }
-    val points = (get("points") as? Map<*, *>).orEmpty().mapNotNull { (key, value) ->
-        val playerId = key as? String ?: return@mapNotNull null
-        val score = (value as? Number)?.toInt() ?: return@mapNotNull null
-        playerId to score
-    }.toMap()
-    val errorMessage = get("error_message") as? String
+    val rawPoints = get("points") as? Map<*, *> ?: return null
+    val points = mutableMapOf<String, Int>()
+    for ((key, value) in rawPoints) {
+        val recipientId = key as? String ?: return null
+        val score = value.toExactInt() ?: return null
+        if (recipientId.isBlank() || score < 0) return null
+        points[recipientId] = score
+    }
+    val completedGameIds = if (containsKey("completed_game_ids")) {
+        get("completed_game_ids").toStringList() ?: return null
+    } else {
+        emptyList()
+    }
+    val podium = if (containsKey("podium")) {
+        val rawPodium = get("podium") as? List<*> ?: return null
+        val entries = mutableListOf<mx.tec.a01739511.aprendizajevial.core.minigames.GamePodiumEntry>()
+        for (item in rawPodium) {
+            val entry = item as? Map<*, *> ?: return null
+            val recipientId = entry["recipient_id"] as? String ?: return null
+            val displayName = entry["display_name"] as? String ?: return null
+            val score = entry["points"].toExactInt() ?: return null
+            val rank = entry["rank"].toExactInt() ?: return null
+            val isTeam = entry["is_team"] as? Boolean ?: return null
+            val memberIds = entry["member_ids"].toStringList() ?: return null
+            val memberNames = entry["member_names"].toStringList() ?: return null
+            entries += mx.tec.a01739511.aprendizajevial.core.minigames.GamePodiumEntry(
+                    recipientId = recipientId,
+                    displayName = displayName,
+                    points = score,
+                    rank = rank,
+                    isTeam = isTeam,
+                    memberIds = memberIds,
+                    memberNames = memberNames
+                )
+        }
+        entries
+    } else {
+        emptyList()
+    }
+    val errorMessage = if (containsKey("error_message")) {
+        get("error_message") as? String ?: return null
+    } else {
+        null
+    }
+    val passed = if (containsKey("passed")) {
+        get("passed") as? Boolean ?: return null
+    } else {
+        null
+    }
     return runCatching {
         GodotResultMessage(
             contractVersion = version,
@@ -286,7 +467,27 @@ private fun Map<String, Any?>.toGodotResultMessage(): GodotResultMessage? {
             gameId = gameId,
             status = status,
             points = points,
-            errorMessage = errorMessage
+            errorMessage = errorMessage,
+            completedGameIds = completedGameIds,
+            podium = podium,
+            passed = passed
         )
     }.getOrNull()
+}
+
+private fun Any?.toExactInt(): Int? {
+    val number = this as? Number ?: return null
+    val value = number.toLong()
+    if (value !in Int.MIN_VALUE.toLong()..Int.MAX_VALUE.toLong()) return null
+    if (number.toDouble() != value.toDouble()) return null
+    return value.toInt()
+}
+
+private fun Any?.toStringList(): List<String>? {
+    val values = this as? List<*> ?: return null
+    val strings = mutableListOf<String>()
+    for (value in values) {
+        strings += value as? String ?: return null
+    }
+    return strings
 }
