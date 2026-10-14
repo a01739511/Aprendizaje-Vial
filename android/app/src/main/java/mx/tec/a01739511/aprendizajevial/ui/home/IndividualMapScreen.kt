@@ -1182,7 +1182,7 @@ private fun BoxScope.IndividualMapChrome(
         )
         Surface(
             modifier = Modifier
-                .align(Alignment.TopCenter)
+                .align(Alignment.Center)
                 .height(
                     titleLayout?.titleHeightDp?.dp
                         ?: if (responsive.isCompact) 40.dp else 52.dp
