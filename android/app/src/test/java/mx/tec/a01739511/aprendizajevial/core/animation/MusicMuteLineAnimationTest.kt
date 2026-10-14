@@ -16,23 +16,23 @@ class MusicMuteLineAnimationTest {
         )
         assertEquals(0f, mute.startProgress, 0f)
         assertEquals(1f, mute.targetProgress, 0f)
-        assertEquals(143, mute.durationMillis)
+        assertEquals(300, mute.durationMillis)
 
-        transition.advanceBy(71L)
-        assertEquals(71f / 143f, transition.progress, 0.0001f)
-        assertEquals(72f / 143f, transition.musicVolume, 0.0001f)
+        transition.advanceBy(150L)
+        assertEquals(.5f, transition.progress, 0.0001f)
+        assertEquals(.5f, transition.musicVolume, 0.0001f)
 
         val restore = transition.setTarget(
             profile = AnimationProfile.FULL,
             musicEnabled = true
         )
-        assertEquals(71f / 143f, restore.startProgress, 0.0001f)
+        assertEquals(.5f, restore.startProgress, 0.0001f)
         assertEquals(0f, restore.targetProgress, 0f)
-        assertEquals(71, restore.durationMillis)
+        assertEquals(150, restore.durationMillis)
 
         transition.advanceBy(25L)
-        assertEquals(46f / 143f, transition.progress, 0.0001f)
-        assertEquals(97f / 143f, transition.musicVolume, 0.0001f)
+        assertEquals(5f / 12f, transition.progress, 0.0001f)
+        assertEquals(.6294f, transition.musicVolume, 0.0002f)
     }
 
     @Test
@@ -54,7 +54,7 @@ class MusicMuteLineAnimationTest {
         )
         assertEquals(0f, mute.startProgress, 0f)
         assertEquals(1f, mute.targetProgress, 0f)
-        assertEquals(143, mute.durationMillis)
+        assertEquals(300, mute.durationMillis)
         assertFalse(mute.isImmediate)
 
         val restore = MusicMuteLineAnimation.plan(
@@ -64,7 +64,7 @@ class MusicMuteLineAnimationTest {
         )
         assertEquals(1f, restore.startProgress, 0f)
         assertEquals(0f, restore.targetProgress, 0f)
-        assertEquals(143, restore.durationMillis)
+        assertEquals(300, restore.durationMillis)
 
         val rapidReverse = MusicMuteLineAnimation.plan(
             profile = AnimationProfile.FULL,
@@ -73,14 +73,14 @@ class MusicMuteLineAnimationTest {
         )
         assertEquals(.4f, rapidReverse.startProgress, 0f)
         assertEquals(0f, rapidReverse.targetProgress, 0f)
-        assertEquals(57, rapidReverse.durationMillis)
+        assertEquals(120, rapidReverse.durationMillis)
 
         val reduced = MusicMuteLineAnimation.plan(
             profile = AnimationProfile.REDUCED,
             musicEnabled = false,
             currentProgress = 0f
         )
-        assertEquals(72, reduced.durationMillis)
+        assertEquals(150, reduced.durationMillis)
         assertFalse(reduced.isImmediate)
 
         val reducedRapidReverse = MusicMuteLineAnimation.plan(
@@ -90,7 +90,7 @@ class MusicMuteLineAnimationTest {
         )
         assertEquals(.4f, reducedRapidReverse.startProgress, 0f)
         assertEquals(0f, reducedRapidReverse.targetProgress, 0f)
-        assertEquals(29, reducedRapidReverse.durationMillis)
+        assertEquals(60, reducedRapidReverse.durationMillis)
 
         val off = MusicMuteLineAnimation.plan(
             profile = AnimationProfile.OFF,

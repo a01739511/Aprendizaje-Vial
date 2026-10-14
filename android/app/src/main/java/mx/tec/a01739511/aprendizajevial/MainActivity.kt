@@ -14,6 +14,8 @@ import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.lifecycle.ViewModelProvider
 import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
@@ -25,6 +27,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -32,6 +35,9 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.input.pointer.PointerEventPass
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.testTagsAsResourceId
 import androidx.compose.ui.tooling.preview.Preview
@@ -44,6 +50,11 @@ import java.util.UUID
 import java.io.File
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.withContext
 import mx.tec.a01739511.aprendizajevial.core.async.DefaultAppTaskScheduler
 import mx.tec.a01739511.aprendizajevial.core.runtime.AppExecutionState
 import mx.tec.a01739511.aprendizajevial.core.runtime.AppExecutionStateBoundary
@@ -65,6 +76,8 @@ import mx.tec.a01739511.aprendizajevial.core.audio.AudioSessionController
 import mx.tec.a01739511.aprendizajevial.core.audio.AudioSfx
 import mx.tec.a01739511.aprendizajevial.core.audio.AudioTrack
 import mx.tec.a01739511.aprendizajevial.core.audio.audioDestinationFor
+import mx.tec.a01739511.aprendizajevial.core.animation.AnimationProfileProvider
+import mx.tec.a01739511.aprendizajevial.core.navigation.GameplayPlatformTransitionPolicy
 import mx.tec.a01739511.aprendizajevial.core.gameplay.GodotGameHostProcess
 import mx.tec.a01739511.aprendizajevial.core.gameplay.AndroidMiniGamePackageCatalogLoader
 import mx.tec.a01739511.aprendizajevial.core.gameplay.GodotAndroidEngineBridge
@@ -272,6 +285,63 @@ class MainActivity : ComponentActivity() {
                     val navigator = remember {
                         DefaultAppNavigator(snapshot = restoredNavigation)
                     }
+                    val transitionAnimationProfile =
+                        AnimationProfileProvider.rememberCurrent(this@MainActivity)
+                    val platformTransitionPlan = remember(transitionAnimationProfile) {
+                        GameplayPlatformTransitionPolicy.plan(transitionAnimationProfile)
+                    }
+                    val platformTransitionAlpha = remember { Animatable(0f) }
+                    val platformTransitionMutex = remember { Mutex() }
+                    val platformTransitionScope = rememberCoroutineScope()
+                    var platformTransitionActive by remember { mutableStateOf(false) }
+                    val switchPlatform = { destination: AppDestination, action: () -> Unit ->
+                        platformTransitionScope.launch {
+                            platformTransitionMutex.withLock {
+                                val from = navigator.currentDestination.value
+                                if (!GameplayPlatformTransitionPolicy.crossesPlatformBoundary(
+                                        from,
+                                        destination
+                                    )
+                                ) {
+                                    action()
+                                    return@withLock
+                                }
+                                if (platformTransitionPlan.isImmediate) {
+                                    action()
+                                    return@withLock
+                                }
+
+                                platformTransitionActive = true
+                                try {
+                                    platformTransitionAlpha.animateTo(
+                                        targetValue = 1f,
+                                        animationSpec = tween(
+                                            durationMillis = platformTransitionPlan.fadeToBlackMillis,
+                                            easing = FastOutSlowInEasing
+                                        )
+                                    )
+                                    action()
+                                    withFrameNanos { }
+                                    withFrameNanos { }
+                                    if (platformTransitionPlan.blackHoldMillis > 0L) {
+                                        delay(platformTransitionPlan.blackHoldMillis)
+                                    }
+                                    platformTransitionAlpha.animateTo(
+                                        targetValue = 0f,
+                                        animationSpec = tween(
+                                            durationMillis = platformTransitionPlan.fadeFromBlackMillis,
+                                            easing = FastOutSlowInEasing
+                                        )
+                                    )
+                                } finally {
+                                    withContext(NonCancellable) {
+                                        platformTransitionAlpha.snapTo(0f)
+                                        platformTransitionActive = false
+                                    }
+                                }
+                            }
+                        }
+                    }
                     val appRuntime = remember {
                         val mainHandler = Handler(Looper.getMainLooper())
                         AppRuntime(
@@ -365,23 +435,25 @@ class MainActivity : ComponentActivity() {
                     }
                     val requestIndividualGameplay = { route: AppRoute.Gameplay ->
                         if (navigator.currentRoute.value != route) {
-                            val requestedAtNanos = System.nanoTime()
-                            val destination = route.destination
-                            Trace.beginSection(
-                                "AprendizajeVial.navigation.request.${destination.name}"
-                            )
-                            try {
-                                appRuntime.performanceMonitor.navigationRequested(
-                                    destination = destination.name,
-                                    timestampNanos = requestedAtNanos
+                            switchPlatform(AppDestination.GAMEPLAY) {
+                                val requestedAtNanos = System.nanoTime()
+                                val destination = route.destination
+                                Trace.beginSection(
+                                    "AprendizajeVial.navigation.request.${destination.name}"
                                 )
-                                appRuntime.navigationDiagnosticRecorder.navigationRequested(
-                                    destination = destination.name,
-                                    timestampNanos = requestedAtNanos
-                                )
-                                navigator.navigate(route)
-                            } finally {
-                                Trace.endSection()
+                                try {
+                                    appRuntime.performanceMonitor.navigationRequested(
+                                        destination = destination.name,
+                                        timestampNanos = requestedAtNanos
+                                    )
+                                    appRuntime.navigationDiagnosticRecorder.navigationRequested(
+                                        destination = destination.name,
+                                        timestampNanos = requestedAtNanos
+                                    )
+                                    navigator.navigate(route)
+                                } finally {
+                                    Trace.endSection()
+                                }
                             }
                         }
                     }
@@ -405,7 +477,7 @@ class MainActivity : ComponentActivity() {
                         pendingGameplayRoute = null
                         requestIndividualGameplay(pendingRoute)
                     }
-                    val requestBack = {
+                    val performBackImmediately: () -> Unit = {
                         val pendingRoute = pendingGameplayRoute
                         if (pendingRoute != null) {
                             pendingGameplayRoute = null
@@ -431,6 +503,16 @@ class MainActivity : ComponentActivity() {
                                 Trace.endSection()
                             }
                         }
+                    }
+                    val requestBack: () -> Unit = {
+                        if (navigator.currentDestination.value == AppDestination.GAMEPLAY) {
+                            val destination = navigator.snapshot().backStack.lastOrNull()
+                                ?: AppDestination.HOME
+                            switchPlatform(destination, performBackImmediately)
+                        } else {
+                            performBackImmediately()
+                        }
+                        Unit
                     }
                     val requestRoot = {
                         if (navigator.popToRoot()) {
@@ -478,35 +560,45 @@ class MainActivity : ComponentActivity() {
                             gameplayContext.sessionId == result.sessionId &&
                             gameplayContext.gameId == result.gameId
                         ) {
-                            if (gameplayContext.flow == GameFlow.INDIVIDUAL) {
-                                individualPlaceProgression.acceptResult(gameplayContext, result)
-                                requestBack()
-                            } else {
-                                val cup = cupController
-                                if (cup != null && cup.session.sessionId == result.sessionId) {
-                                     if (cup.acceptFinalResult(result)) {
-                                         when (cup.snapshot().phase) {
-                                             CupPhase.GAMEPLAY -> Unit
-                                             CupPhase.COMPLETE -> {
-                                                  cupController = null
-                                                  requestRouteReplacement(
-                                                      AppRoute.Standard(
-                                                          GameplayReturnPolicy.destinationFor(
-                                                              GameFlow.MULTIPLAYER
-                                                          )
-                                                      )
-                                                  )
-                                             }
-                                             CupPhase.CANCELLED -> {
-                                                 cupController = null
-                                                 requestRoot()
-                                             }
-                                             CupPhase.ERROR -> {
-                                                 cupController = null
-                                                 requestRoot()
-                                             }
-                                         }
-                                     }
+                            val returnDestination = when (gameplayContext.flow) {
+                                GameFlow.INDIVIDUAL ->
+                                    GameplayReturnPolicy.destinationFor(GameFlow.INDIVIDUAL)
+                                GameFlow.MULTIPLAYER -> if (
+                                    result.status == mx.tec.a01739511.aprendizajevial.core.minigames.GameResultStatus.COMPLETED
+                                ) {
+                                    GameplayReturnPolicy.destinationFor(GameFlow.MULTIPLAYER)
+                                } else {
+                                    AppDestination.HOME
+                                }
+                            }
+                            switchPlatform(returnDestination) {
+                                if (gameplayContext.flow == GameFlow.INDIVIDUAL) {
+                                    individualPlaceProgression.acceptResult(gameplayContext, result)
+                                    performBackImmediately()
+                                } else {
+                                    val cup = cupController
+                                    if (cup != null && cup.session.sessionId == result.sessionId) {
+                                        if (cup.acceptFinalResult(result)) {
+                                            when (cup.snapshot().phase) {
+                                                CupPhase.GAMEPLAY -> Unit
+                                                CupPhase.COMPLETE -> {
+                                                    cupController = null
+                                                    requestRouteReplacement(
+                                                        AppRoute.Standard(
+                                                            GameplayReturnPolicy.destinationFor(
+                                                                GameFlow.MULTIPLAYER
+                                                            )
+                                                        )
+                                                    )
+                                                }
+                                                CupPhase.CANCELLED,
+                                                CupPhase.ERROR -> {
+                                                    cupController = null
+                                                    requestRoot()
+                                                }
+                                            }
+                                        }
+                                    }
                                 }
                             }
                         }
@@ -550,20 +642,23 @@ class MainActivity : ComponentActivity() {
                     }
                     var overlay by rememberSaveable { mutableStateOf(AppOverlay.NONE) }
                     BackHandler(enabled = appDestination != AppDestination.HOME || overlay != AppOverlay.NONE) {
+                        if (platformTransitionActive) return@BackHandler
                         if (overlay != AppOverlay.NONE) {
                             overlay = AppOverlay.NONE
                         } else if (
                             cupController != null &&
                                 appDestination == AppDestination.GAMEPLAY
                         ) {
-                            cupController?.cancel()
-                            cupController = null
-                            multiplayerPlayers = 2
-                            multiplayerTeams = false
-                            multiplayerRounds = 2
-                            multiplayerPlayerNames = defaultMultiplayerPlayerNames()
-                            selectedMiniGameIds = emptyList()
-                            requestRoot()
+                            switchPlatform(AppDestination.HOME) {
+                                cupController?.cancel()
+                                cupController = null
+                                multiplayerPlayers = 2
+                                multiplayerTeams = false
+                                multiplayerRounds = 2
+                                multiplayerPlayerNames = defaultMultiplayerPlayerNames()
+                                selectedMiniGameIds = emptyList()
+                                requestRoot()
+                            }
                         } else {
                             requestBack()
                         }
@@ -714,6 +809,24 @@ class MainActivity : ComponentActivity() {
                                 onResult = requestGameplayResult,
                                 registry = godotRegistry
                     )
+                    if (platformTransitionActive) {
+                        Box(
+                            modifier = Modifier
+                                .fillMaxSize()
+                                .graphicsLayer { alpha = platformTransitionAlpha.value }
+                                .background(Color.Black)
+                                .pointerInput(Unit) {
+                                    awaitPointerEventScope {
+                                        while (true) {
+                                            awaitPointerEvent(PointerEventPass.Initial)
+                                                .changes
+                                                .forEach { it.consume() }
+                                        }
+                                    }
+                                }
+                                .testTag("gameplay-platform-transition-fade")
+                        )
+                    }
                     }
                 }
             }

@@ -21,6 +21,9 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.unit.dp
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import java.util.concurrent.atomic.AtomicInteger
+import mx.tec.a01739511.aprendizajevial.core.animation.AnimationProfile
+import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -64,5 +67,41 @@ class InteractiveButtonSoundContractTest {
         composeTestRule.onNodeWithTag("wrapped-button-action").performClick()
         composeTestRule.onNodeWithTag("disabled-action").assertIsNotEnabled()
         composeTestRule.onNodeWithText("actions:2 sounds:2").assertIsDisplayed()
+    }
+
+    @Test
+    fun playerNameCustomizationOpenCancelAndSaveEachPlayOneSound() {
+        val sounds = AtomicInteger()
+
+        composeTestRule.setContent {
+            CompositionLocalProvider(
+                LocalInteractiveButtonSound provides { sounds.incrementAndGet() }
+            ) {
+                MultiplayerSetupScreen(
+                    players = 2,
+                    teams = false,
+                    rounds = 2,
+                    onBack = {},
+                    onNext = { _, _, _ -> },
+                    onPlayersChange = {},
+                    onTeamsChange = {},
+                    onRoundsChange = {},
+                    musicEnabled = false,
+                    onMusicToggle = {},
+                    animationProfile = AnimationProfile.OFF
+                )
+            }
+        }
+
+        composeTestRule.onNodeWithTag("setup-edit-player-names").performClick()
+        composeTestRule.onNodeWithTag("setup-player-names-dialog").assertIsDisplayed()
+        assertEquals(1, sounds.get())
+
+        composeTestRule.onNodeWithText("CANCELAR", useUnmergedTree = true).performClick()
+        assertEquals(2, sounds.get())
+
+        composeTestRule.onNodeWithTag("setup-edit-player-names").performClick()
+        composeTestRule.onNodeWithTag("setup-player-names-save").performClick()
+        assertEquals(4, sounds.get())
     }
 }

@@ -44,22 +44,23 @@ class AudioSessionControllerTest {
         controller.startAfterIntro()
 
         controller.toggleMusic()
-        controller.advanceMusicTransition(71L)
-        assertEquals(71f / 143f, controller.musicProgress.value, 0.0001f)
-        assertEquals(72f / 143f, output.musicVolumes.last(), 0.0001f)
+        controller.advanceMusicTransition(150L)
+        assertEquals(.5f, controller.musicProgress.value, 0.0001f)
+        assertEquals(.5f, output.musicVolumes.last(), 0.0001f)
         assertTrue(controller.isPlaying)
         assertEquals(0, output.pauseCalls)
         assertEquals(1, output.playPositions.size)
 
         controller.toggleMusic()
-        controller.advanceMusicTransition(25L)
-        assertEquals(97f / 143f, output.musicVolumes.last(), 0.0001f)
-        controller.advanceMusicTransition(125L)
+        assertEquals(.5f, output.musicVolumes.last(), 0.0001f)
+        controller.advanceMusicTransition(75L)
+        assertEquals(.8536f, output.musicVolumes.last(), 0.0002f)
+        controller.advanceMusicTransition(75L)
         assertEquals(1f, output.musicVolumes.last(), 0.0001f)
         assertTrue(controller.isMusicEnabled)
 
         controller.toggleMusic()
-        controller.advanceMusicTransition(500L)
+        controller.advanceMusicTransition(300L)
         assertEquals(0f, output.musicVolumes.last(), 0.0001f)
         assertFalse(controller.isMusicEnabled)
     }
@@ -149,6 +150,22 @@ class AudioSessionControllerTest {
         controller.toggleMusic()
         controller.playSfx(AudioSfx.RESULT)
         assertTrue(output.sfx == listOf(AudioSfx.CONFIRM))
+    }
+
+    @Test
+    fun rapidButtonSoundRequestsAreForwardedWithoutControllerTruncation() {
+        val output = RecordingAudioOutput()
+        val controller = AudioSessionController(
+            playlist = AudioPlaylist(emptyList(), seed = 1L),
+            output = output
+        )
+        controller.onLifecycleResumed()
+        controller.startAfterIntro()
+
+        repeat(40) { controller.playSfx(AudioSfx.CONFIRM) }
+
+        assertEquals(40, output.sfx.size)
+        assertTrue(output.sfx.all { it == AudioSfx.CONFIRM })
     }
 }
 

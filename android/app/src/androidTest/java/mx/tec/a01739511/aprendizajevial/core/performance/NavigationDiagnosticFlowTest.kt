@@ -1,11 +1,13 @@
 package mx.tec.a01739511.aprendizajevial.core.performance
 
 import android.content.Intent
+import android.view.KeyEvent
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.junit4.ComposeTestRule
 import androidx.compose.ui.test.junit4.createEmptyComposeRule
 import androidx.compose.ui.test.onAllNodesWithTag
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -60,6 +62,18 @@ class NavigationDiagnosticFlowTest {
             waitForText("SELECTOR DE MINIJUEGOS")
 
             onNodeWithText("JUGAR").assertIsEnabled().performClick()
+            waitUntil(5_000) {
+                onAllNodesWithTag(
+                    "gameplay-platform-transition-fade",
+                    useUnmergedTree = true
+                ).fetchSemanticsNodes().isNotEmpty()
+            }
+            waitUntil(10_000) {
+                onAllNodesWithTag(
+                    "gameplay-platform-transition-fade",
+                    useUnmergedTree = true
+                ).fetchSemanticsNodes().isEmpty()
+            }
             waitUntil(15_000) {
                 onAllNodesWithTag("gameplay-godot-surface", useUnmergedTree = true)
                     .fetchSemanticsNodes()
@@ -67,6 +81,21 @@ class NavigationDiagnosticFlowTest {
             }
             onNodeWithTag("gameplay-godot-surface", useUnmergedTree = true)
                 .assertIsDisplayed()
+
+            InstrumentationRegistry.getInstrumentation().sendKeyDownUpSync(KeyEvent.KEYCODE_BACK)
+            waitUntil(5_000) {
+                onAllNodesWithTag(
+                    "gameplay-platform-transition-fade",
+                    useUnmergedTree = true
+                ).fetchSemanticsNodes().isNotEmpty()
+            }
+            waitUntil(10_000) {
+                onAllNodesWithTag(
+                    "gameplay-platform-transition-fade",
+                    useUnmergedTree = true
+                ).fetchSemanticsNodes().isEmpty() &&
+                    onAllNodesWithText("INDIVIDUAL").fetchSemanticsNodes().isNotEmpty()
+            }
         }
 
         assertReportContains(result, "MINIGAMES_TO_GAMEPLAY")

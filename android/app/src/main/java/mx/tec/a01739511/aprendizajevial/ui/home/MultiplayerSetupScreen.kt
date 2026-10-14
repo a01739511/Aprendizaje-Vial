@@ -678,7 +678,7 @@ private fun MultiplayerPlayerNamesDialog(
                         fontSize = if (compact) 13.sp else 16.sp,
                         modifier = Modifier
                             .clip(RoundedCornerShape(12.dp))
-                            .clickable(onClick = onDismiss)
+                            .interactiveClickable(onClick = onDismiss)
                             .padding(
                                 horizontal = actionHorizontalPadding,
                                 vertical = actionVerticalPadding
@@ -693,7 +693,7 @@ private fun MultiplayerPlayerNamesDialog(
                         modifier = Modifier
                             .clip(RoundedCornerShape(12.dp))
                             .background(AdoRed)
-                            .clickable {
+                            .interactiveClickable {
                                 onSave(
                                     draftNames.mapIndexed { index, name ->
                                         name.trim().ifEmpty { "Jugador ${index + 1}" }
@@ -2157,7 +2157,7 @@ private fun SetupChoiceCard(
                         Surface(
                             modifier = Modifier
                                 .height(if (compact) 24.dp else 28.dp)
-                                .clickable(onClick = subtitleAction)
+                                .interactiveClickable(onClick = subtitleAction)
                                 .semantics {
                                     contentDescription = "Personalizar nombres de jugadores"
                                 }

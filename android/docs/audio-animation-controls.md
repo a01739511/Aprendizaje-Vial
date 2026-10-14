@@ -31,11 +31,13 @@ La app usa una pista musical y un sample compartido para `NAVIGATE`, `BACK`,
 `CONFIRM`, `START`, `TOGGLE`, `CANCEL` y `RESULT`. Aunque el enum distingue
 tipos semánticos, el cableado de producción envía `CONFIRM` desde el
 CompositionLocal y el catálogo también resuelve todos los tipos al mismo WAV.
+`SoundPool` carga una sola copia por recurso y mezcla hasta 16 reproducciones
+cortas simultáneas; los toques no crean ni liberan reproductores individuales.
 No hay evidencia de samples separados por acción.
 
 Las pruebas con `AudioSessionController` usan un output grabador; demuestran la
 política del controlador, no la calidad perceptual, mezcla, volumen real,
-latencia, interrupciones de audio ni compatibilidad de `MediaPlayer` en hardware.
+latencia, interrupciones de audio ni compatibilidad de `SoundPool` en hardware.
 La procedencia y los derechos de estos dos recursos siguen pendientes.
 
 ## Política de la sesión musical
@@ -62,8 +64,10 @@ ausente o error al crear `MediaPlayer` produce silencio controlado.
 
 Los SFX sólo se emiten después del intro, con Activity resumed y música
 habilitada. Por contrato actual, silenciar música también silencia los SFX.
-El mute anima volumen sin pausar ni reiniciar la pista; la línea del botón y el
-volumen comparten el progreso normalizado de `MusicMuteTransition`.
+El mute anima volumen sin pausar ni reiniciar la pista: dura 300 ms en perfil
+`FULL` y 150 ms en `REDUCED`. El trazo del botón sigue el progreso normalizado;
+la ganancia musical usa una curva coseno suave para evitar cambios bruscos en
+los extremos.
 
 ## Perfil de movimiento
 
@@ -104,7 +108,8 @@ y LOGIN permanecen implementados, pero no tienen entrada normal visible; su
 presencia en el host no demuestra que un cliente pueda alcanzarlos. Véase
 [screens-flows.md](screens-flows.md#destinos-y-overlays).
 
-Pruebas de contrato: `InteractiveButtonSoundContractTest`,
+Pruebas de contrato: `InteractiveButtonSoundContractTest` (incluye abrir,
+cancelar y guardar nombres de jugadores),
 `AppAudioDestinationMappingTest`, `AudioSessionControllerTest`,
 `C6ActivityLifecycleIntegrationTest`,
 `C6ApplicationSurfaceIntegrationTest`, `IndividualPlacePopupContractTest`,

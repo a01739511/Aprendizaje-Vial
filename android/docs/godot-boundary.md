@@ -25,6 +25,12 @@ el selector nativo, muestra `PREPARANDO` y bloquea la selección para evitar que
 la sesión cambie mientras se prepara. Solo navega a `GAMEPLAY` cuando Godot está
 listo.
 
+Al cruzar el límite entre una pantalla Android y la superficie Godot, la app
+cubre ambos hosts con un fade negro antes de cambiar la ruta y lo retira cuando
+el nuevo host ya está montado. El perfil `FULL` usa 220 ms de entrada, 80 ms en
+negro y 220 ms de salida; `REDUCED` usa 110/40/110 ms y `OFF` cambia sin
+animación. La navegación entre pantallas Android conserva su transición actual.
+
 `Godot.initEngine()` ejecuta inicialización nativa síncrona. El bridge la corre
 en un worker de prioridad de fondo; la creación de la vista y el ciclo de vida
 del SDK siguen en el hilo principal. Así, el precalentamiento no bloquea la

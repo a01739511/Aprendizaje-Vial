@@ -2,9 +2,10 @@ package mx.tec.a01739511.aprendizajevial.ui.home
 
 import android.widget.FrameLayout
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.test.assertDoesNotExist
+import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import org.junit.Rule
@@ -31,10 +32,10 @@ class GodotGameplayHostContractTest {
             .onNodeWithTag("gameplay-godot-surface", useUnmergedTree = true)
             .assertIsDisplayed()
         composeTestRule
-            .onNodeWithTag("gameplay-status", useUnmergedTree = true)
-            .assertDoesNotExist()
+            .onAllNodesWithTag("gameplay-status", useUnmergedTree = true)
+            .assertCountEquals(0)
         composeTestRule
-            .onNodeWithTag("gameplay-placeholder-overlay", useUnmergedTree = true)
-            .assertDoesNotExist()
+            .onAllNodesWithTag("gameplay-placeholder-overlay", useUnmergedTree = true)
+            .assertCountEquals(0)
     }
 }

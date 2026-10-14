@@ -142,7 +142,7 @@ object AnimationTokens {
     val ContentFadeIn = AnimationToken(fullDurationMillis = 220)
     val Selection = AnimationToken(fullDurationMillis = 220)
     val PopupTransition = AnimationToken(fullDurationMillis = 150)
-    val MusicMuteLine = AnimationToken(fullDurationMillis = 143)
+    val MusicMuteLine = AnimationToken(fullDurationMillis = 300)
     val HomeCornerReentry = AnimationToken(fullDurationMillis = 500, fullDistance = 1f)
     val MiniGamePlayGuidanceTransition = AnimationToken(fullDurationMillis = 220, fullDistance = 32f)
     val MiniGamePlayGuidanceTimeout = AnimationToken(fullDurationMillis = 2500)

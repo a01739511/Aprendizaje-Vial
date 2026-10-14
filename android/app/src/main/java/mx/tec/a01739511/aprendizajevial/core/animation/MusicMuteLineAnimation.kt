@@ -1,6 +1,7 @@
 package mx.tec.a01739511.aprendizajevial.core.animation
 
 import kotlin.math.abs
+import kotlin.math.cos
 import kotlin.math.roundToInt
 
 data class MusicMuteLineAnimationPlan(
@@ -23,7 +24,8 @@ class MusicMuteTransition(initialProgress: Float = 0f) {
         private set
 
     val musicVolume: Float
-        get() = (1f - progress).coerceIn(0f, 1f)
+        get() = ((1f + cos(Math.PI * progress).toFloat()) / 2f)
+            .coerceIn(0f, 1f)
 
     val isAnimating: Boolean
         get() = progress != targetProgress
