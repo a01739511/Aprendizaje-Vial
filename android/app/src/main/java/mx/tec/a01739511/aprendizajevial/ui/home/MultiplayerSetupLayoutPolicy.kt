@@ -9,7 +9,7 @@ import mx.tec.a01739511.aprendizajevial.core.animation.ResolvedAnimation
 
 private val CompactCardGap = 12.dp
 private val CompactContentTop = 58.dp
-private val CompactContentBottom = 60.dp
+private val CompactContentBottom = 61.dp
 private val CompactBottomGutter = 8.dp
 private val CompactButtonHeight = 52.dp
 private val CompactMaximumCardHeight = 256.dp

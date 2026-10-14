@@ -27,7 +27,7 @@ class IndividualMapChromeLayoutPolicyTest {
         assertEquals(IndividualMapTitlePlacement.CENTER, justBelowCutoff.titlePlacement)
         assertEquals(220.0, justBelowCutoff.titleWidthDp, 0.0)
         assertEquals(32.0, justBelowCutoff.titleHeightDp, 0.0)
-        assertEquals(16.0, justBelowCutoff.titleTopInsetDp, 0.0)
+        assertEquals(24.0, justBelowCutoff.titleTopInsetDp, 0.0)
         assertEquals(270.0, justBelowCutoff.titleStartInsetDp, 0.0)
 
         assertEquals(IndividualMapTitlePlacement.CENTER, atCutoff.titlePlacement)

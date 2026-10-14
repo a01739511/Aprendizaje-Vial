@@ -189,18 +189,14 @@ fun AprendizajeVialHome(
                 }
             }
 
-            val utilityRowModifier = if (responsive.isCompact) {
-                Modifier
-                    .align(Alignment.BottomCenter)
-                    .padding(bottom = screenHeight * .025f)
+            val utilityBottomInset = if (responsive.isCompact) {
+                screenHeight * .025f
             } else {
-                Modifier
-                    .align(Alignment.BottomEnd)
-                    .padding(
-                        end = maxOf(responsive.horizontalGutter, screenHeight * .025f),
-                        bottom = maxOf(responsive.horizontalGutter, screenHeight * .025f)
-                    )
+                maxOf(responsive.horizontalGutter, screenHeight * .025f)
             }
+            val utilityRowModifier = Modifier
+                .align(Alignment.BottomCenter)
+                .padding(bottom = utilityBottomInset)
             Row(
                 modifier = utilityRowModifier,
                 horizontalArrangement = Arrangement.spacedBy(16.dp),
