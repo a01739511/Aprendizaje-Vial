@@ -117,6 +117,8 @@ import mx.tec.a01739511.aprendizajevial.core.animation.AnimationProfile
 import mx.tec.a01739511.aprendizajevial.core.animation.AnimationProfileProvider
 import mx.tec.a01739511.aprendizajevial.core.animation.AnimationToken
 import mx.tec.a01739511.aprendizajevial.core.animation.AnimationTokens
+import mx.tec.a01739511.aprendizajevial.core.animation.PopupTransitionDirection
+import mx.tec.a01739511.aprendizajevial.core.animation.PopupTransitionSpec
 import mx.tec.a01739511.aprendizajevial.core.cup.CupRoundSelector
 import mx.tec.a01739511.aprendizajevial.core.minigames.MiniGameCatalog
 import mx.tec.a01739511.aprendizajevial.core.minigames.MiniGameDefinition
@@ -133,10 +135,31 @@ import mx.tec.a01739511.aprendizajevial.ui.theme.AdoRed
 import mx.tec.a01739511.aprendizajevial.ui.theme.AdoRedDark
 import mx.tec.a01739511.aprendizajevial.ui.theme.AdoWhite
 import mx.tec.a01739511.aprendizajevial.ui.theme.appResponsiveMetrics
+import mx.tec.a01739511.aprendizajevial.ui.theme.chromeEdgeInset
 
 private val SetupFont = FontFamily.SansSerif
 private val SetupGreenDark = Color(0xFF1F6E2B)
-private val SetupCardShape = RoundedCornerShape(20.dp)
+private val TabletSetupCardRadius = 24.dp
+private val TabletSetupBorderWidth = 2.dp
+private val TabletSetupReferenceWidth = 1280.dp
+
+private fun setupCardShape(compact: Boolean, viewportWidth: Dp): RoundedCornerShape {
+    val radius = if (compact) {
+        TabletSetupCardRadius.value *
+            (viewportWidth.value / TabletSetupReferenceWidth.value).coerceIn(.5f, 1f)
+    } else {
+        TabletSetupCardRadius.value
+    }
+    return RoundedCornerShape(radius.dp)
+}
+
+private fun setupBorderWidth(compact: Boolean, viewportWidth: Dp): Dp =
+    if (compact) {
+        (TabletSetupBorderWidth.value *
+            (viewportWidth.value / TabletSetupReferenceWidth.value).coerceIn(.5f, 1f)).dp
+    } else {
+        TabletSetupBorderWidth
+    }
 
 data class MultiplayerSetupShellSpec(
     val title: String,
@@ -178,6 +201,12 @@ fun MultiplayerSetupShell(
             .testTag(spec.shellId)
     ) {
         val responsive = appResponsiveMetrics(maxWidth, maxHeight)
+        val chromeInset = responsive.chromeEdgeInset()
+        val musicInset = if (responsive.isCompact) {
+            chromeInset
+        } else {
+            maxOf(responsive.horizontalGutter / 2, responsive.bottomGutter)
+        }
         val resolvedAnimationProfile = animationProfile
             ?: AnimationProfileProvider.rememberCurrent(LocalContext.current)
 
@@ -193,8 +222,9 @@ fun MultiplayerSetupShell(
                     .align(Alignment.TopCenter)
                     .fillMaxWidth()
                     .padding(
-                        horizontal = responsive.horizontalGutter,
-                        vertical = responsive.topGutter
+                        start = chromeInset,
+                        top = chromeInset,
+                        end = chromeInset
                     )
                     .testTag("setup-header"),
                 compact = responsive.isCompact
@@ -206,7 +236,7 @@ fun MultiplayerSetupShell(
                 animationProfile = resolvedAnimationProfile,
                 modifier = Modifier
                     .align(Alignment.BottomEnd)
-                    .padding(end = responsive.horizontalGutter / 2, bottom = responsive.bottomGutter)
+                    .padding(end = musicInset, bottom = musicInset)
                     .size(responsive.utilityButtonSize)
                     .testTag(spec.musicButtonId),
                 iconSize = if (responsive.isCompact) 30.dp else 42.dp
@@ -352,6 +382,8 @@ private fun MultiplayerSetupContent(
             maxHeight = maxHeight,
             compact = responsive.isCompact
         )
+        val cardShape = setupCardShape(responsive.isCompact, maxWidth)
+        val borderWidth = setupBorderWidth(responsive.isCompact, maxWidth)
 
         Box(
             modifier = Modifier
@@ -387,6 +419,8 @@ private fun MultiplayerSetupContent(
                     width = setupLayout.cardWidth,
                     height = setupLayout.cardHeight,
                     compact = responsive.isCompact,
+                    cardShape = cardShape,
+                    borderWidth = borderWidth,
                     modifier = Modifier.testTag("setup-card-players")
                 ) {
                     PlayerSelector(
@@ -394,7 +428,9 @@ private fun MultiplayerSetupContent(
                         onValueChange = onPlayersChange,
                         options = availablePlayerCounts,
                         animationProfile = animationProfile,
-                        compact = responsive.isCompact
+                        compact = responsive.isCompact,
+                        cardShape = cardShape,
+                        borderWidth = borderWidth
                     )
                 }
                 SetupChoiceCard(
@@ -407,6 +443,8 @@ private fun MultiplayerSetupContent(
                     width = setupLayout.cardWidth,
                     height = setupLayout.cardHeight,
                     compact = responsive.isCompact,
+                    cardShape = cardShape,
+                    borderWidth = borderWidth,
                     modifier = Modifier.testTag("setup-card-teams")
                 ) {
                     TeamSelector(
@@ -414,7 +452,9 @@ private fun MultiplayerSetupContent(
                         onValueChange = onTeamsChange,
                         allowTeams = allowTeams,
                         animationProfile = animationProfile,
-                        compact = responsive.isCompact
+                        compact = responsive.isCompact,
+                        cardShape = cardShape,
+                        borderWidth = borderWidth
                     )
                 }
                 SetupChoiceCard(
@@ -428,6 +468,8 @@ private fun MultiplayerSetupContent(
                     width = setupLayout.cardWidth,
                     height = setupLayout.cardHeight,
                     compact = responsive.isCompact,
+                    cardShape = cardShape,
+                    borderWidth = borderWidth,
                     modifier = Modifier.testTag("setup-card-rounds")
                 ) {
                     RoundsSelector(
@@ -461,8 +503,8 @@ private fun MultiplayerSetupContent(
             },
             modifier = if (responsive.isCompact) {
                 Modifier
-                    .align(Alignment.BottomCenter)
-                    .padding(bottom = responsive.bottomGutter)
+                    .align(Alignment.TopCenter)
+                    .offset(y = setupLayout.buttonTop)
                     .fillMaxWidth(.24f)
                     .height(responsive.controlHeight)
             } else {
@@ -472,7 +514,8 @@ private fun MultiplayerSetupContent(
                     .fillMaxWidth(.28f)
                     .height(setupLayout.buttonHeight)
             }.testTag("setup-next"),
-            compact = responsive.isCompact
+            compact = responsive.isCompact,
+            borderWidth = borderWidth
         )
         if (showPlayerNamesDialog) {
             MultiplayerPlayerNamesDialog(
@@ -480,6 +523,8 @@ private fun MultiplayerSetupContent(
                 playerNames = playerNames,
                 referenceCardWidth = setupLayout.cardWidth,
                 viewportWidth = maxWidth,
+                compact = responsive.isCompact,
+                animationProfile = animationProfile,
                 onDismiss = { showPlayerNamesDialog = false },
                 onSave = { names ->
                     onPlayerNamesChange(names)
@@ -496,6 +541,8 @@ private fun MultiplayerPlayerNamesDialog(
     playerNames: List<String>,
     referenceCardWidth: Dp,
     viewportWidth: Dp,
+    compact: Boolean,
+    animationProfile: AnimationProfile,
     onDismiss: () -> Unit,
     onSave: (List<String>) -> Unit
 ) {
@@ -512,12 +559,43 @@ private fun MultiplayerPlayerNamesDialog(
     val maxDialogHeight = (LocalConfiguration.current.screenHeightDp.dp - 32.dp)
         .coerceAtLeast(220.dp)
         .coerceAtMost(520.dp)
-    val minimumReadableWidth = minOf(viewportWidth * .72f, 340.dp)
-    val dialogWidth = minOf(
-        maxOf(referenceCardWidth * 1.12f, minimumReadableWidth),
-        viewportWidth * .88f,
-        420.dp
-    )
+    val dialogWidth = if (compact) {
+        minOf(
+            maxOf(referenceCardWidth * .92f, viewportWidth * .56f),
+            viewportWidth * .72f,
+            280.dp
+        )
+    } else {
+        val minimumReadableWidth = minOf(viewportWidth * .72f, 340.dp)
+        minOf(
+            maxOf(referenceCardWidth * 1.12f, minimumReadableWidth),
+            viewportWidth * .88f,
+            420.dp
+        )
+    }
+    val openingPlan = remember(animationProfile) {
+        PopupTransitionSpec.plan(
+            profile = animationProfile,
+            direction = PopupTransitionDirection.OPEN
+        )
+    }
+    val transitionProgress = remember(animationProfile) {
+        Animatable(if (openingPlan.isImmediate) 1f else 0f)
+    }
+    LaunchedEffect(animationProfile, openingPlan) {
+        if (openingPlan.isImmediate) {
+            transitionProgress.snapTo(1f)
+        } else {
+            transitionProgress.animateTo(
+                targetValue = 1f,
+                animationSpec = openingPlan.animationSpec()
+            )
+        }
+    }
+    val dialogContentPadding = if (compact) 12.dp else 20.dp
+    val dialogContentSpacing = if (compact) 6.dp else 10.dp
+    val actionHorizontalPadding = if (compact) 10.dp else 14.dp
+    val actionVerticalPadding = if (compact) 8.dp else 12.dp
 
     Dialog(
         onDismissRequest = onDismiss,
@@ -527,22 +605,26 @@ private fun MultiplayerPlayerNamesDialog(
             modifier = Modifier
                 .width(dialogWidth)
                 .heightIn(max = maxDialogHeight)
-                .testTag("setup-player-names-dialog"),
-            shape = RoundedCornerShape(24.dp),
+                .testTag("setup-player-names-dialog")
+                .popupScaleFade(
+                    progress = { transitionProgress.value },
+                    initialScale = openingPlan.start.scale
+                ),
+            shape = setupCardShape(compact, viewportWidth),
             color = AdoWhite
         ) {
             Column(
                 modifier = Modifier
                     .verticalScroll(rememberScrollState())
-                    .padding(20.dp),
-                verticalArrangement = Arrangement.spacedBy(10.dp)
+                    .padding(dialogContentPadding),
+                verticalArrangement = Arrangement.spacedBy(dialogContentSpacing)
             ) {
                 Text(
                     text = "NOMBRES DE JUGADORES",
                     color = AdoInk,
                     fontFamily = SetupFont,
                     fontWeight = FontWeight.ExtraBold,
-                    fontSize = 20.sp,
+                    fontSize = if (compact) 18.sp else 20.sp,
                     textAlign = TextAlign.Center,
                     modifier = Modifier.fillMaxWidth()
                 )
@@ -550,7 +632,7 @@ private fun MultiplayerPlayerNamesDialog(
                     text = "Así aparecerán durante la partida.",
                     color = AdoInk.copy(alpha = .75f),
                     fontFamily = SetupFont,
-                    fontSize = 14.sp,
+                    fontSize = if (compact) 12.sp else 14.sp,
                     textAlign = TextAlign.Center,
                     modifier = Modifier.fillMaxWidth()
                 )
@@ -593,16 +675,21 @@ private fun MultiplayerPlayerNamesDialog(
                         color = AdoInk,
                         fontFamily = SetupFont,
                         fontWeight = FontWeight.Bold,
+                        fontSize = if (compact) 13.sp else 16.sp,
                         modifier = Modifier
                             .clip(RoundedCornerShape(12.dp))
                             .clickable(onClick = onDismiss)
-                            .padding(horizontal = 14.dp, vertical = 12.dp)
+                            .padding(
+                                horizontal = actionHorizontalPadding,
+                                vertical = actionVerticalPadding
+                            )
                     )
                     Text(
                         text = "GUARDAR",
                         color = AdoWhite,
                         fontFamily = SetupFont,
                         fontWeight = FontWeight.Bold,
+                        fontSize = if (compact) 13.sp else 16.sp,
                         modifier = Modifier
                             .clip(RoundedCornerShape(12.dp))
                             .background(AdoRed)
@@ -613,7 +700,10 @@ private fun MultiplayerPlayerNamesDialog(
                                     }
                                 )
                             }
-                            .padding(horizontal = 16.dp, vertical = 12.dp)
+                            .padding(
+                                horizontal = if (compact) 12.dp else 16.dp,
+                                vertical = actionVerticalPadding
+                            )
                             .testTag("setup-player-names-save")
                     )
                 }
@@ -1033,6 +1123,7 @@ private fun MiniGameGridPanel(
             val contentHeight = (maxHeight - verticalInset * 2).coerceAtLeast(1.dp)
             val cardSizingWidth = (cardLayoutWidth - cardSizingInset * 2).coerceAtLeast(1.dp)
             val compactMinimumCardWidth = 96.dp
+            val centersCompactTwoGameRow = compact && miniGames.size == 2
             val visibleCardsAtMinimumWidth = (
                 (cardSizingWidth.value + gridHorizontalSpacing.value) /
                     (compactMinimumCardWidth.value + gridHorizontalSpacing.value)
@@ -1078,7 +1169,7 @@ private fun MiniGameGridPanel(
                 ((contentHeight - gridVerticalSpacing) / 2) - 42.dp
             ).coerceIn(88.dp, 132.dp)
             val singleRowCardWidth = if (usesLeftAlignedTopRow) {
-                val maximumCardWidth = if (compact) {
+                val maximumCardWidth = if (compact && !centersCompactTwoGameRow) {
                     compactTwoRowCardWidth
                 } else {
                     verticalTargetCardWidth
@@ -1108,7 +1199,9 @@ private fun MiniGameGridPanel(
                     modifier = Modifier
                         .fillMaxSize()
                         .padding(horizontal = horizontalInset, vertical = verticalInset),
-                    contentAlignment = if (usesLeftAlignedTopRow) {
+                    contentAlignment = if (centersCompactTwoGameRow) {
+                        Alignment.Center
+                    } else if (usesLeftAlignedTopRow) {
                         Alignment.TopStart
                     } else {
                         Alignment.Center
@@ -1969,15 +2062,17 @@ private fun SetupChoiceCard(
     width: Dp,
     height: Dp,
     compact: Boolean = false,
+    cardShape: RoundedCornerShape,
+    borderWidth: Dp,
     modifier: Modifier = Modifier,
     subtitleAction: (() -> Unit)? = null,
     content: @Composable () -> Unit
 ) {
     Surface(
         modifier = modifier.size(width = width, height = height),
-        shape = SetupCardShape,
+        shape = cardShape,
         color = AdoWhite,
-        border = BorderStroke(2.dp, AdoWhite)
+        border = BorderStroke(borderWidth, AdoWhite)
     ) {
         Column(modifier = Modifier.fillMaxSize()) {
             Box(
@@ -1996,16 +2091,16 @@ private fun SetupChoiceCard(
                 )
                 val iconModifier = when (iconRes) {
                     R.drawable.setup_icon_rounds -> Modifier.size(
-                        width = if (compact) 92.dp else 132.dp,
-                        height = if (compact) 104.dp else 154.dp
+                        width = if (compact) 78.dp else 132.dp,
+                        height = if (compact) 88.dp else 154.dp
                     )
                     R.drawable.setup_icon_teams -> Modifier.size(
-                        width = if (compact) 108.dp else 166.dp,
-                        height = if (compact) 74.dp else 112.dp
+                        width = if (compact) 92.dp else 166.dp,
+                        height = if (compact) 63.dp else 112.dp
                     )
                     else -> Modifier.size(
-                        width = if (compact) 108.dp else 166.dp,
-                        height = if (compact) 78.dp else 120.dp
+                        width = if (compact) 92.dp else 166.dp,
+                        height = if (compact) 66.dp else 120.dp
                     )
                 }
                 FinalSpriteIcon(iconRes, iconModifier, title)
@@ -2098,7 +2193,9 @@ private fun PlayerSelector(
     onValueChange: (Int) -> Unit,
     options: List<Int>,
     animationProfile: AnimationProfile,
-    compact: Boolean = false
+    compact: Boolean = false,
+    cardShape: RoundedCornerShape,
+    borderWidth: Dp
 ) {
     val displayOptions = options.ifEmpty { listOf(value) }
     val selectedIndex = displayOptions.indexOf(value).takeIf { it >= 0 } ?: 0
@@ -2112,6 +2209,8 @@ private fun PlayerSelector(
         segmentCount = displayOptions.size,
         visualFraction = visualFraction,
         selectedColor = AdoRed,
+        cardShape = cardShape,
+        borderWidth = borderWidth,
         modifier = Modifier
             .fillMaxWidth()
             .height(if (compact) 52.dp else 70.dp)
@@ -2119,7 +2218,7 @@ private fun PlayerSelector(
         Row(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(2.dp),
+                .padding(borderWidth),
             verticalAlignment = Alignment.CenterVertically
         ) {
             displayOptions.forEachIndexed { index, option ->
@@ -2145,7 +2244,7 @@ private fun PlayerSelector(
                 if (index < displayOptions.lastIndex) {
                     Box(
                         modifier = Modifier
-                            .width(2.dp)
+                            .width(borderWidth)
                             .height(44.dp)
                             .background(AdoInk)
                     )
@@ -2160,17 +2259,19 @@ private fun SelectionTrack(
     segmentCount: Int,
     visualFraction: Float,
     selectedColor: Color,
+    cardShape: RoundedCornerShape,
+    borderWidth: Dp,
     modifier: Modifier = Modifier,
     content: @Composable () -> Unit
 ) {
     BoxWithConstraints(
         modifier = modifier
-            .clip(SetupCardShape)
+            .clip(cardShape)
             .background(AdoWhite)
-            .border(2.dp, AdoInk, SetupCardShape)
+            .border(borderWidth, AdoInk, cardShape)
     ) {
-        val innerWidth = (maxWidth - 4.dp).coerceAtLeast(0.dp)
-        val dividerWidth = if (segmentCount > 1) 2.dp else 0.dp
+        val innerWidth = (maxWidth - borderWidth * 2).coerceAtLeast(0.dp)
+        val dividerWidth = if (segmentCount > 1) borderWidth else 0.dp
         val segmentWidth = (
             (innerWidth - dividerWidth * (segmentCount - 1)) / segmentCount
         ).coerceAtLeast(0.dp)
@@ -2180,16 +2281,16 @@ private fun SelectionTrack(
         Box(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(2.dp)
+                .padding(borderWidth)
         ) {
             Surface(
                 modifier = Modifier
                     .offset(x = indicatorOffset)
                     .width(segmentWidth)
                     .fillMaxHeight(),
-                shape = SetupCardShape,
+                shape = cardShape,
                 color = selectedColor,
-                border = BorderStroke(2.dp, AdoWhite)
+                border = BorderStroke(borderWidth, AdoWhite)
             ) {}
             content()
         }
@@ -2226,7 +2327,9 @@ private fun TeamSelector(
     onValueChange: (Boolean) -> Unit,
     allowTeams: Boolean,
     animationProfile: AnimationProfile,
-    compact: Boolean = false
+    compact: Boolean = false,
+    cardShape: RoundedCornerShape,
+    borderWidth: Dp
 ) {
     val teamsSelected = allowTeams && value
     val targetFraction = if (teamsSelected) {
@@ -2248,6 +2351,8 @@ private fun TeamSelector(
             segmentCount = 2,
             visualFraction = visualFraction,
             selectedColor = AdoPurpleDeep,
+            cardShape = cardShape,
+            borderWidth = borderWidth,
             modifier = Modifier
                 .fillMaxWidth()
                 .height(selectorHeight)
@@ -2255,7 +2360,7 @@ private fun TeamSelector(
             Row(
                 modifier = Modifier
                     .fillMaxSize()
-                    .padding(2.dp),
+                    .padding(borderWidth),
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 ToggleSegment(
@@ -2269,7 +2374,7 @@ private fun TeamSelector(
                     modifier = Modifier.weight(1f),
                     compact = compact
                 )
-                Box(Modifier.width(2.dp).height(44.dp).background(AdoInk))
+                Box(Modifier.width(borderWidth).height(44.dp).background(AdoInk))
                 ToggleSegment(
                     label = "SÍ",
                     selectedFraction = selectionOptionFraction(
@@ -2570,14 +2675,15 @@ private fun ActionButton(
     background: Color,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
-    compact: Boolean = false
+    compact: Boolean = false,
+    borderWidth: Dp = TabletSetupBorderWidth
 ) {
     val shape = RoundedCornerShape(22.dp)
     Surface(
         modifier = modifier.interactiveClickable(onClick = onClick),
         shape = shape,
         color = background,
-        border = BorderStroke(2.dp, AdoWhite)
+        border = BorderStroke(borderWidth, AdoWhite)
     ) {
         Row(
             modifier = Modifier.fillMaxSize().padding(horizontal = if (compact) 10.dp else 22.dp),

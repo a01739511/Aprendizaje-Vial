@@ -26,14 +26,14 @@ class IndividualMapChromeLayoutPolicyTest {
 
         assertEquals(IndividualMapTitlePlacement.CENTER, justBelowCutoff.titlePlacement)
         assertEquals(220.0, justBelowCutoff.titleWidthDp, 0.0)
-        assertEquals(40.0, justBelowCutoff.titleHeightDp, 0.0)
-        assertEquals(10.0, justBelowCutoff.titleTopInsetDp, 0.0)
+        assertEquals(32.0, justBelowCutoff.titleHeightDp, 0.0)
+        assertEquals(16.0, justBelowCutoff.titleTopInsetDp, 0.0)
         assertEquals(270.0, justBelowCutoff.titleStartInsetDp, 0.0)
 
         assertEquals(IndividualMapTitlePlacement.CENTER, atCutoff.titlePlacement)
         assertEquals(300.0, atCutoff.titleWidthDp, 0.0)
         assertEquals(52.0, atCutoff.titleHeightDp, 0.0)
-        assertEquals(20.0, atCutoff.titleTopInsetDp, 0.0)
+        assertEquals(42.0, atCutoff.titleTopInsetDp, 0.0)
         assertEquals(230.0, atCutoff.titleStartInsetDp, 0.0)
     }
 
@@ -45,7 +45,7 @@ class IndividualMapChromeLayoutPolicyTest {
     }
 
     @Test
-    fun ultraWidePhoneKeepsTitleOutsideG2MarkerFootprintWithoutMovingTheMap() {
+    fun ultraWidePhoneKeepsCenteredTitleOutsideG2MarkerFootprintWithoutMovingTheMap() {
         val layout = requireNotNull(
             IndividualMapChromeLayoutPolicy.resolve(
                 viewportWidthPx = 2_340,
@@ -106,8 +106,8 @@ class IndividualMapChromeLayoutPolicyTest {
             titleTopPx < hitBottomRight.y &&
             titleBottomPx > hitTopLeft.y
 
-        assertFalse("RUTA INDIVIDUAL must not cover G2's marker", titleOverlapsMarker)
-        assertFalse("RUTA INDIVIDUAL must not cover G2's hit target", titleOverlapsHitTarget)
+        assertFalse("MAPA INDIVIDUAL must not cover G2's marker", titleOverlapsMarker)
+        assertFalse("MAPA INDIVIDUAL must not cover G2's hit target", titleOverlapsHitTarget)
         assertEquals(marker.placeId, IndividualMapPlaceOverlay(progression, geometry).hitTest(center, transform))
         assertEquals(MapPoint(2_669.0, 8_541.0), marker.worldCenter)
         assertTrue(titleLeftPx > 0.0)

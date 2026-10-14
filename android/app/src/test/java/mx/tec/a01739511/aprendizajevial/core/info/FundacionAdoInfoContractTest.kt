@@ -42,11 +42,11 @@ class FundacionAdoInfoContractTest {
             maxHeightDp = 800f
         )
 
-        assertEquals(.90f, compact.widthFraction, .0001f)
+        assertEquals(.86f, compact.widthFraction, .0001f)
         assertEquals(.94f, compact.heightFraction, .0001f)
         assertEquals(.82f, expanded.widthFraction, .0001f)
         assertEquals(.90f, expanded.heightFraction, .0001f)
-        assertEquals(.05f, compact.horizontalMarginFraction, .0001f)
+        assertEquals(.07f, compact.horizontalMarginFraction, .0001f)
         assertEquals(.03f, compact.verticalMarginFraction, .0001f)
         assertEquals(.09f, expanded.horizontalMarginFraction, .0001f)
         assertEquals(.05f, expanded.verticalMarginFraction, .0001f)

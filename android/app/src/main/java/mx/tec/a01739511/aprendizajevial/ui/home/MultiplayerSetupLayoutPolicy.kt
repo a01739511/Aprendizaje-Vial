@@ -19,7 +19,8 @@ private val TabletBottomGutter = 22.dp
 private val TabletButtonHeight = 82.dp
 private val TabletCardButtonGap = 24.dp
 private val TabletMinimumCardHeight = 390.dp
-private val TabletMaximumCardHeight = 540.dp
+private val TabletReferenceMaximumCardHeight = 540.dp
+private val TabletMaximumCardHeight = 500.dp
 
 /**
  * Public, deterministic policy for the setup selectors.
@@ -129,7 +130,16 @@ internal fun multiplayerSetupLayout(
             .coerceAtMost(availableCardHeight)
         val rowTop = cardAreaTop + (cardAreaBottom - cardAreaTop - cardHeight) / 2
         val buttonHeight = CompactButtonHeight
-        val buttonTop = maxHeight - CompactBottomGutter - buttonHeight
+        val safeBottom = maxHeight - CompactBottomGutter
+        val buttonBandTop = rowTop + cardHeight
+        val buttonBandBottom = maxHeight
+        val buttonBandHeight = (buttonBandBottom - buttonBandTop).coerceAtLeast(0.dp)
+        val buttonTop = if (buttonBandHeight >= buttonHeight) {
+            buttonBandTop + (buttonBandHeight - buttonHeight) / 2
+        } else {
+            safeBottom - buttonHeight
+        }
+        val buttonCenterY = buttonTop + buttonHeight / 2
 
         MultiplayerSetupLayout(
             cardWidth = cardWidth,
@@ -138,12 +148,12 @@ internal fun multiplayerSetupLayout(
             rowTop = rowTop,
             rowHeight = cardHeight,
             safeTop = cardAreaTop,
-            safeBottom = maxHeight - CompactBottomGutter,
-            buttonBandTop = buttonTop,
-            buttonBandBottom = buttonTop + buttonHeight,
+            safeBottom = safeBottom,
+            buttonBandTop = buttonBandTop,
+            buttonBandBottom = buttonBandBottom,
             buttonTop = buttonTop,
             buttonHeight = buttonHeight,
-            buttonCenterY = buttonTop + buttonHeight / 2
+            buttonCenterY = buttonCenterY
         )
     } else {
         val safeTop = TabletSafeTop
@@ -151,14 +161,18 @@ internal fun multiplayerSetupLayout(
         val buttonHeight = TabletButtonHeight
         val cardButtonGap = TabletCardButtonGap
         val availableHeight = (safeBottom - safeTop).coerceAtLeast(0.dp)
-        val cardHeight = tabletCardHeight(
+        val referenceCardHeight = tabletCardHeight(
             availableHeight = availableHeight,
             buttonHeight = buttonHeight,
             cardButtonGap = cardButtonGap
-        )
-        val contentHeight = cardHeight + buttonHeight + cardButtonGap * 2
-        val extraSpace = (availableHeight - contentHeight).coerceAtLeast(0.dp)
-        val rowTop = safeTop + extraSpace / 2
+        ).coerceAtMost(TabletReferenceMaximumCardHeight)
+        val cardHeight = referenceCardHeight.coerceAtMost(TabletMaximumCardHeight)
+        val referenceContentHeight = referenceCardHeight + buttonHeight + cardButtonGap * 2
+        val referenceExtraSpace = (availableHeight - referenceContentHeight).coerceAtLeast(0.dp)
+        val referenceRowTop = safeTop + referenceExtraSpace / 2
+        // Shorten the cards and move their row down by the same amount. This
+        // preserves the card row's lower edge and the tablet button position.
+        val rowTop = referenceRowTop + (referenceCardHeight - cardHeight)
         val cardBottom = rowTop + cardHeight
         val buttonBandTop = cardBottom + cardButtonGap
         val buttonBandBottom = safeBottom
@@ -189,7 +203,7 @@ private fun tabletCardHeight(
 ): Dp {
     val contentBasedCardHeight = availableHeight - buttonHeight - cardButtonGap * 2
     return if (contentBasedCardHeight >= TabletMinimumCardHeight) {
-        contentBasedCardHeight.coerceAtMost(TabletMaximumCardHeight)
+        contentBasedCardHeight.coerceAtMost(TabletReferenceMaximumCardHeight)
     } else {
         // At an unusually short non-compact height, keep all anchors finite
         // and non-overlapping even if card content must compress.

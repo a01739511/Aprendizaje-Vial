@@ -38,7 +38,7 @@ data class FundacionAdoPopupGeometry(
         fun forViewport(maxWidthDp: Float, maxHeightDp: Float): FundacionAdoPopupGeometry {
             val compact = isCompactViewport(maxWidthDp, maxHeightDp)
             return if (compact) {
-                FundacionAdoPopupGeometry(widthFraction = .90f, heightFraction = .94f)
+                FundacionAdoPopupGeometry(widthFraction = .86f, heightFraction = .94f)
             } else {
                 FundacionAdoPopupGeometry(widthFraction = .82f, heightFraction = .90f)
             }

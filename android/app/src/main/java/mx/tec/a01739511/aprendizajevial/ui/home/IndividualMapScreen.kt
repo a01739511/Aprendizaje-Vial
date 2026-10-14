@@ -27,7 +27,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -118,7 +117,6 @@ import mx.tec.a01739511.aprendizajevial.ui.home.map.IndividualMapPlaceMarkerLabe
 import mx.tec.a01739511.aprendizajevial.ui.home.map.IndividualMapPlaceOverlay
 import mx.tec.a01739511.aprendizajevial.ui.home.map.IndividualMapChromeLayout
 import mx.tec.a01739511.aprendizajevial.ui.home.map.IndividualMapChromeLayoutPolicy
-import mx.tec.a01739511.aprendizajevial.ui.home.map.IndividualMapTitlePlacement
 import mx.tec.a01739511.aprendizajevial.ui.home.map.IndividualMapPresentationState
 import mx.tec.a01739511.aprendizajevial.ui.home.map.IndividualMapViewportPolicy
 import mx.tec.a01739511.aprendizajevial.ui.home.map.INDIVIDUAL_MAP_MAXIMUM_SCALE
@@ -172,6 +170,7 @@ import mx.tec.a01739511.aprendizajevial.ui.theme.AdoPurpleDeep
 import mx.tec.a01739511.aprendizajevial.ui.theme.AdoPurpleLight
 import mx.tec.a01739511.aprendizajevial.ui.theme.AdoWhite
 import mx.tec.a01739511.aprendizajevial.ui.theme.appResponsiveMetrics
+import mx.tec.a01739511.aprendizajevial.ui.theme.chromeEdgeInset
 
 private val activeUnion: RoadMap by lazy(LazyThreadSafetyMode.NONE) {
     IndividualMapConfiguration.fallbackMap()
@@ -1163,13 +1162,15 @@ private fun BoxScope.IndividualMapChrome(
     musicToggleOwner: IndividualMapChromeControlOwner,
     musicToggleTag: String
 ) {
+    val chromeInset = responsive.chromeEdgeInset()
     Box(
         modifier = Modifier
             .align(Alignment.TopCenter)
             .fillMaxWidth()
             .padding(
-                horizontal = responsive.horizontalGutter,
-                vertical = responsive.topGutter
+                start = chromeInset,
+                top = titleLayout?.titleTopInsetDp?.dp ?: chromeInset,
+                end = chromeInset
             )
             .height(if (responsive.isCompact) 44.dp else 56.dp)
     ) {
@@ -1181,27 +1182,7 @@ private fun BoxScope.IndividualMapChrome(
         )
         Surface(
             modifier = Modifier
-                .align(
-                    if (titleLayout?.titlePlacement == IndividualMapTitlePlacement.AFTER_BACK) {
-                        Alignment.CenterStart
-                    } else {
-                        Alignment.Center
-                    }
-                )
-                .then(
-                    if (titleLayout?.titlePlacement == IndividualMapTitlePlacement.AFTER_BACK) {
-                        Modifier
-                            .padding(
-                                start = (
-                                    requireNotNull(titleLayout).titleStartInsetDp -
-                                        responsive.horizontalGutter.value
-                                ).dp
-                            )
-                            .width(requireNotNull(titleLayout).titleWidthDp.dp)
-                    } else {
-                        Modifier
-                    }
-                )
+                .align(Alignment.TopCenter)
                 .height(
                     titleLayout?.titleHeightDp?.dp
                         ?: if (responsive.isCompact) 40.dp else 52.dp
@@ -1214,7 +1195,7 @@ private fun BoxScope.IndividualMapChrome(
                 contentAlignment = Alignment.Center
             ) {
                 Text(
-                    text = "RUTA INDIVIDUAL",
+                    text = "MAPA INDIVIDUAL",
                     color = AdoPurpleDeep,
                     fontSize = if (responsive.isCompact) 22.sp else 30.sp,
                     fontWeight = FontWeight.ExtraBold
@@ -1231,8 +1212,8 @@ private fun BoxScope.IndividualMapChrome(
                     }
                 )
                 .padding(
-                    end = responsive.horizontalGutter,
-                    bottom = responsive.bottomGutter
+                    end = chromeInset,
+                    bottom = chromeInset
                 )
                 .size(
                     width = responsive.utilityButtonSize,

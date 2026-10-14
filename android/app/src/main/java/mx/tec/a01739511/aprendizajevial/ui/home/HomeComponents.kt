@@ -282,13 +282,14 @@ fun ModeCard(
     iconSize: Dp = 52.dp,
     labelSize: TextUnit = 18.sp,
     teamLabelSize: TextUnit = 17.sp,
+    cornerRadius: Dp = 20.dp,
     onClick: (() -> Unit)? = null
 ) {
     Surface(
         modifier = modifier.then(
             if (onClick == null) Modifier else Modifier.interactiveClickable(onClick = onClick)
         ),
-        shape = RoundedCornerShape(20.dp),
+        shape = RoundedCornerShape(cornerRadius),
         color = AdoWhite,
         border = BorderStroke(2.dp, AdoWhite)
     ) {

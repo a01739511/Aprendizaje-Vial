@@ -17,6 +17,9 @@ data class AppResponsiveMetrics(
     val bodySize: Dp
 )
 
+fun AppResponsiveMetrics.chromeEdgeInset(): Dp =
+    if (isCompact) 24.dp else horizontalGutter
+
 fun appResponsiveMetrics(maxWidth: Dp, maxHeight: Dp): AppResponsiveMetrics {
     // Evaluate the current window dimensions so resizable surfaces can switch profiles.
     val compact = maxHeight < 460.dp || maxWidth < 760.dp

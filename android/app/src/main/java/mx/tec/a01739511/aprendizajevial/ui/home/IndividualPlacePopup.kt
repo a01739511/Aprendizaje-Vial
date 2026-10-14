@@ -20,6 +20,7 @@ import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.wrapContentWidth
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Surface
@@ -278,6 +279,7 @@ private fun IndividualPlaceLevelsColumn(
         val mainLevelSize = (columnHeight.value * .066f).coerceIn(19f, 38f).sp
         val cardLevelSize = (columnHeight.value * .054f).coerceIn(17f, 34f).sp
         val difficultySize = (columnHeight.value * .033f).coerceIn(12f, 18f).sp
+        val cardDifficultySize = (columnHeight.value * .027f).coerceIn(10f, 14f).sp
 
         Column(
             modifier = Modifier
@@ -360,7 +362,7 @@ private fun IndividualPlaceLevelsColumn(
                             prominent = false,
                             scaleHeight = columnHeight,
                             levelFontSize = cardLevelSize,
-                            difficultyFontSize = difficultySize,
+                            difficultyFontSize = cardDifficultySize,
                             onClick = { onLevelSelected(level.level) },
                             modifier = Modifier
                                 .weight(1f)
@@ -451,43 +453,48 @@ private fun IndividualPlaceLevelButton(
                     )
                 }
             } else {
-                Row(
+                Box(
                     modifier = Modifier
                         .fillMaxSize()
                         .padding(horizontal = horizontalInset),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(scaleHeight * .015f)
+                    contentAlignment = Alignment.Center
                 ) {
-                    Image(
-                        painter = painterResource(
-                            if (level.isSelectable) {
-                                R.drawable.individual_place_play
-                            } else {
-                                R.drawable.individual_place_lock
-                            }
-                        ),
-                        contentDescription = null,
-                        contentScale = ContentScale.Fit,
-                        modifier = Modifier.size((cardHeight * .42f).coerceIn(26.dp, 66.dp))
-                    )
-                    Column(
-                        modifier = Modifier.weight(1f),
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                        verticalArrangement = Arrangement.Center
+                    Row(
+                        modifier = Modifier.wrapContentWidth(),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(scaleHeight * .015f)
                     ) {
-                        Text(
-                            text = "Nivel ${level.level}",
-                            color = AdoPurpleDeep,
-                            fontWeight = FontWeight.ExtraBold,
-                            fontSize = levelFontSize,
-                            maxLines = 1
+                        Image(
+                            painter = painterResource(
+                                if (level.isSelectable) {
+                                    R.drawable.individual_place_play
+                                } else {
+                                    R.drawable.individual_place_lock
+                                }
+                            ),
+                            contentDescription = null,
+                            contentScale = ContentScale.Fit,
+                            modifier = Modifier.size((cardHeight * .42f).coerceIn(26.dp, 66.dp))
                         )
-                        Spacer(Modifier.height(scaleHeight * .012f))
-                        IndividualPlaceDifficultyBadge(
-                            level = level.level,
-                            fontSize = difficultyFontSize,
-                            scaleHeight = scaleHeight
-                        )
+                        Column(
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                            verticalArrangement = Arrangement.Center
+                        ) {
+                            Text(
+                                text = "Nivel ${level.level}",
+                                color = AdoPurpleDeep,
+                                fontWeight = FontWeight.ExtraBold,
+                                fontSize = levelFontSize,
+                                maxLines = 1
+                            )
+                            Spacer(Modifier.height(scaleHeight * .012f))
+                            IndividualPlaceDifficultyBadge(
+                                level = level.level,
+                                fontSize = difficultyFontSize,
+                                scaleHeight = scaleHeight,
+                                compact = true
+                            )
+                        }
                     }
                 }
             }
@@ -535,7 +542,8 @@ private fun IndividualPlaceProgressTrack(
 private fun IndividualPlaceDifficultyBadge(
     level: Int,
     fontSize: androidx.compose.ui.unit.TextUnit,
-    scaleHeight: androidx.compose.ui.unit.Dp
+    scaleHeight: androidx.compose.ui.unit.Dp,
+    compact: Boolean = false
 ) {
     val label = difficultyLabel(level)
     val background = when (level) {
@@ -548,8 +556,16 @@ private fun IndividualPlaceDifficultyBadge(
         modifier = Modifier
             .background(background, CircleShape)
             .padding(
-                horizontal = (scaleHeight * .028f).coerceIn(8.dp, 16.dp),
-                vertical = (scaleHeight * .009f).coerceIn(3.dp, 6.dp)
+                horizontal = if (compact) {
+                    (scaleHeight * .02f).coerceIn(6.dp, 12.dp)
+                } else {
+                    (scaleHeight * .028f).coerceIn(8.dp, 16.dp)
+                },
+                vertical = if (compact) {
+                    (scaleHeight * .007f).coerceIn(2.dp, 4.dp)
+                } else {
+                    (scaleHeight * .009f).coerceIn(3.dp, 6.dp)
+                }
             ),
         contentAlignment = Alignment.Center
     ) {

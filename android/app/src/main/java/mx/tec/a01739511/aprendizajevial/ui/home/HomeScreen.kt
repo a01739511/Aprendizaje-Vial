@@ -41,6 +41,8 @@ import mx.tec.a01739511.aprendizajevial.core.animation.AnimationProfile
 import mx.tec.a01739511.aprendizajevial.core.animation.HomeCornerReentryAnimation
 import mx.tec.a01739511.aprendizajevial.core.animation.HomeCornerReentryTrigger
 
+private const val CompactHomeCornerScale = 1.3f
+
 @Composable
 fun AprendizajeVialHome(
     modifier: Modifier = Modifier,
@@ -66,21 +68,33 @@ fun AprendizajeVialHome(
         val responsive = appResponsiveMetrics(screenWidth, screenHeight)
         // The source lockup is 2172:724 (3:1). Keep that ratio so the complete
         // Fundación ADO + Aprendizaje Vial logo is rendered without letterboxing.
-        val logoWidth = minOf(screenWidth * .90f, screenHeight * 1.40f)
+        val baseLogoWidth = minOf(screenWidth * .90f, screenHeight * 1.40f)
             .value
             .coerceIn(340f, 720f)
             .dp
+        val logoWidth = if (responsive.isCompact) baseLogoWidth * .75f else baseLogoWidth
         val logoHeight = (logoWidth.value * 724f / 2172f).dp
+        val modeCardHeight = screenHeight * .22f
+        // Tablet cards use a 24 dp radius at a 176 dp height. Scale that
+        // radius linearly for compact screens while keeping the tablet exact.
+        val modeCardCornerRadius = if (responsive.isCompact) {
+            (24f * (modeCardHeight.value / 176f)).coerceAtLeast(6f).dp
+        } else {
+            24.dp
+        }
         val utilityButtonSize = minOf(screenHeight * .16f, screenWidth * .11f)
             .coerceIn(76.dp, 112.dp)
         val sideIconSize = (utilityButtonSize.value * .44f).coerceIn(32f, 46f).dp
-        val sideLabelSize = (utilityButtonSize.value * .14f).coerceIn(12f, 16f).sp
+        val compactLabelScale = if (responsive.isCompact) .95f else 1f
+        val sideLabelSize = ((utilityButtonSize.value * .14f).coerceIn(12f, 16f) * compactLabelScale).sp
         val modeIconSize = if (responsive.isCompact) {
             (screenHeight.value * .045f).coerceIn(34f, 42f).dp
         } else {
             (screenHeight.value * .065f).coerceIn(52f, 64f).dp
         }
-        val modeLabelSize = (screenHeight.value * .028f).coerceIn(18f, 24f).sp
+        val modeLabelSize = ((screenHeight.value * .028f).coerceIn(18f, 24f) * compactLabelScale).sp
+        val homeCornerSize = minOf(screenWidth, screenHeight) *
+            (if (responsive.isCompact) .28f * CompactHomeCornerScale else .22f)
         Box(Modifier.fillMaxSize()) {
             if (showBackground) {
                 MobilityBackground(
@@ -93,7 +107,7 @@ fun AprendizajeVialHome(
             if (showCorners) {
                 val cornerExitProgress = rememberHomeCornerExitProgress(animateHome)
                 HomeCornerQuarters(
-                    size = minOf(screenWidth, screenHeight) * .22f,
+                    size = homeCornerSize,
                     topStartExitProgress = cornerExitProgress.topStart,
                     topEndExitProgress = cornerExitProgress.topEnd,
                     bottomEndExitProgress = cornerExitProgress.bottomEnd,
@@ -124,9 +138,10 @@ fun AprendizajeVialHome(
                         backgroundRes = R.drawable.bg_single,
                         iconSize = modeIconSize,
                         labelSize = modeLabelSize,
+                        cornerRadius = modeCardCornerRadius,
                         modifier = Modifier
                             .weight(1f)
-                            .height(screenHeight * .22f)
+                            .height(modeCardHeight)
                             .testTag("home-individual"),
                         onClick = onIndividualClick
                     )
@@ -138,7 +153,8 @@ fun AprendizajeVialHome(
                         backgroundRes = R.drawable.bg_group,
                         iconSize = modeIconSize,
                         labelSize = modeLabelSize,
-                        modifier = Modifier.weight(1f).height(screenHeight * .22f),
+                        cornerRadius = modeCardCornerRadius,
+                        modifier = Modifier.weight(1f).height(modeCardHeight),
                         onClick = onMultiplayerClick
                     )
                 }
@@ -173,10 +189,20 @@ fun AprendizajeVialHome(
                 }
             }
 
-            Row(
-                modifier = Modifier
+            val utilityRowModifier = if (responsive.isCompact) {
+                Modifier
                     .align(Alignment.BottomCenter)
-                    .padding(bottom = screenHeight * .025f),
+                    .padding(bottom = screenHeight * .025f)
+            } else {
+                Modifier
+                    .align(Alignment.BottomEnd)
+                    .padding(
+                        end = maxOf(responsive.horizontalGutter, screenHeight * .025f),
+                        bottom = maxOf(responsive.horizontalGutter, screenHeight * .025f)
+                    )
+            }
+            Row(
+                modifier = utilityRowModifier,
                 horizontalArrangement = Arrangement.spacedBy(16.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
@@ -223,6 +249,8 @@ fun AprendizajeVialBackground(
             animationProfile = animationProfile
         )
         if (showCorners) {
+            val compact = appResponsiveMetrics(maxWidth, maxHeight).isCompact
+            val cornerSizeMultiplier = if (compact) .22f * CompactHomeCornerScale else .22f
             val cornerExitProgress = rememberHomeCornerExitProgress(
                 enabled = animatePattern && homeReentrySignal == 0L
             )
@@ -241,7 +269,7 @@ fun AprendizajeVialBackground(
                 )
             }
             HomeCornerQuarters(
-                size = minOf(maxWidth, maxHeight) * .22f,
+                size = minOf(maxWidth, maxHeight) * cornerSizeMultiplier,
                 topStartExitProgress = cornerProgress.topStart,
                 topEndExitProgress = cornerProgress.topEnd,
                 bottomEndExitProgress = cornerProgress.bottomEnd,

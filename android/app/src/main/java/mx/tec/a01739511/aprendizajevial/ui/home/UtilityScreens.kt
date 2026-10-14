@@ -83,6 +83,7 @@ import mx.tec.a01739511.aprendizajevial.ui.theme.AdoPurpleLight
 import mx.tec.a01739511.aprendizajevial.ui.theme.AdoRed
 import mx.tec.a01739511.aprendizajevial.ui.theme.AdoWhite
 import mx.tec.a01739511.aprendizajevial.ui.theme.appResponsiveMetrics
+import mx.tec.a01739511.aprendizajevial.ui.theme.chromeEdgeInset
 
 private val UtilityFont = FontFamily.SansSerif
 
@@ -810,13 +811,18 @@ fun StoreScreen(
             }
         }
 
+        val musicInset = if (responsive.isCompact) {
+            responsive.chromeEdgeInset()
+        } else {
+            maxOf(responsive.horizontalGutter / 2, responsive.bottomGutter)
+        }
         MusicToggleButton(
             musicEnabled = musicEnabled,
             onMusicToggle = onMusicToggle,
             animationProfile = animationProfile,
             modifier = Modifier
                 .align(Alignment.BottomEnd)
-                .padding(end = responsive.horizontalGutter / 2, bottom = responsive.bottomGutter)
+                .padding(end = musicInset, bottom = musicInset)
                 .size(responsive.utilityButtonSize),
             iconSize = if (responsive.isCompact) 30.dp else 42.dp
         )
