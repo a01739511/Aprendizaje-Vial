@@ -678,9 +678,12 @@ class MainActivity : ComponentActivity() {
                                 onOverlayDismiss = { overlay = AppOverlay.NONE },
                                 onMusicToggle = {
                                     val enabled = audioController.toggleMusic()
-                                    audioPreferences.edit()
+                                    val saved = audioPreferences.edit()
                                         .putBoolean(MUSIC_ENABLED_KEY, enabled)
-                                        .apply()
+                                        .commit()
+                                    if (!saved) {
+                                        Log.e("AudioPreferences", "Could not persist music enabled state.")
+                                    }
                                 },
                                 onAnimationProfileChanged = audioController::setAnimationProfile,
                             )
