@@ -38,11 +38,11 @@ class GameplayPlatformTransitionPolicyTest {
     @Test
     fun fadeRespectsFullReducedAndOffMotionProfiles() {
         assertEquals(
-            GameplayPlatformTransitionPlan(220, 80L, 220),
+            GameplayPlatformTransitionPlan(165, 80L, 165),
             GameplayPlatformTransitionPolicy.plan(AnimationProfile.FULL)
         )
         assertEquals(
-            GameplayPlatformTransitionPlan(110, 40L, 110),
+            GameplayPlatformTransitionPlan(83, 40L, 83),
             GameplayPlatformTransitionPolicy.plan(AnimationProfile.REDUCED)
         )
         assertTrue(

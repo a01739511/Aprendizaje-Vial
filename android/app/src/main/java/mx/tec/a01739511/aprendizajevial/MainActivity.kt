@@ -31,6 +31,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -50,6 +51,7 @@ import java.util.UUID
 import java.io.File
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.collect
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.sync.Mutex
@@ -291,6 +293,10 @@ class MainActivity : ComponentActivity() {
                         GameplayPlatformTransitionPolicy.plan(transitionAnimationProfile)
                     }
                     val platformTransitionAlpha = remember { Animatable(0f) }
+                    LaunchedEffect(audioController, platformTransitionAlpha) {
+                        snapshotFlow { platformTransitionAlpha.value }
+                            .collect(audioController::setPlatformTransitionProgress)
+                    }
                     val platformTransitionMutex = remember { Mutex() }
                     val platformTransitionScope = rememberCoroutineScope()
                     var platformTransitionActive by remember { mutableStateOf(false) }
@@ -313,6 +319,9 @@ class MainActivity : ComponentActivity() {
 
                                 platformTransitionActive = true
                                 try {
+                                    audioController.setPlatformTransitionProgress(
+                                        platformTransitionAlpha.value
+                                    )
                                     platformTransitionAlpha.animateTo(
                                         targetValue = 1f,
                                         animationSpec = tween(
@@ -320,6 +329,7 @@ class MainActivity : ComponentActivity() {
                                             easing = FastOutSlowInEasing
                                         )
                                     )
+                                    audioController.setPlatformTransitionProgress(1f)
                                     action()
                                     withFrameNanos { }
                                     withFrameNanos { }
@@ -336,6 +346,7 @@ class MainActivity : ComponentActivity() {
                                 } finally {
                                     withContext(NonCancellable) {
                                         platformTransitionAlpha.snapTo(0f)
+                                        audioController.setPlatformTransitionProgress(0f)
                                         platformTransitionActive = false
                                     }
                                 }

@@ -70,6 +70,7 @@ class AudioSessionController(
     private var playing = false
     private var trackPaused = false
     private var animationProfile = AnimationProfile.FULL
+    private var platformTransitionProgress = 0f
     private val musicTransition = MusicMuteTransition(
         initialProgress = if (initialMusicEnabled) 0f else 1f
     )
@@ -153,6 +154,17 @@ class AudioSessionController(
         applyMusicVolumeLocked()
     }
 
+    /** Aligns platform music with the Android/Godot black fade, where 1 is fully black. */
+    fun setPlatformTransitionProgress(progress: Float) = synchronized(lock) {
+        if (closed) return@synchronized
+        require(progress.isFinite() && progress in 0f..1f) {
+            "Platform transition progress must be between 0 and 1."
+        }
+        if (platformTransitionProgress == progress) return@synchronized
+        platformTransitionProgress = progress
+        applyMusicVolumeLocked()
+    }
+
     fun playSfx(effect: AudioSfx) = synchronized(lock) {
         if (!closed && startedAfterIntro && musicEnabled && lifecycleResumed) {
             output.playSfx(effect)
@@ -195,7 +207,7 @@ class AudioSessionController(
 
     private fun startCurrentTrackLocked() {
         val track = currentTrack ?: return
-        output.setMusicVolume(musicTransition.musicVolume)
+        output.setMusicVolume(effectiveMusicVolumeLocked())
         if (trackPaused) {
             output.resumeMusic(track, positionMillis)
         } else {
@@ -215,8 +227,11 @@ class AudioSessionController(
     }
 
     private fun applyMusicVolumeLocked() {
-        if (playing) output.setMusicVolume(musicTransition.musicVolume)
+        if (playing) output.setMusicVolume(effectiveMusicVolumeLocked())
     }
+
+    private fun effectiveMusicVolumeLocked(): Float =
+        musicTransition.musicVolume * (1f - platformTransitionProgress)
 
     private fun pauseLocked() {
         if (!playing) return

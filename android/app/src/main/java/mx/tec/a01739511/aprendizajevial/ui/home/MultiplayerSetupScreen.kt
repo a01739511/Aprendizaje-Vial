@@ -6,6 +6,7 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
@@ -561,16 +562,15 @@ private fun MultiplayerPlayerNamesDialog(
         .coerceAtMost(520.dp)
     val dialogWidth = if (compact) {
         minOf(
-            maxOf(referenceCardWidth * .92f, viewportWidth * .56f),
-            viewportWidth * .72f,
-            280.dp
+            maxOf(referenceCardWidth * 2.15f, viewportWidth * .74f),
+            viewportWidth * .88f,
+            760.dp
         )
     } else {
-        val minimumReadableWidth = minOf(viewportWidth * .72f, 340.dp)
         minOf(
-            maxOf(referenceCardWidth * 1.12f, minimumReadableWidth),
-            viewportWidth * .88f,
-            420.dp
+            maxOf(referenceCardWidth * 2.1f, viewportWidth * .60f),
+            viewportWidth * .82f,
+            860.dp
         )
     }
     val openingPlan = remember(animationProfile) {
@@ -592,10 +592,12 @@ private fun MultiplayerPlayerNamesDialog(
             )
         }
     }
-    val dialogContentPadding = if (compact) 12.dp else 20.dp
-    val dialogContentSpacing = if (compact) 6.dp else 10.dp
+    val dialogContentPadding = if (compact) 16.dp else 24.dp
+    val dialogContentSpacing = if (compact) 10.dp else 14.dp
     val actionHorizontalPadding = if (compact) 10.dp else 14.dp
     val actionVerticalPadding = if (compact) 8.dp else 12.dp
+    val visiblePlayerCount = playerCount.coerceIn(2, 4)
+    val dialogShape = setupCardShape(compact, viewportWidth)
 
     Dialog(
         onDismissRequest = onDismiss,
@@ -606,106 +608,151 @@ private fun MultiplayerPlayerNamesDialog(
                 .width(dialogWidth)
                 .heightIn(max = maxDialogHeight)
                 .testTag("setup-player-names-dialog")
+                .shadow(if (compact) 12.dp else 20.dp, dialogShape)
                 .popupScaleFade(
                     progress = { transitionProgress.value },
                     initialScale = openingPlan.start.scale
                 ),
-            shape = setupCardShape(compact, viewportWidth),
-            color = AdoWhite
+            shape = dialogShape,
+            color = AdoWhite,
+            border = BorderStroke(setupBorderWidth(compact, viewportWidth), AdoWhite)
         ) {
             Column(
                 modifier = Modifier
+                    .fillMaxWidth()
                     .verticalScroll(rememberScrollState())
-                    .padding(dialogContentPadding),
-                verticalArrangement = Arrangement.spacedBy(dialogContentSpacing)
             ) {
-                Text(
-                    text = "NOMBRES DE JUGADORES",
-                    color = AdoInk,
-                    fontFamily = SetupFont,
-                    fontWeight = FontWeight.ExtraBold,
-                    fontSize = if (compact) 18.sp else 20.sp,
-                    textAlign = TextAlign.Center,
-                    modifier = Modifier.fillMaxWidth()
-                )
-                Text(
-                    text = "Así aparecerán durante la partida.",
-                    color = AdoInk.copy(alpha = .75f),
-                    fontFamily = SetupFont,
-                    fontSize = if (compact) 12.sp else 14.sp,
-                    textAlign = TextAlign.Center,
-                    modifier = Modifier.fillMaxWidth()
-                )
-                for (index in 0 until playerCount.coerceIn(2, 4)) {
-                    OutlinedTextField(
-                        value = draftNames[index],
-                        onValueChange = { value ->
-                            draftNames = draftNames.toMutableList().also { updated ->
-                                updated[index] = value.take(18)
-                            }
-                        },
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .testTag("setup-player-name-$index"),
-                        textStyle = LocalTextStyle.current.copy(color = Color.Black),
-                        label = {
-                            Text(
-                                "Jugador ${index + 1}",
-                                color = Color.Black.copy(alpha = .72f)
-                            )
-                        },
-                        singleLine = true,
-                        keyboardOptions = KeyboardOptions(
-                            capitalization = KeyboardCapitalization.Words,
-                            imeAction = if (index == playerCount - 1) {
-                                ImeAction.Done
-                            } else {
-                                ImeAction.Next
-                            }
-                        )
-                    )
-                }
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(10.dp, Alignment.End),
-                    verticalAlignment = Alignment.CenterVertically
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(if (compact) 58.dp else 72.dp)
+                        .background(AdoRed),
+                    contentAlignment = Alignment.Center
                 ) {
-                    Text(
-                        text = "CANCELAR",
-                        color = AdoInk,
-                        fontFamily = SetupFont,
-                        fontWeight = FontWeight.Bold,
-                        fontSize = if (compact) 13.sp else 16.sp,
-                        modifier = Modifier
-                            .clip(RoundedCornerShape(12.dp))
-                            .interactiveClickable(onClick = onDismiss)
-                            .padding(
-                                horizontal = actionHorizontalPadding,
-                                vertical = actionVerticalPadding
-                            )
+                    Image(
+                        painter = painterResource(R.drawable.setup_pattern_players),
+                        contentDescription = null,
+                        modifier = Modifier.fillMaxSize().alpha(.28f),
+                        contentScale = ContentScale.Crop,
+                        colorFilter = ColorFilter.tint(AdoRedDark)
                     )
                     Text(
-                        text = "GUARDAR",
+                        text = "NOMBRES DE JUGADORES",
                         color = AdoWhite,
                         fontFamily = SetupFont,
-                        fontWeight = FontWeight.Bold,
-                        fontSize = if (compact) 13.sp else 16.sp,
-                        modifier = Modifier
-                            .clip(RoundedCornerShape(12.dp))
-                            .background(AdoRed)
-                            .interactiveClickable {
-                                onSave(
-                                    draftNames.mapIndexed { index, name ->
-                                        name.trim().ifEmpty { "Jugador ${index + 1}" }
-                                    }
-                                )
-                            }
-                            .padding(
-                                horizontal = if (compact) 12.dp else 16.dp,
-                                vertical = actionVerticalPadding
-                            )
-                            .testTag("setup-player-names-save")
+                        fontWeight = FontWeight.ExtraBold,
+                        fontSize = if (compact) 18.sp else 22.sp,
+                        textAlign = TextAlign.Center,
+                        modifier = Modifier.fillMaxWidth().padding(horizontal = dialogContentPadding)
                     )
+                }
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(dialogContentPadding),
+                    verticalArrangement = Arrangement.spacedBy(dialogContentSpacing)
+                ) {
+                    Text(
+                        text = "Así aparecerán durante la partida.",
+                        color = AdoInk.copy(alpha = .75f),
+                        fontFamily = SetupFont,
+                        fontSize = if (compact) 12.sp else 14.sp,
+                        textAlign = TextAlign.Center,
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                    val rowCount = (visiblePlayerCount + 1) / 2
+                    for (rowIndex in 0 until rowCount) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(if (compact) 12.dp else 16.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            for (columnIndex in 0..1) {
+                                val index = rowIndex * 2 + columnIndex
+                                if (index < visiblePlayerCount) {
+                                    OutlinedTextField(
+                                        value = draftNames[index],
+                                        onValueChange = { value ->
+                                            draftNames = draftNames.toMutableList().also { updated ->
+                                                updated[index] = value.take(18)
+                                            }
+                                        },
+                                        modifier = Modifier
+                                            .weight(1f)
+                                            .testTag("setup-player-name-$index"),
+                                        textStyle = LocalTextStyle.current.copy(color = Color.Black),
+                                        label = {
+                                            Text("Jugador ${index + 1}")
+                                        },
+                                        singleLine = true,
+                                        keyboardOptions = KeyboardOptions(
+                                            capitalization = KeyboardCapitalization.Words,
+                                            imeAction = if (index == visiblePlayerCount - 1) {
+                                                ImeAction.Done
+                                            } else {
+                                                ImeAction.Next
+                                            }
+                                        ),
+                                        colors = OutlinedTextFieldDefaults.colors(
+                                            focusedTextColor = Color.Black,
+                                            unfocusedTextColor = Color.Black,
+                                            focusedBorderColor = AdoRed,
+                                            unfocusedBorderColor = AdoRed.copy(alpha = .58f),
+                                            focusedLabelColor = AdoRed,
+                                            unfocusedLabelColor = AdoInk.copy(alpha = .72f),
+                                            cursorColor = AdoRed,
+                                            focusedContainerColor = AdoWhite,
+                                            unfocusedContainerColor = AdoWhite
+                                        )
+                                    )
+                                } else {
+                                    Spacer(Modifier.weight(1f))
+                                }
+                            }
+                        }
+                    }
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(10.dp, Alignment.End),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Text(
+                            text = "CANCELAR",
+                            color = AdoInk,
+                            fontFamily = SetupFont,
+                            fontWeight = FontWeight.Bold,
+                            fontSize = if (compact) 13.sp else 16.sp,
+                            modifier = Modifier
+                                .clip(RoundedCornerShape(12.dp))
+                                .interactiveClickable(onClick = onDismiss)
+                                .padding(
+                                    horizontal = actionHorizontalPadding,
+                                    vertical = actionVerticalPadding
+                                )
+                        )
+                        Text(
+                            text = "GUARDAR",
+                            color = AdoWhite,
+                            fontFamily = SetupFont,
+                            fontWeight = FontWeight.Bold,
+                            fontSize = if (compact) 13.sp else 16.sp,
+                            modifier = Modifier
+                                .clip(RoundedCornerShape(12.dp))
+                                .background(AdoRed)
+                                .interactiveClickable {
+                                    onSave(
+                                        draftNames.mapIndexed { index, name ->
+                                            name.trim().ifEmpty { "Jugador ${index + 1}" }
+                                        }
+                                    )
+                                }
+                                .padding(
+                                    horizontal = if (compact) 12.dp else 16.dp,
+                                    vertical = actionVerticalPadding
+                                )
+                                .testTag("setup-player-names-save")
+                        )
+                    }
                 }
             }
         }

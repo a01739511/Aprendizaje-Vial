@@ -2,6 +2,7 @@ package mx.tec.a01739511.aprendizajevial.core.navigation
 
 import mx.tec.a01739511.aprendizajevial.core.animation.AnimationProfile
 import mx.tec.a01739511.aprendizajevial.core.animation.AnimationToken
+import kotlin.math.roundToInt
 
 data class GameplayPlatformTransitionPlan(
     val fadeToBlackMillis: Int,
@@ -20,7 +21,7 @@ object GameplayPlatformTransitionPolicy {
         (from == AppDestination.GAMEPLAY) xor (to == AppDestination.GAMEPLAY)
 
     fun plan(profile: AnimationProfile): GameplayPlatformTransitionPlan {
-        val duration = profile.resolve(fadeToken).durationMillis
+        val duration = (profile.resolve(fadeToken).durationMillis * 0.75f).roundToInt()
         val blackHold = when (profile) {
             AnimationProfile.FULL -> 80L
             AnimationProfile.REDUCED -> 40L
