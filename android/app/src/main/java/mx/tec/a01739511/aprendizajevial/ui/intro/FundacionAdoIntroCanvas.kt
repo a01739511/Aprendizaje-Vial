@@ -83,6 +83,7 @@ fun FundacionAdoIntroCanvas(
     modifier: Modifier = Modifier,
     autoplay: Boolean = true,
     playbackSpeed: Float = 1f,
+    holdFinalArtwork: Boolean = false,
     restartKey: Any? = Unit,
     onFinished: (() -> Unit)? = null
 ) {
@@ -135,7 +136,7 @@ fun FundacionAdoIntroCanvas(
             translate(fit.offsetX, fit.offsetY)
             scale(fit.scale, fit.scale, pivot = Offset.Zero)
         }) {
-            drawAnimation(artwork, elapsedMs.toFloat())
+            drawAnimation(artwork, elapsedMs.toFloat(), holdFinalArtwork)
         }
     }
 }
@@ -192,7 +193,11 @@ private fun prepareArtwork(): PreparedArtwork {
     )
 }
 
-private fun DrawScope.drawAnimation(artwork: PreparedArtwork, elapsedTime: Float) {
+private fun DrawScope.drawAnimation(
+    artwork: PreparedArtwork,
+    elapsedTime: Float,
+    holdFinalArtwork: Boolean
+) {
     val time = (TIMELINE_START_MS + elapsedTime).coerceAtMost(TIMELINE_END_MS)
     val topStart = 674f
     val topEnd = 930f
@@ -202,7 +207,10 @@ private fun DrawScope.drawAnimation(artwork: PreparedArtwork, elapsedTime: Float
     val redStart = bottomStart + bottomDuration * inverseEaseInOut(0.25f)
     val textEnd = redStart + redDuration
 
-    val exit = easeInOut(remap(time, 1185f, 1740f))
+    // The regular app intro exits to white before Home appears. During the
+    // gameplay handoff, keep the finished mark intact so this same layer can
+    // dissolve directly over the already mounted Godot scene.
+    val exit = if (holdFinalArtwork) 0f else easeInOut(remap(time, 1185f, 1740f))
     withTransform({
         translate(0f, exit * (95f * 2f / 3f))
     }) {

@@ -368,7 +368,6 @@ class MainActivity : ComponentActivity() {
                                         gameplayEntryIntro = introRun
                                         introRun.completion.await()
                                         audioFade.join()
-                                        gameplayEntryIntro = null
                                     } else {
                                         val audioFade = platformTransitionScope.launch {
                                             platformTransitionAudioProgress.animateTo(
@@ -391,26 +390,47 @@ class MainActivity : ComponentActivity() {
                                     action()
                                     withFrameNanos { }
                                     withFrameNanos { }
+                                    if (enteringGodot) {
+                                        // Let the full-size Godot surface submit frames
+                                        // behind the held intro mark before revealing it.
+                                        withFrameNanos { }
+                                        delay(50L)
+                                    }
                                     if (!enteringGodot && platformTransitionPlan.coverHoldMillis > 0L) {
                                         delay(platformTransitionPlan.coverHoldMillis)
+                                    }
+                                    val revealFadeMillis = if (enteringGodot) {
+                                        platformTransitionPlan.fadeOutMillis * 3 / 2
+                                    } else {
+                                        platformTransitionPlan.fadeOutMillis
+                                    }
+                                    val revealEasing = if (enteringGodot) {
+                                        LinearEasing
+                                    } else {
+                                        FastOutSlowInEasing
                                     }
                                     val audioFadeOut = platformTransitionScope.launch {
                                         platformTransitionAudioProgress.animateTo(
                                             targetValue = 0f,
                                             animationSpec = tween(
-                                                durationMillis = platformTransitionPlan.fadeOutMillis,
-                                                easing = FastOutSlowInEasing
+                                                durationMillis = revealFadeMillis,
+                                                easing = revealEasing
                                             )
                                         )
                                     }
                                     platformTransitionAlpha.animateTo(
                                         targetValue = 0f,
                                         animationSpec = tween(
-                                            durationMillis = platformTransitionPlan.fadeOutMillis,
-                                            easing = FastOutSlowInEasing
+                                            durationMillis = revealFadeMillis,
+                                            easing = revealEasing
                                         )
                                     )
                                     audioFadeOut.join()
+                                    if (enteringGodot) {
+                                        // Keep the intro's final frame over Godot until
+                                        // the reveal fade has fully exposed the game.
+                                        gameplayEntryIntro = null
+                                    }
                                 } finally {
                                     withContext(NonCancellable) {
                                         gameplayEntryIntro = null
@@ -873,7 +893,8 @@ class MainActivity : ComponentActivity() {
                     GodotGameplayHost(
                                 route = appRoute,
                                 onResult = requestGameplayResult,
-                                registry = godotRegistry
+                                registry = godotRegistry,
+                                prepareForGameplay = gameplayEntryIntro != null
                     )
                     if (platformTransitionActive) {
                         Box(
@@ -895,6 +916,7 @@ class MainActivity : ComponentActivity() {
                             gameplayEntryIntro?.let { introRun ->
                                 FundacionAdoIntroCanvas(
                                     modifier = Modifier.fillMaxSize(),
+                                    holdFinalArtwork = true,
                                     restartKey = introRun.key,
                                     onFinished = { introRun.completion.complete(Unit) }
                                 )

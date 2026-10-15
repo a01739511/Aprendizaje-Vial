@@ -44,6 +44,7 @@ fun GodotGameplayHost(
     route: AppRoute?,
     onResult: (GameResult) -> Unit,
     registry: GodotGameRegistry = GodotGameRegistry.default(),
+    prepareForGameplay: Boolean = false,
     onFinish: () -> Unit = {},
     modifier: Modifier = Modifier
 ) {
@@ -102,7 +103,7 @@ fun GodotGameplayHost(
         GodotLaunchStatus.ENGINE_UNAVAILABLE -> "engine-unavailable"
         null -> "idle"
     }
-    val surfaceModifier = if (route is AppRoute.Gameplay) {
+    val surfaceModifier = if (route is AppRoute.Gameplay || prepareForGameplay) {
         modifier.fillMaxSize()
     } else {
         // Keep Godot's SurfaceView attached so its main loop and threaded
