@@ -27,7 +27,7 @@ import androidx.compose.ui.graphics.drawscope.withTransform
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.core.graphics.PathParser
 
-private const val DURATION_MS = 1680L
+internal const val FUNDACION_ADO_INTRO_DURATION_MS = 1680L
 private const val TIMELINE_START_MS = 60f
 private const val TIMELINE_END_MS = 1740f
 private const val PURPLE = 0xFF481653
@@ -82,9 +82,13 @@ private data class PreparedArtwork(
 fun FundacionAdoIntroCanvas(
     modifier: Modifier = Modifier,
     autoplay: Boolean = true,
+    playbackSpeed: Float = 1f,
     restartKey: Any? = Unit,
     onFinished: (() -> Unit)? = null
 ) {
+    require(playbackSpeed.isFinite() && playbackSpeed > 0f) {
+        "Intro playback speed must be positive and finite."
+    }
     var elapsedMs by remember(restartKey) { mutableLongStateOf(0L) }
     val latestOnFinished by rememberUpdatedState(onFinished)
     val artwork = remember { prepareArtwork() }
@@ -95,9 +99,11 @@ fun FundacionAdoIntroCanvas(
             val startedAt = withFrameNanos { it }
             while (true) {
                 val now = withFrameNanos { it }
-                val elapsed = ((now - startedAt) / 1_000_000L).coerceAtMost(DURATION_MS)
+                val elapsed = (
+                    ((now - startedAt) / 1_000_000f) * playbackSpeed
+                ).toLong().coerceAtMost(FUNDACION_ADO_INTRO_DURATION_MS)
                 elapsedMs = elapsed
-                if (elapsed >= DURATION_MS) {
+                if (elapsed >= FUNDACION_ADO_INTRO_DURATION_MS) {
                     // Let the Canvas render its final, completely white frame
                     // before the parent replaces it with the prewarmed home.
                     withFrameNanos { }

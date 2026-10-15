@@ -16,6 +16,7 @@ import androidx.lifecycle.ViewModelProvider
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
@@ -49,6 +50,7 @@ import androidx.core.view.WindowInsetsControllerCompat
 import java.util.concurrent.Executor
 import java.util.UUID
 import java.io.File
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.collect
@@ -114,6 +116,7 @@ import mx.tec.a01739511.aprendizajevial.ui.home.GodotGameplayHost
 import mx.tec.a01739511.aprendizajevial.ui.home.LocalMusicMuteProgress
 import mx.tec.a01739511.aprendizajevial.ui.home.LocalInteractiveButtonSound
 import mx.tec.a01739511.aprendizajevial.ui.intro.FundacionAdoIntroCanvas
+import mx.tec.a01739511.aprendizajevial.ui.intro.FUNDACION_ADO_INTRO_DURATION_MS
 import mx.tec.a01739511.aprendizajevial.ui.intro.FundacionAdoIntroValidationScreen
 import mx.tec.a01739511.aprendizajevial.ui.intro.FundacionAdoEntryValidationScreen
 import mx.tec.a01739511.aprendizajevial.ui.intro.FundacionAdoEntryAnimationValidationScreen
@@ -125,6 +128,11 @@ private fun defaultMultiplayerPlayerNames(): ArrayList<String> = arrayListOf(
     "Jugador 2",
     "Jugador 3",
     "Jugador 4"
+)
+
+private data class GameplayEntryIntroRun(
+    val key: String,
+    val completion: CompletableDeferred<Unit>
 )
 
 class MainActivity : ComponentActivity() {
@@ -293,8 +301,13 @@ class MainActivity : ComponentActivity() {
                         GameplayPlatformTransitionPolicy.plan(transitionAnimationProfile)
                     }
                     val platformTransitionAlpha = remember { Animatable(0f) }
-                    LaunchedEffect(audioController, platformTransitionAlpha) {
-                        snapshotFlow { platformTransitionAlpha.value }
+                    val platformTransitionAudioProgress = remember { Animatable(0f) }
+                    var platformTransitionColor by remember { mutableStateOf(Color.Black) }
+                    var gameplayEntryIntro by remember {
+                        mutableStateOf<GameplayEntryIntroRun?>(null)
+                    }
+                    LaunchedEffect(audioController, platformTransitionAudioProgress) {
+                        snapshotFlow { platformTransitionAudioProgress.value }
                             .collect(audioController::setPlatformTransitionProgress)
                     }
                     val platformTransitionMutex = remember { Mutex() }
@@ -317,35 +330,92 @@ class MainActivity : ComponentActivity() {
                                     return@withLock
                                 }
 
+                                val enteringGodot = destination == AppDestination.GAMEPLAY
+                                platformTransitionColor = if (enteringGodot) {
+                                    Color.White
+                                } else {
+                                    Color.Black
+                                }
                                 platformTransitionActive = true
                                 try {
-                                    audioController.setPlatformTransitionProgress(
+                                    platformTransitionAudioProgress.snapTo(
                                         platformTransitionAlpha.value
                                     )
-                                    platformTransitionAlpha.animateTo(
-                                        targetValue = 1f,
-                                        animationSpec = tween(
-                                            durationMillis = platformTransitionPlan.fadeToBlackMillis,
-                                            easing = FastOutSlowInEasing
+                                    if (enteringGodot) {
+                                        val introRun = GameplayEntryIntroRun(
+                                            key = UUID.randomUUID().toString(),
+                                            completion = CompletableDeferred()
                                         )
-                                    )
-                                    audioController.setPlatformTransitionProgress(1f)
+                                        val audioFadeDuration =
+                                            platformTransitionPlan.fadeInMillis +
+                                                FUNDACION_ADO_INTRO_DURATION_MS.toInt()
+                                        val audioFade = platformTransitionScope.launch {
+                                            platformTransitionAudioProgress.animateTo(
+                                                targetValue = 1f,
+                                                animationSpec = tween(
+                                                    durationMillis = audioFadeDuration,
+                                                    easing = LinearEasing
+                                                )
+                                            )
+                                        }
+                                        platformTransitionAlpha.animateTo(
+                                            targetValue = 1f,
+                                            animationSpec = tween(
+                                                durationMillis = platformTransitionPlan.fadeInMillis,
+                                                easing = FastOutSlowInEasing
+                                            )
+                                        )
+                                        gameplayEntryIntro = introRun
+                                        introRun.completion.await()
+                                        audioFade.join()
+                                        gameplayEntryIntro = null
+                                    } else {
+                                        val audioFade = platformTransitionScope.launch {
+                                            platformTransitionAudioProgress.animateTo(
+                                                targetValue = 1f,
+                                                animationSpec = tween(
+                                                    durationMillis = platformTransitionPlan.fadeInMillis,
+                                                    easing = FastOutSlowInEasing
+                                                )
+                                            )
+                                        }
+                                        platformTransitionAlpha.animateTo(
+                                            targetValue = 1f,
+                                            animationSpec = tween(
+                                                durationMillis = platformTransitionPlan.fadeInMillis,
+                                                easing = FastOutSlowInEasing
+                                            )
+                                        )
+                                        audioFade.join()
+                                    }
                                     action()
                                     withFrameNanos { }
                                     withFrameNanos { }
-                                    if (platformTransitionPlan.blackHoldMillis > 0L) {
-                                        delay(platformTransitionPlan.blackHoldMillis)
+                                    if (!enteringGodot && platformTransitionPlan.coverHoldMillis > 0L) {
+                                        delay(platformTransitionPlan.coverHoldMillis)
+                                    }
+                                    val audioFadeOut = platformTransitionScope.launch {
+                                        platformTransitionAudioProgress.animateTo(
+                                            targetValue = 0f,
+                                            animationSpec = tween(
+                                                durationMillis = platformTransitionPlan.fadeOutMillis,
+                                                easing = FastOutSlowInEasing
+                                            )
+                                        )
                                     }
                                     platformTransitionAlpha.animateTo(
                                         targetValue = 0f,
                                         animationSpec = tween(
-                                            durationMillis = platformTransitionPlan.fadeFromBlackMillis,
+                                            durationMillis = platformTransitionPlan.fadeOutMillis,
                                             easing = FastOutSlowInEasing
                                         )
                                     )
+                                    audioFadeOut.join()
                                 } finally {
                                     withContext(NonCancellable) {
+                                        gameplayEntryIntro = null
                                         platformTransitionAlpha.snapTo(0f)
+                                        platformTransitionAudioProgress.snapTo(0f)
                                         audioController.setPlatformTransitionProgress(0f)
                                         platformTransitionActive = false
                                     }
@@ -382,12 +452,6 @@ class MainActivity : ComponentActivity() {
                     }
                     val appDestination by navigator.currentDestination.collectAsState()
                     val appRoute by navigator.currentRoute.collectAsState()
-                    val godotEngineReady by godotGameHost.readiness.collectAsState(
-                        initial = godotGameHost.isEngineReady
-                    )
-                    val godotInitializationError by godotGameHost.initializationError.collectAsState(
-                        initial = null
-                    )
                     var pendingGameplayRoute by remember {
                         mutableStateOf<AppRoute.Gameplay?>(null)
                     }
@@ -469,24 +533,15 @@ class MainActivity : ComponentActivity() {
                         }
                     }
                     val requestPreparedGameplay = { route: AppRoute.Gameplay ->
-                        if (godotEngineReady || godotInitializationError != null) {
-                            pendingGameplayRoute = null
-                            requestIndividualGameplay(route)
-                        } else {
+                        if (pendingGameplayRoute == null) {
                             pendingGameplayRoute = route
+                            requestIndividualGameplay(route)
                         }
                     }
-                    LaunchedEffect(
-                        pendingGameplayRoute,
-                        godotEngineReady,
-                        godotInitializationError
-                    ) {
-                        val pendingRoute = pendingGameplayRoute ?: return@LaunchedEffect
-                        if (!godotEngineReady && godotInitializationError == null) {
-                            return@LaunchedEffect
+                    LaunchedEffect(appDestination) {
+                        if (appDestination == AppDestination.GAMEPLAY) {
+                            pendingGameplayRoute = null
                         }
-                        pendingGameplayRoute = null
-                        requestIndividualGameplay(pendingRoute)
                     }
                     val performBackImmediately: () -> Unit = {
                         val pendingRoute = pendingGameplayRoute
@@ -825,7 +880,7 @@ class MainActivity : ComponentActivity() {
                             modifier = Modifier
                                 .fillMaxSize()
                                 .graphicsLayer { alpha = platformTransitionAlpha.value }
-                                .background(Color.Black)
+                                .background(platformTransitionColor)
                                 .pointerInput(Unit) {
                                     awaitPointerEventScope {
                                         while (true) {
@@ -836,7 +891,15 @@ class MainActivity : ComponentActivity() {
                                     }
                                 }
                                 .testTag("gameplay-platform-transition-fade")
-                        )
+                        ) {
+                            gameplayEntryIntro?.let { introRun ->
+                                FundacionAdoIntroCanvas(
+                                    modifier = Modifier.fillMaxSize(),
+                                    restartKey = introRun.key,
+                                    onFinished = { introRun.completion.complete(Unit) }
+                                )
+                            }
+                        }
                     }
                     }
                 }

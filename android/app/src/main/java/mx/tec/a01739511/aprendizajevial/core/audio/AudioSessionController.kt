@@ -109,7 +109,12 @@ class AudioSessionController(
 
     fun setDestination(next: AudioDestination) = synchronized(lock) {
         if (closed) return@synchronized
+        val returningFromGameplay = destination.isGameplay() && !next.isGameplay()
         destination = next
+        if (returningFromGameplay) {
+            positionMillis = 0L
+            trackPaused = false
+        }
         reconcileLocked()
     }
 
@@ -240,3 +245,6 @@ class AudioSessionController(
         trackPaused = true
     }
 }
+
+private fun AudioDestination.isGameplay(): Boolean =
+    this == AudioDestination.INDIVIDUAL_GAMEPLAY || this == AudioDestination.CUP_GAMEPLAY

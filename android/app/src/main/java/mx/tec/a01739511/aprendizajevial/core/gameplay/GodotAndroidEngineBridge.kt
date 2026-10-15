@@ -28,6 +28,7 @@ class GodotAndroidEngineBridge(
     companion object {
         const val CONTRACT_VERSION: Int = GODOT_CONTRACT_VERSION
         const val MAIN_PACK_PATH = "res://godot/la-ciudad-paciente.pck"
+        private const val GAMEPLAY_READINESS_TIMEOUT_MS = 30_000L
 
         fun mainPackCommandLine(): List<String> = listOf(
             "--main-pack",
@@ -64,6 +65,13 @@ class GodotAndroidEngineBridge(
     private var pendingStart: GodotStartMessage? = null
     private var activeListener: ((GodotMessage) -> Boolean)? = null
     private val mainHandler = Handler(Looper.getMainLooper())
+    private val gameplayReadinessTimeout = Runnable {
+        if (!closed && pendingStart != null && !godotReady) {
+            val message = "Godot no confirmó que el minijuego estuviera listo a tiempo."
+            mutableInitializationError.value = message
+            diagnose(message)
+        }
+    }
     private val mutableReadiness = MutableStateFlow(false)
     private val mutableInitializationError = MutableStateFlow<String?>(null)
 
@@ -92,7 +100,7 @@ class GodotAndroidEngineBridge(
             ensureEngine()
             true
         }.onFailure { error ->
-            diagnose("Godot engine prewarm failed: ${error.message}")
+            failEngineInitialization(error)
         }.getOrDefault(false)
     }
 
@@ -113,12 +121,11 @@ class GodotAndroidEngineBridge(
 
         return runCatching {
             ensureEngine()
+            scheduleGameplayReadinessTimeout()
             dispatchPendingStartIfReady()
             true
         }.onFailure { error ->
-            diagnose("Godot engine initialization failed: ${error.message}")
-            pendingStart = null
-            activeListener = null
+            failEngineInitialization(error)
         }.getOrDefault(false)
     }
 
@@ -133,6 +140,7 @@ class GodotAndroidEngineBridge(
         if (closed) return false
         if (pendingStart?.sessionId == sessionId) {
             pendingStart = null
+            mainHandler.removeCallbacks(gameplayReadinessTimeout)
             return true
         }
         if (!initialized || activeListener == null) return false
@@ -144,11 +152,13 @@ class GodotAndroidEngineBridge(
     override fun releaseScene() {
         pendingStart = null
         activeListener = null
+        mainHandler.removeCallbacks(gameplayReadinessTimeout)
     }
 
     override fun close() {
         checkMainThread()
         if (closed) return
+        mainHandler.removeCallbacks(gameplayReadinessTimeout)
         pendingStart = null
         activeListener = null
         onHostStop()
@@ -309,6 +319,7 @@ class GodotAndroidEngineBridge(
 
     private fun failEngineInitialization(error: Throwable) {
         checkMainThread()
+        mainHandler.removeCallbacks(gameplayReadinessTimeout)
         initializationFailure = error.message ?: error.javaClass.simpleName
         pendingStart = null
         activeListener = null
@@ -319,7 +330,9 @@ class GodotAndroidEngineBridge(
     private fun onGodotReady() {
         runOnMain {
             if (closed) return@runOnMain
+            mainHandler.removeCallbacks(gameplayReadinessTimeout)
             godotReady = true
+            mutableInitializationError.value = null
             mutableReadiness.value = true
             diagnose("Godot host ready after catalog preload and first-frame warmup.")
             dispatchPendingStartIfReady()
@@ -398,6 +411,16 @@ class GodotAndroidEngineBridge(
 
     private fun diagnose(message: String) {
         onDiagnostic(message)
+    }
+
+    private fun scheduleGameplayReadinessTimeout() {
+        mainHandler.removeCallbacks(gameplayReadinessTimeout)
+        if (pendingStart != null && !godotReady) {
+            mainHandler.postDelayed(
+                gameplayReadinessTimeout,
+                GAMEPLAY_READINESS_TIMEOUT_MS
+            )
+        }
     }
 }
 
