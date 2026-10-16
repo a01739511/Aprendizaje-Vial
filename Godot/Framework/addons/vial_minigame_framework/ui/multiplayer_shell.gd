@@ -36,6 +36,7 @@ signal game_region_changed(region: Rect2)
 
 const STATUS_HOME_GAP := 12.0
 const STATUS_EDGE_MARGIN := 12.0
+const HOME_EDGE_MARGIN := STATUS_EDGE_MARGIN
 const PLAYER_CARD_MARGIN_WITHOUT_CORNER_ACTIONS := 12.0
 const MOBILE_LAYOUT_SHORT_EDGE_THRESHOLD := 600.0
 const CORNER_PROFILE_CLEARANCE := 6.0
@@ -918,7 +919,11 @@ func _update_activity_status_layout() -> void:
 		var row_height := maxf(home_size.y, visual_hud_size.y)
 		var combined_width := home_size.x + STATUS_HOME_GAP + visual_hud_size.x
 		var group_left := safe_rect.position.x + (safe_rect.size.x - combined_width) * 0.5
-		var row_top := safe_rect.position.y if is_top else safe_rect.end.y - row_height
+		var row_top := (
+			safe_rect.position.y + HOME_EDGE_MARGIN
+			if is_top
+			else safe_rect.end.y - row_height - HOME_EDGE_MARGIN
+		)
 		home.position = Vector2(group_left, row_top + (row_height - home_size.y) * 0.5)
 		_status_hud.position = Vector2(
 			group_left + home_size.x + STATUS_HOME_GAP,
@@ -954,17 +959,26 @@ func _layout_home_control() -> void:
 	var home_edge := MinigameDefinitionType.HomeEdge.BOTTOM if _result_home_bottom_override else _host.get_home_edge()
 	match home_edge:
 		MinigameDefinitionType.HomeEdge.RIGHT:
-			home.position = Vector2(safe_rect.end.x - home_size.x, safe_rect.position.y + (safe_rect.size.y - home_size.y) * 0.5)
+			home.position = Vector2(
+				safe_rect.end.x - home_size.x - HOME_EDGE_MARGIN,
+				safe_rect.position.y + (safe_rect.size.y - home_size.y) * 0.5
+			)
 		MinigameDefinitionType.HomeEdge.BOTTOM:
-			var result_inset := RESULT_HOME_BOTTOM_INSET if _result_home_bottom_override else 0.0
+			var result_inset := RESULT_HOME_BOTTOM_INSET if _result_home_bottom_override else HOME_EDGE_MARGIN
 			home.position = Vector2(
 				safe_rect.position.x + (safe_rect.size.x - home_size.x) * 0.5,
 				safe_rect.end.y - home_size.y - result_inset
 			)
 		MinigameDefinitionType.HomeEdge.LEFT:
-			home.position = Vector2(safe_rect.position.x, safe_rect.position.y + (safe_rect.size.y - home_size.y) * 0.5)
+			home.position = Vector2(
+				safe_rect.position.x + HOME_EDGE_MARGIN,
+				safe_rect.position.y + (safe_rect.size.y - home_size.y) * 0.5
+			)
 		_:
-			home.position = Vector2(safe_rect.position.x + (safe_rect.size.x - home_size.x) * 0.5, safe_rect.position.y)
+			home.position = Vector2(
+				safe_rect.position.x + (safe_rect.size.x - home_size.x) * 0.5,
+				safe_rect.position.y + HOME_EDGE_MARGIN
+			)
 
 func _activate_result_home_priority() -> void:
 	if not is_instance_valid(_home_control):
