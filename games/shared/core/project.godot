@@ -1,0 +1,19 @@
+; Headless contract project for the reusable 2D/2.5D minigame bank.
+config_version=5
+
+[application]
+
+config/name="Aprendizaje Vial Shared 2D Bank"
+
+[display]
+
+window/size/viewport_width=2560
+window/size/viewport_height=1600
+window/stretch/mode="canvas_items"
+window/stretch/aspect="expand"
+
+[rendering]
+
+renderer/rendering_method="mobile"
+renderer/rendering_method.mobile="mobile"
+

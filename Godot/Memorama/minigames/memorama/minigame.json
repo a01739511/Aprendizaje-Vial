@@ -9,6 +9,11 @@
   "cup_enabled": true,
   "individual_enabled": false,
   "uses_turns": true,
+  "home_edge": "LEFT",
+  "shared_components": [
+    "player_cards",
+    "reward_characters"
+  ],
   "min_players": 2,
   "max_players": 4,
   "team_mode_enabled": true

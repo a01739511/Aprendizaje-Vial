@@ -11,6 +11,10 @@ const BACKGROUND := Color("#10142c")
 const BACKGROUND_MUSIC_PATH := "res://minigames/memorama/assets/audio/music/background_music.mp3"
 const BACKGROUND_MUSIC_VOLUME_DB := -2.5
 const CARD_FLIP_VOLUME_DB := 10.4
+const MEMORAMA_AUDIO_BUS := "Memorama"
+# +13.9 dB aligns this mix's -26 LUFS music with Android music at -12.1 LUFS.
+const MEMORAMA_MIX_GAIN_DB := 13.9
+const MEMORAMA_PEAK_CEILING_DB := -1.0
 const CARD_FLIP_SFX_PATH := "res://minigames/memorama/assets/audio/sfx/card_flip.wav"
 const MATCH_CORRECT_SFX_PATH := "res://minigames/memorama/assets/audio/sfx/match_correct.wav"
 const MATCH_INCORRECT_SFX_PATH := "res://minigames/memorama/assets/audio/sfx/match_incorrect.wav"
@@ -124,24 +128,55 @@ func _create_interface() -> void:
 
 
 func _setup_audio() -> void:
+	_configure_audio_bus()
 	_background_music_player = _create_audio_player("BackgroundMusicPlayer", BACKGROUND_MUSIC_PATH)
 	var music_stream := _background_music_player.stream as AudioStreamMP3
 	if music_stream != null:
 		music_stream.loop = true
-		_background_music_player.volume_db = BACKGROUND_MUSIC_VOLUME_DB
+		_background_music_player.volume_db = BACKGROUND_MUSIC_VOLUME_DB + MEMORAMA_MIX_GAIN_DB
 		_background_music_player.play()
 
 	for player_index in range(2):
 		var card_flip_player := _create_audio_player("CardFlipPlayer%d" % (player_index + 1), CARD_FLIP_SFX_PATH)
-		card_flip_player.volume_db = CARD_FLIP_VOLUME_DB
+		card_flip_player.volume_db = CARD_FLIP_VOLUME_DB + MEMORAMA_MIX_GAIN_DB
 		_card_flip_players.append(card_flip_player)
 	_match_correct_player = _create_audio_player("MatchCorrectPlayer", MATCH_CORRECT_SFX_PATH)
+	_match_correct_player.volume_db = MEMORAMA_MIX_GAIN_DB
 	_match_incorrect_player = _create_audio_player("MatchIncorrectPlayer", MATCH_INCORRECT_SFX_PATH)
+	_match_incorrect_player.volume_db = MEMORAMA_MIX_GAIN_DB
+
+
+func _configure_audio_bus() -> void:
+	var bus_index := AudioServer.get_bus_index(MEMORAMA_AUDIO_BUS)
+	if bus_index < 0:
+		AudioServer.add_bus()
+		bus_index = AudioServer.bus_count - 1
+		AudioServer.set_bus_name(bus_index, MEMORAMA_AUDIO_BUS)
+		AudioServer.set_bus_send(bus_index, "Master")
+
+	var limiter_index := -1
+	for effect_index in range(AudioServer.get_bus_effect_count(bus_index)):
+		if AudioServer.get_bus_effect(bus_index, effect_index) is AudioEffectLimiter:
+			limiter_index = effect_index
+			break
+	if limiter_index < 0:
+		var limiter := AudioEffectLimiter.new()
+		limiter.threshold_db = MEMORAMA_PEAK_CEILING_DB
+		limiter.ceiling_db = MEMORAMA_PEAK_CEILING_DB
+		AudioServer.add_bus_effect(bus_index, limiter)
+		limiter_index = AudioServer.get_bus_effect_count(bus_index) - 1
+	else:
+		var limiter := AudioServer.get_bus_effect(bus_index, limiter_index) as AudioEffectLimiter
+		limiter.threshold_db = MEMORAMA_PEAK_CEILING_DB
+		limiter.ceiling_db = MEMORAMA_PEAK_CEILING_DB
+	AudioServer.set_bus_effect_enabled(bus_index, limiter_index, true)
+	AudioServer.set_bus_volume_db(bus_index, 0.0)
 
 
 func _create_audio_player(player_name: String, stream_path: String) -> AudioStreamPlayer:
 	var player := AudioStreamPlayer.new()
 	player.name = player_name
+	player.bus = MEMORAMA_AUDIO_BUS
 	add_child(player)
 	if ResourceLoader.exists(stream_path):
 		player.stream = ResourceLoader.load(stream_path) as AudioStream

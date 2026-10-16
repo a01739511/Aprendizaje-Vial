@@ -1,0 +1,10 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/tracer_game.gd" id="1_tracer_game"]
+[ext_resource type="Script" path="res://addons/vial_minigame_framework/connector/minigame_connector.gd" id="2_connector"]
+
+[node name="TracerGame" type="Node2D"]
+script = ExtResource("1_tracer_game")
+
+[node name="Connector" type="Node" parent="."]
+script = ExtResource("2_connector")
