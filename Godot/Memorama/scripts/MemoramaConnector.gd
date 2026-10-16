@@ -1,0 +1,1 @@
+extends "res://minigames/memorama/scripts/MemoramaConnector.gd"

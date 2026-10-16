@@ -1,0 +1,15 @@
+{
+  "schema_version": 1,
+  "id": "memorama",
+  "title": "Memorama",
+  "accent_argb": "FF7A45A7",
+  "artwork_key": "minigame_memorama",
+  "cover_art": "assets/art/cover.png",
+  "scene": "scenes/Main.tscn",
+  "cup_enabled": true,
+  "individual_enabled": false,
+  "uses_turns": true,
+  "min_players": 2,
+  "max_players": 4,
+  "team_mode_enabled": true
+}

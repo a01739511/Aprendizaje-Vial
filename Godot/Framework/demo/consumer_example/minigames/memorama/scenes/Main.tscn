@@ -1,0 +1,10 @@
+[gd_scene load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://minigames/memorama/scripts/MemoramaGame.gd" id="1_main"]
+[ext_resource type="Script" path="res://minigames/memorama/scripts/MemoramaConnector.gd" id="2_connector"]
+
+[node name="Memorama" type="Node"]
+script = ExtResource("1_main")
+
+[node name="Connector" type="Node" parent="."]
+script = ExtResource("2_connector")

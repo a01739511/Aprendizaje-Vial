@@ -1,0 +1,1 @@
+Origen: Android VectorDrawable `android/app/src/main/res/drawable/podium_character_j1.xml` (policía). Se rasterizó a 1526 × 2000 px con transparencia para usarlo como textura de alta resolución en Godot. El recurso Android original no se modificó.
