@@ -21,6 +21,10 @@ func _run_contract() -> void:
 		return
 	if not _run_invalid_multiplayer(_result(["P1", "P2"], [-1, 0]), "negative points"):
 		return
+	if not _run_invalid_multiplayer(_result(["P1", "P2"], [0, 1]), "zero points"):
+		return
+	if not _run_invalid_multiplayer(_result(["P1", "P2"], [5, 1]), "points above four"):
+		return
 	if not _run_invalid_individual():
 		return
 
@@ -42,13 +46,17 @@ func _run_invalid_multiplayer(invalid_result: MultiplayerRoundResultType, label:
 		return false
 	_receipt_count = 0
 	host.multiplayer_round_result_received.connect(_on_result_received)
-	host.get_active_connector().submit_multiplayer_result(invalid_result)
+	var receipt = host.get_active_connector().submit_multiplayer_result(invalid_result)
+	if not _require(not receipt.accepted and receipt.code != 0 and not receipt.message.is_empty(), label + " returns an explicit rejection"):
+		return false
 	var scores = host.get_accumulated_scores()
 	if not _require(scores.get_total("P1").points == 0, label + " leaves P1 unchanged"):
 		return false
 	if not _require(scores.get_total("P2").points == 0, label + " leaves P2 unchanged"):
 		return false
 	if not _require(_receipt_count == 0, label + " emits no accepted result"):
+		return false
+	if not _require(not host.is_round_complete(), label + " leaves the round incomplete"):
 		return false
 
 	var valid_result := _result(["P1", "P2"], [2, 3])

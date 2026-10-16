@@ -27,8 +27,8 @@ func _run_contract() -> void:
 	await process_frame
 	
 	var first_connector = host.get_active_connector()
-	first_connector.submit_multiplayer_result(_result(["P1", "P2"], [5, 2]))
-	await process_frame
+	first_connector.submit_multiplayer_result(_result(["P1", "P2"], [4, 1]))
+	await host.round_recap_presented
 	if not _require(host.has_method("get_round_recap_view"), "Host exposes the shared recap view for the completed intermediate round"):
 		return
 	var recap_view = host.get_round_recap_view()
@@ -37,17 +37,18 @@ func _run_contract() -> void:
 	if not _require(recap_view.get_parent() == visual_layer, "recap covers the game in the shared visual layer"):
 		return
 	var expected_rows: Array[String] = [
-		"Ana (J1) | 0 | +5 | 5",
-		"Beto (J2) | 0 | +2 | 2",
+		"Ana (J1) | 0 | +4 | 4",
+		"Beto (J2) | 0 | +1 | 1",
 	]
 	if not _require(recap_view.get_visible_rows() == expected_rows, "recap shows previous, round delta, and updated score per player"):
 		return
-	var score_grid: GridContainer = recap_view.get_node("Panel/Margins/Content/ScoreGrid")
-	if not _require(score_grid.get_child_count() == 12, "recap grid renders one header and one row per player"):
+	var score_grid: Control = recap_view.get_node("Panel/Margins/Content/ScoreGrid")
+	if not _require(score_grid.get_child_count() == 3, "recap renders one header and one row per player"):
 		return
-	if not _require(score_grid.get_child(0).text == "Jugador" and score_grid.get_child(1).text == "Anterior" and score_grid.get_child(2).text == "Esta ronda" and score_grid.get_child(3).text == "Total", "recap displays the score column headings"):
+	var headings: HBoxContainer = score_grid.get_child(0)
+	if not _require(headings.get_child_count() == 4 and headings.get_child(0).text == "Jugador" and headings.get_child(1).text in ["Anterior", "Antes"] and headings.get_child(2).text in ["Esta ronda", "Ronda"] and headings.get_child(3).text in ["Acumulado", "Total"], "recap displays the score column headings"):
 		return
-	if not _require(score_grid.get_child(4).text == "Ana (J1)" and score_grid.get_child(8).text == "Beto (J2)", "recap grid displays each player exactly once"):
+	if not _require(score_grid.get_child(1).name == "Recipient_P1" and score_grid.get_child(2).name == "Recipient_P2", "recap renders each player's row exactly once"):
 		return
 	if not _require(not host.is_activity_complete() and host.get_active_connector() == first_connector, "the cup waits on the recap before advancing"):
 		return
@@ -55,20 +56,17 @@ func _run_contract() -> void:
 	if not _require(home_control.visible and home_control.z_index > recap_view.z_index, "the persistent home control remains visible above the recap overlay"):
 		return
 	
-	var continue_button: Button = recap_view.get_continue_button()
-	if not _require(continue_button != null and continue_button.visible, "recap exposes a continue action"):
+	if not _require(not recap_view.has_method("get_continue_button"), "recap advances automatically without a continue action"):
 		return
 	recap_view.refresh_layout(Vector2(844.0, 390.0))
 	var mobile_viewport_size := Vector2(844.0, 390.0)
 	var mobile_panel = recap_view.get_node("Panel") as Control
 	var mobile_panel_end: Vector2 = mobile_panel.position + mobile_panel.size
-	if not _require(mobile_panel.position.x >= 0.0 and mobile_panel.position.y >= 76.0 and mobile_panel_end.x <= mobile_viewport_size.x and mobile_panel_end.y <= mobile_viewport_size.y, "recap panel fits below the persistent home control on mobile: %s + %s" % [mobile_panel.position, mobile_panel.size]):
+	if not _require(mobile_panel.position.x >= 0.0 and mobile_panel.position.y >= 0.0 and mobile_panel_end.x <= mobile_viewport_size.x and mobile_panel_end.y <= mobile_viewport_size.y, "recap panel fits within the mobile viewport: %s + %s" % [mobile_panel.position, mobile_panel.size]):
 		return
-	if not _require(continue_button.visible and continue_button.size.x > 0.0 and continue_button.size.y > 0.0, "continue action remains visible inside the narrow mobile viewport"):
-		return
-	continue_button.pressed.emit()
-	await process_frame
-	await process_frame
+	var advance_deadline := Time.get_ticks_msec() + 10000
+	while host.get_active_connector() == first_connector and Time.get_ticks_msec() < advance_deadline:
+		await create_timer(0.1).timeout
 	if not _require(host.get_active_connector() != first_connector, "continuing recap advances to the next round"):
 		return
 	if not _require(host.get_current_round_scores().get_total("P1").points == 0, "next round starts with local score zero"):

@@ -45,11 +45,11 @@ func _run_contract() -> void:
 		return
 	if not _require(_received_context.game_id == definition.game_id, "context identifies the documented game"):
 		return
-	if not _require(connector.get_round_context() == _received_context, "consumer can inspect the same public context"):
+	if not _require(connector.get_round_context().activity_id == _received_context.activity_id and connector.get_round_context().game_id == _received_context.game_id, "consumer can inspect an isolated snapshot of the same round"):
 		return
 	var result := MultiplayerRoundResultType.new()
 	result.entries.append(_score("P1", 4))
-	result.entries.append(_score("P2", 7))
+	result.entries.append(_score("P2", 3))
 	connector.submit_multiplayer_result(result)
 	await process_frame
 	if not _require(_received_results == 1, "Host receives one typed result"):
@@ -57,7 +57,7 @@ func _run_contract() -> void:
 	if not _require(host.is_round_complete(), "Host accepts the completed round"):
 		return
 	var scores = host.get_accumulated_scores()
-	if not _require(scores.get_total("P1").points == 4 and scores.get_total("P2").points == 7, "Host exposes the reported typed scores"):
+	if not _require(scores.get_total("P1").points == 4 and scores.get_total("P2").points == 3, "Host exposes the reported final typed scores"):
 		return
 	print("PS42_PUBLIC_CONSUMER_INTEGRATION_GREEN")
 	quit(0)

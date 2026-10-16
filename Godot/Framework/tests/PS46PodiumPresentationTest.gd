@@ -45,9 +45,15 @@ func _run_contract() -> void:
 	if not _require(home.visible and home.z_index > podium.z_index, "persistent home remains available above the podium"):
 		return
 	podium.refresh_layout(Vector2(844.0, 390.0))
-	var panel := podium.get_node("Panel") as Control
-	var panel_end: Vector2 = panel.position + panel.size
-	if not _require(panel.position.x >= 0.0 and panel.position.y >= 76.0 and panel_end.x <= 844.0 and panel_end.y <= 390.0, "podium panel fits below the persistent home control on the narrow mobile viewport"):
+	if not _require(podium.position == Vector2.ZERO and podium.size == Vector2(844.0, 390.0), "podium root fills the narrow mobile viewport"):
+		return
+	var entries_layer: Control = podium.get_node("Stages/PodiumEntries")
+	var stages_fit := entries_layer.get_child_count() == 2
+	for child in entries_layer.get_children():
+		var stage := child as Control
+		var stage_end: Vector2 = stage.position + stage.size
+		stages_fit = stages_fit and stage.position.x >= 0.0 and stage_end.x <= 844.0 and stage.size.y == 390.0
+	if not _require(stages_fit, "podium platforms fit within the narrow mobile viewport"):
 		return
 	print("PS46_PODIUM_PRESENTATION_GREEN")
 	quit(0)
@@ -69,7 +75,7 @@ func _build_roster() -> Array[PlayerInput]:
 
 func _result():
 	var result = load("res://addons/vial_minigame_framework/core/models/multiplayer_round_result.gd").new()
-	for data in [["P1", 5], ["P2", 9]]:
+	for data in [["P1", 3], ["P2", 4]]:
 		var entry := ScoreEntryType.new()
 		entry.recipient_id = data[0]
 		entry.points = data[1]

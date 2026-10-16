@@ -83,9 +83,9 @@ func _run_with_turns() -> bool:
 		return false
 	if not _require(host.get_active_player_id() == "P2", "Host advances active player after request"):
 		return false
-	if not _require(context.active_player_id == "P2", "Host publishes active player in the existing context"):
+	if not _require(context.active_player_id == "P1", "a previously delivered snapshot retains its original player"):
 		return false
-	if not _require(connector.get_round_context() == original_context, "Host updates the stable round context"):
+	if not _require(connector.get_round_context().active_player_id == "P2" and connector.get_round_context().game_id == original_context.game_id, "fresh snapshots expose the updated active player"):
 		return false
 	return true
 

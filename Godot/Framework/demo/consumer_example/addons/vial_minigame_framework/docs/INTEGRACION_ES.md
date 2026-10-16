@@ -1,132 +1,116 @@
 # Integrar un minijuego
 
-Guía breve para equipos que trabajan en un proyecto Godot 4.7.
+Guía breve para Godot 4.7 · Marco `1.4.0-alpha.35`.
 
-## 1. Instala el marco
+## 1. Instala el paquete
 
-Copia `addons/vial_minigame_framework/` completa a la carpeta `addons/` de tu
-proyecto. Mantén esa ruta: los scripts públicos la usan para cargar el marco.
-
-## 2. Crea la escena y el conector
-
-La escena del minijuego puede tener cualquier nodo raíz, pero debe contener un
-solo nodo conector. Su script extiende el conector común:
+Copia `addons/vial_minigame_framework/` al proyecto anfitrión y configura la
+orientación horizontal. Cada escena incluye un único nodo con el conector:
 
 ```gdscript
 extends "res://addons/vial_minigame_framework/connector/minigame_connector.gd"
 class_name MiMinijuegoConnector
-```
-
-Escucha el contexto antes de iniciar la partida:
-
-```gdscript
-func _ready() -> void:
-    round_context_received.connect(_on_round_context)
-
-func _on_round_context(context) -> void:
-    print("Ronda ", context.round_index + 1, " de ", context.total_rounds)
-    if context.uses_turns:
-        print("Turno de ", context.active_player_id)
-```
-
-## 3. Configura e inicia la actividad
-
-El proyecto anfitrión crea `ActivityHost`, `ActivityConfig` y una definición
-para cada escena. El modo multijugador acepta de 2 a 4 jugadores con IDs únicos y
-nombres. El orden de la lista define los asientos: abajo derecha, abajo
-izquierda, arriba izquierda y arriba derecha. En modo equipo, J1/J4 forman el
-equipo derecho y J2/J3 el izquierdo; solo cuentan los jugadores presentes.
-
-```gdscript
-const ActivityHost = preload("res://addons/vial_minigame_framework/host/activity_host.gd")
-const ActivityConfig = preload("res://addons/vial_minigame_framework/core/models/activity_config.gd")
-const MinigameDefinition = preload("res://addons/vial_minigame_framework/core/models/minigame_definition.gd")
-const PlayerInput = preload("res://addons/vial_minigame_framework/core/models/player_input.gd")
 
 func _ready() -> void:
-    var definition := MinigameDefinition.new()
-    definition.game_id = "mi-minijuego"
-    definition.scene = preload("res://scenes/MiMinijuego.tscn")
-    definition.uses_turns = true
-    definition.home_edge = MinigameDefinition.HomeEdge.TOP # Opcional.
+	round_context_received.connect(_on_round_context_received)
 
-    var config := ActivityConfig.new()
-    config.activity_id = "partida-001"
-    config.definition = definition
-    config.team_mode = false
-    var players: Array[PlayerInput] = []
-    for data in [["P1", "Ana"], ["P2", "Luis"]]:
-        var player := PlayerInput.new()
-        player.player_id = data[0]
-        player.player_name = data[1]
-        players.append(player)
-    config.set_player_roster(players)
-
-    var host := ActivityHost.new()
-    add_child(host)
-    var started := host.start_activity(config)
-    if not started.success:
-        push_error(started.message)
+func _on_round_context_received(context) -> void:
+	# Preparar la mecánica para esta ronda.
+	pass
 ```
 
-Para una actividad individual, usa `config.set_individual_roster([player])` y
-una definición de una sola ronda. Los niveles individuales no usan equipos ni
-turnos. Para una copa, asigna una lista ordenada a `config.rounds`.
+El Host crea la actividad, conserva sus datos y cambia las escenas. El
+minijuego no accede directamente a `ActivityHost` ni a la shell.
 
-## 4. Reporta el resultado
+## 2. Declara lo que usa la ronda
 
-Al terminar una ronda multiplayer, envía un resultado completo una sola vez.
-El marco inicia los puntos en cero y acumula las rondas; el minijuego reporta
-solo los puntos obtenidos en su ronda.
+Antes de iniciar, configura su `MinigameDefinition`:
+
+- Turnos: `uses_turns`.
+- Componentes: `selected_shared_components` y,
+  opcionalmente, `initially_hidden_shared_components`.
+- Recursos: `uses_lives`, `starting_lives`, `uses_timer` y
+  `timer_duration_seconds`.
+- Aviso: `development_principle`,
+  `development_notification_edge` y
+  `uses_development_notifications`.
+- Posición: `home_edge` y `status_hud_edge`.
+
+La casa para cancelar siempre está disponible. La GUI se superpone al
+minijuego y no reduce ni desplaza su área. Las tarjetas no muestran puntaje
+durante la ronda.
+
+## 3. Usa el conector durante la ronda
+
+`round_context_received` entrega modalidad, jugadores, destinatarios de puntaje,
+turno activo y opciones. Consulta nombres e IDs desde el conector; para el
+marcador usa `get_score_recipient_ids()` y
+`get_score_recipient_id(player_id)`.
+
+Solicita turnos con `request_next_turn()`, mueve la casa con
+`request_home_edge(edge)` y el HUD con `request_status_hud_edge(edge)`.
+`set_shared_component_visible(component, visible)` anima los componentes
+seleccionados. El conector también controla vidas y timer y permite enviar
+avisos. Si las vidas o el tiempo llegan a cero, termina la ronda y entrega su
+resultado.
+
+## 4. Entrega el resultado multiplayer
+
+El minijuego conserva su evaluación y asigna puntos finales por puesto:
+
+| Puesto | Puntos |
+| --- | ---: |
+| 1.º | 4 |
+| 2.º | 3 |
+| 3.º | 2 |
+| 4.º | 1 |
+
+Los empates comparten los puntos y se saltan puestos ocupados: dos primeros
+reciben 4 cada uno y el siguiente recibe 2. Con equipos, cada equipo es un
+destinatario. El Host no convierte la puntuación interna del juego: valida
+una entrega completa, con cada destinatario una vez y de 1 a 4 puntos. Si la
+rechaza, el marcador no cambia.
 
 ```gdscript
-const MultiplayerRoundResult = preload("res://addons/vial_minigame_framework/core/models/multiplayer_round_result.gd")
-const ScoreEntry = preload("res://addons/vial_minigame_framework/core/models/score_entry.gd")
-const ActivityConfig = preload("res://addons/vial_minigame_framework/core/models/activity_config.gd")
+const MultiplayerRoundResult = preload(
+	"res://addons/vial_minigame_framework/core/models/multiplayer_round_result.gd"
+)
+const ScoreEntry = preload(
+	"res://addons/vial_minigame_framework/core/models/score_entry.gd"
+)
 
-func _finish_round() -> void:
-    var result := MultiplayerRoundResult.new()
-    var points_by_player := {"P1": 3, "P2": 0}
-    for player_id in ["P1", "P2"]:
-        var entry := ScoreEntry.new()
-        entry.recipient_id = player_id
-        entry.points = points_by_player[player_id]
-        result.entries.append(entry)
-    submit_multiplayer_result(result)
+func submit_round(points_by_recipient: Dictionary):
+	var result := MultiplayerRoundResult.new()
+	for recipient_id in get_score_recipient_ids():
+		var entry := ScoreEntry.new()
+		entry.recipient_id = recipient_id
+		entry.points = int(points_by_recipient[recipient_id])
+		result.entries.append(entry)
+	return submit_multiplayer_result(result)
 ```
 
-Incluye una entrada por destinatario válido. Con `team_mode = true`, usa
-`ActivityConfig.TEAM_RECIPIENT_RIGHT_ID` y `ActivityConfig.TEAM_RECIPIENT_LEFT_ID`;
-si está desactivado, usa los IDs de jugador. Para activar el efecto visual al
-dar puntos, llama `notify_points_awarded(player_id, points)`; esto no sustituye
-el reporte del resultado. En individual, reporta aprobación o reprobación así:
+Revisa `receipt.accepted` y `receipt.message`. El Host acumula rondas y presenta
+la recapitulación; al final muestra el podio.
+
+## 5. Entrega el resultado individual
+
+Individual es un nivel aislado: una persona, sin equipos, esquinas, turnos,
+marcador acumulado ni podio.
 
 ```gdscript
-const IndividualLevelResult = preload("res://addons/vial_minigame_framework/core/models/individual_level_result.gd")
+const IndividualLevelResult = preload(
+	"res://addons/vial_minigame_framework/core/models/individual_level_result.gd"
+)
 
-func _finish_level(passed: bool) -> void:
-    var result := IndividualLevelResult.new()
-    result.passed = passed
-    submit_individual_result(result)
+func submit_level(passed: bool):
+	var result := IndividualLevelResult.new()
+	result.passed = passed
+	return submit_individual_result(result)
 ```
 
-## 5. Turnos y GUI compartida
+## Referencias
 
-Si `definition.uses_turns` es `true`, solicita avanzar después de la acción del
-jugador con `request_next_turn()`. El marco decide quién sigue y actualiza
-`active_player_changed`. Si no hay turnos, no llames ese método.
-
-Para mostrar perfiles, turnos y recapitulación, instancia
-`ui/multiplayer_shell.tscn` en una capa GUI sobre el juego, llama
-`shell.bind_to_host(host)` y `host.set_shared_shell(shell)`. El botón de casa lo
-crea el Host; su ubicación se configura con `definition.home_edge` (`TOP`,
-`RIGHT`, `BOTTOM` o `LEFT`). La recapitulación aparece entre rondas de una
-copa. Al terminar todas las rondas, escucha `activity_completed` y crea la
-vista con `host.create_podium_view()`. Para individual, escucha
-`individual_level_completed` y crea la vista con
-`host.create_individual_result_view()`.
-
-## Ejemplo completo
-
-Abre `demo/consumer_example` para ver una integración funcional multiplayer e
-individual. El [README del add-on](../README.md) resume el paquete y su versión.
+- `connector/minigame_connector.gd`: interfaz de la escena.
+- `core/models/minigame_definition.gd`: opciones por ronda.
+- `tests/PS42PublicConsumerIntegrationTest.gd`: consumidor de referencia.
+- `docs/VERSIONADO.md`: reglas de versión.

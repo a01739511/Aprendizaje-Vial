@@ -29,7 +29,7 @@ func _run_player_ties() -> bool:
 	if not _require(start_result.success, "Host starts player tie activity"):
 		return false
 	await process_frame
-	host.get_active_connector().submit_multiplayer_result(_result(["P1", "P2", "P3", "P4"], [10, 7, 7, 2]))
+	host.get_active_connector().submit_multiplayer_result(_result(["P1", "P2", "P3", "P4"], [4, 3, 3, 2]))
 	await process_frame
 	var podium = host.get_podium()
 	if not _require(podium != null, "player podium exists"):
@@ -63,7 +63,7 @@ func _run_team_ties() -> bool:
 	if not _require(start_result.success, "Host starts team tie activity"):
 		return false
 	await process_frame
-	host.get_active_connector().submit_multiplayer_result(_result(["TEAM_RIGHT", "TEAM_LEFT"], [8, 8]))
+	host.get_active_connector().submit_multiplayer_result(_result(["TEAM_RIGHT", "TEAM_LEFT"], [4, 4]))
 	await process_frame
 	var podium = host.get_podium()
 	if not _require(podium != null, "team podium exists"):

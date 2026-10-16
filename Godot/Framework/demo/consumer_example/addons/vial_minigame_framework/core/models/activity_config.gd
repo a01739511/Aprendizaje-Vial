@@ -48,7 +48,16 @@ const PLAYER_SEAT_ORDER: Array[int] = [
 @export var player_inputs: Array[PlayerInput] = []
 @export var team_mode: bool = false
 @export var shared_character_texture: Texture2D
+## Optional game-owned fallback image for multiplayer corner buttons.
+@export var shared_corner_action_texture: Texture2D
+## Optional fallback symbol shown in the center of multiplayer corner buttons.
+@export var shared_corner_action_icon_texture: Texture2D
 @export var mode: int = Mode.MULTIPLAYER
+## Platform context passed through to each minigame round.
+@export var level: int = 1
+@export var difficulty: String = "default"
+@export var activity_seed: int = 0
+@export var place_id: String = ""
 
 func _init() -> void:
 	pass
@@ -97,6 +106,9 @@ func get_player_seat(player_id: String) -> int:
 		return Seat.INVALID
 	for index in player_inputs.size():
 		if player_inputs[index].player_id == player_id:
+			var configured_seat: int = player_inputs[index].seat
+			if configured_seat != Seat.INVALID:
+				return configured_seat if configured_seat in PLAYER_SEAT_ORDER else Seat.INVALID
 			return PLAYER_SEAT_ORDER[index]
 	return Seat.INVALID
 
@@ -107,10 +119,15 @@ func get_player_team(player_id: String) -> int:
 	for index in player_inputs.size():
 		if player_inputs[index].player_id != player_id:
 			continue
-		var seat := PLAYER_SEAT_ORDER[index]
+		var configured_team: int = player_inputs[index].team
+		if configured_team != Team.NONE:
+			return configured_team if configured_team in [Team.LEFT, Team.RIGHT] else Team.NONE
+		var seat := get_player_seat(player_id)
 		if seat == Seat.BOTTOM_RIGHT or seat == Seat.TOP_RIGHT:
 			return Team.RIGHT
-		return Team.LEFT
+		if seat == Seat.BOTTOM_LEFT or seat == Seat.TOP_LEFT:
+			return Team.LEFT
+		return Team.NONE
 	return Team.NONE
 
 func get_team_recipient_id(team: int) -> String:

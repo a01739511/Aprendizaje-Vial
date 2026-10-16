@@ -9,20 +9,54 @@ anchor_right = 1.0
 anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
+mouse_filter = 0
 script = ExtResource("1_individual_result_view")
 
-[node name="ResultLabel" type="Label" parent="."]
+[node name="Backdrop" type="ColorRect" parent="."]
 layout_mode = 1
-anchors_preset = 8
-anchor_left = 0.5
-anchor_top = 0.5
-anchor_right = 0.5
-anchor_bottom = 0.5
-offset_left = -150.0
-offset_top = -24.0
-offset_right = 150.0
-offset_bottom = 24.0
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
-text = "Nivel reprobado"
+color = Color(0.055, 0.043, 0.09, 0.84)
+
+[node name="CenterContainer" type="CenterContainer" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+
+[node name="ResultPanel" type="PanelContainer" parent="CenterContainer"]
+custom_minimum_size = Vector2(560, 300)
+layout_mode = 2
+
+[node name="MarginContainer" type="MarginContainer" parent="CenterContainer/ResultPanel"]
+layout_mode = 2
+theme_override_constants/margin_left = 8
+theme_override_constants/margin_top = 8
+theme_override_constants/margin_right = 8
+theme_override_constants/margin_bottom = 8
+
+[node name="Content" type="VBoxContainer" parent="CenterContainer/ResultPanel/MarginContainer"]
+layout_mode = 2
+theme_override_constants/separation = 18
+alignment = 1
+
+[node name="ResultLabel" type="Label" parent="CenterContainer/ResultPanel/MarginContainer/Content"]
+layout_mode = 2
+text = "Aprobado"
 horizontal_alignment = 1
+
+[node name="DescriptionLabel" type="Label" parent="CenterContainer/ResultPanel/MarginContainer/Content"]
+layout_mode = 2
+text = "Regresa al mapa para continuar."
+horizontal_alignment = 1
+
+[node name="ReturnButton" type="Button" parent="CenterContainer/ResultPanel/MarginContainer/Content"]
+custom_minimum_size = Vector2(280, 56)
+layout_mode = 2
+text = "Regresar al mapa"

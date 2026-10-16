@@ -39,10 +39,19 @@ func _collect_files(current_path: String, relative_prefix: String, result: Dicti
 	for file_name in directory.get_files():
 		var absolute_path := current_path.path_join(file_name)
 		var relative_path := file_name if relative_prefix.is_empty() else relative_prefix.path_join(file_name)
-		result[relative_path] = FileAccess.get_md5(absolute_path)
+		result[relative_path] = _package_file_fingerprint(absolute_path)
 	for directory_name in directory.get_directories():
 		var child_prefix := directory_name if relative_prefix.is_empty() else relative_prefix.path_join(directory_name)
 		_collect_files(current_path.path_join(directory_name), child_prefix, result)
+
+func _package_file_fingerprint(path: String) -> String:
+	if not path.ends_with(".import"):
+		return FileAccess.get_md5(path)
+	var contents := FileAccess.get_file_as_string(path)
+	var project_uid := RegEx.new()
+	project_uid.compile("uid=\"[^\"]+\"")
+	contents = project_uid.sub(contents, "uid=\"<project-local>\"", true)
+	return contents.md5_text()
 
 func _has_no_absolute_repo_references(root_path: String) -> bool:
 	var stack: Array[String] = [root_path]

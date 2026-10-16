@@ -1,15 +1,15 @@
 extends Control
 class_name HomeHoldControl
 
-const ActivityHostType = preload("res://addons/vial_minigame_framework/host/activity_host.gd")
-const HOME_ICON_TEXTURE = preload("res://addons/vial_minigame_framework/assets/home_action_icon.svg")
+const HOME_ICON_TEXTURE = preload("res://addons/vial_minigame_framework/assets/home_action_icon_ado.svg")
 const HOME_RING_SHADER = preload("res://addons/vial_minigame_framework/ui/home_hold_ring.gdshader")
+const HOLD_DURATION_SECONDS := 2.0
 
 signal hold_progress_changed(progress: float)
 signal hold_completed
 
-@export var hold_duration: float = 2.0
-@export var ring_width: float = 10.0
+var hold_duration: float = HOLD_DURATION_SECONDS
+@export var ring_width: float = 6.0
 @export var ring_color: Color = Color("#f5ca53")
 @export var ring_background_color: Color = Color(1.0, 1.0, 1.0, 0.24)
 @export var icon_color: Color = Color("#ffffff")
@@ -17,7 +17,7 @@ signal hold_completed
 var _is_holding := false
 var _elapsed := 0.0
 var _progress := 0.0
-var _host: ActivityHostType
+var _host: Node
 var _cancellation_requested := false
 var _ring_material: ShaderMaterial
 var _ring_renderer: ColorRect
@@ -43,7 +43,7 @@ func _process(delta: float) -> void:
 		advance_hold(delta)
 
 ## Connects the completed hold to the Host cancellation boundary.
-func bind_to_host(host: ActivityHostType) -> void:
+func bind_to_host(host: Node) -> void:
 	_host = host
 	_cancellation_requested = false
 	_is_holding = false
@@ -51,7 +51,7 @@ func bind_to_host(host: ActivityHostType) -> void:
 	set_process(false)
 	_set_progress(0.0)
 
-func get_bound_host() -> ActivityHostType:
+func get_bound_host() -> Node:
 	return _host
 
 ## Starts a home hold. Progress advances with real time or advance_hold().
@@ -67,16 +67,16 @@ func press_home() -> void:
 func advance_hold(delta: float) -> void:
 	if not _is_holding:
 		return
-	var duration := maxf(hold_duration, 0.001)
+	var duration := HOLD_DURATION_SECONDS
 	_elapsed = minf(_elapsed + maxf(delta, 0.0), duration)
 	_set_progress(_elapsed / duration)
 	if _elapsed >= duration:
 		_is_holding = false
 		set_process(false)
 		hold_completed.emit()
-		if not _cancellation_requested and _host != null:
+		if not _cancellation_requested and is_instance_valid(_host) and _host.has_method("request_home"):
 			_cancellation_requested = true
-			_host.request_home()
+			_host.call("request_home")
 
 ## Releases the home hold. An incomplete hold always returns to zero.
 func release_home() -> void:
@@ -126,7 +126,7 @@ func _sync_ring_style() -> void:
 		return
 	var resolved_size := size
 	if resolved_size.x <= 0.0 or resolved_size.y <= 0.0:
-		resolved_size = Vector2(144.0, 144.0)
+		resolved_size = Vector2(72.0, 72.0)
 	_ring_material.set_shader_parameter("control_size", resolved_size)
 	_ring_material.set_shader_parameter("ring_width", ring_width)
 	_ring_material.set_shader_parameter("background_color", ring_background_color)

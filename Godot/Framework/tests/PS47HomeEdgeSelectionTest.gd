@@ -7,8 +7,7 @@ const PlayerInput = preload("res://addons/vial_minigame_framework/core/models/pl
 
 const VIEWPORT_SIZE := Vector2(1280.0, 800.0)
 const SAFE_INSETS := Rect2(32.0, 18.0, 28.0, 12.0)
-const HOME_SIZE := Vector2(144.0, 144.0)
-const HOME_CLEARANCE := 160.0
+const HOME_SIZE := Vector2(72.0, 72.0)
 
 func _init() -> void:
 	call_deferred("_run_contract")
@@ -43,10 +42,9 @@ func _run_edge(edge: int) -> bool:
 	var expected_home := _expected_home_rect(edge, frame.safe_rect)
 	if not _require(_rect_near(home.get_global_rect(), expected_home), "Home is centered on edge %d" % edge):
 		return false
-	var expected_region := _expected_game_region(edge, frame.safe_rect)
-	if not _require(_rect_near(shell.get_game_region_rect(), expected_region), "Playfield reserves edge %d for Home" % edge):
+	if not _require(_rect_near(shell.get_game_region_rect(), frame.safe_rect), "Playfield stays full-size at Home edge %d" % edge):
 		return false
-	if not _require(not shell.get_game_region_rect().intersects(home.get_global_rect()), "playfield never overlaps Home at edge %d" % edge):
+	if not _require(shell.get_game_region_rect().intersects(home.get_global_rect()), "Home overlays the playfield at edge %d" % edge):
 		return false
 	shell.queue_free()
 	host.queue_free()
@@ -63,17 +61,6 @@ func _expected_home_rect(edge: int, safe_rect: Rect2) -> Rect2:
 			return Rect2(Vector2(safe_rect.position.x, safe_rect.position.y + (safe_rect.size.y - HOME_SIZE.y) * 0.5), HOME_SIZE)
 		_:
 			return Rect2(Vector2(safe_rect.position.x + (safe_rect.size.x - HOME_SIZE.x) * 0.5, safe_rect.position.y), HOME_SIZE)
-
-func _expected_game_region(edge: int, safe_rect: Rect2) -> Rect2:
-	match edge:
-		MinigameDefinitionType.HomeEdge.RIGHT:
-			return Rect2(safe_rect.position, Vector2(safe_rect.size.x - HOME_CLEARANCE, safe_rect.size.y))
-		MinigameDefinitionType.HomeEdge.BOTTOM:
-			return Rect2(safe_rect.position, Vector2(safe_rect.size.x, safe_rect.size.y - HOME_CLEARANCE))
-		MinigameDefinitionType.HomeEdge.LEFT:
-			return Rect2(safe_rect.position + Vector2(HOME_CLEARANCE, 0.0), Vector2(safe_rect.size.x - HOME_CLEARANCE, safe_rect.size.y))
-		_:
-			return Rect2(safe_rect.position + Vector2(0.0, HOME_CLEARANCE), Vector2(safe_rect.size.x, safe_rect.size.y - HOME_CLEARANCE))
 
 func _config(edge: int) -> ActivityConfigType:
 	var definition := MinigameDefinitionType.new()

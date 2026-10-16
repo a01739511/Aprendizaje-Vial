@@ -9,6 +9,13 @@ func _run_contract() -> void:
 	var home_script = load("res://addons/vial_minigame_framework/ui/home_hold_control.gd")
 	if not _require(home_script != null, "home hold control script exists"):
 		return
+	var home_scene: PackedScene = load("res://addons/vial_minigame_framework/ui/home_hold_control.tscn")
+	if not _require(home_scene != null, "home control scene loads after its script"):
+		return
+	var scene_home = home_scene.instantiate()
+	if not _require(scene_home != null and scene_home.get_script() == home_script, "home control scene keeps its script after direct script loading"):
+		return
+	scene_home.free()
 	var home = home_script.new()
 	if not _require(home.has_method("press_home"), "home control exposes press"):
 		home.free()

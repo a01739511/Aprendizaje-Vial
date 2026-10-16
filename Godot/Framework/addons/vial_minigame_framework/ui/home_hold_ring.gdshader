@@ -2,7 +2,7 @@ shader_type canvas_item;
 
 const float FULL_TURN = 6.28318530718;
 
-uniform vec2 control_size = vec2(144.0, 144.0);
+uniform vec2 control_size = vec2(94.0, 94.0);
 uniform float progress : hint_range(0.0, 1.0) = 0.0;
 uniform float ring_width = 10.0;
 uniform vec4 background_color : source_color = vec4(1.0, 1.0, 1.0, 0.24);

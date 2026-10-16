@@ -6,25 +6,31 @@ const MinigameDefinition = preload("res://addons/vial_minigame_framework/core/mo
 const RoundContext = preload("res://addons/vial_minigame_framework/core/models/round_context.gd")
 const MinigameConnector = preload("res://addons/vial_minigame_framework/connector/minigame_connector.gd")
 const MultiplayerRoundResult = preload("res://addons/vial_minigame_framework/core/models/multiplayer_round_result.gd")
+const SubmissionReceiptType = preload("res://addons/vial_minigame_framework/core/models/result_submission_receipt.gd")
 const ActivityStartResult = preload("res://addons/vial_minigame_framework/core/models/activity_start_result.gd")
 const ActivityScoreboard = preload("res://addons/vial_minigame_framework/core/models/activity_scoreboard.gd")
-const ScoreTotal = preload("res://addons/vial_minigame_framework/core/models/score_total.gd")
 const RoundRecap = preload("res://addons/vial_minigame_framework/core/models/round_recap.gd")
-const PodiumEntry = preload("res://addons/vial_minigame_framework/core/models/podium_entry.gd")
 const PodiumResult = preload("res://addons/vial_minigame_framework/core/models/podium_result.gd")
 const IndividualLevelResult = preload("res://addons/vial_minigame_framework/core/models/individual_level_result.gd")
 const RewardAssignment = preload("res://addons/vial_minigame_framework/core/models/reward_assignment.gd")
+const RoundResourcesType = preload("res://addons/vial_minigame_framework/core/runtime/round_resources.gd")
 const PodiumView = preload("res://addons/vial_minigame_framework/ui/podium_view.gd")
 const PODIUM_VIEW_SCENE = preload("res://addons/vial_minigame_framework/ui/podium_view.tscn")
 const RoundRecapViewType = preload("res://addons/vial_minigame_framework/ui/round_recap_view.gd")
 const ROUND_RECAP_VIEW_SCENE = preload("res://addons/vial_minigame_framework/ui/round_recap_view.tscn")
 const IndividualResultView = preload("res://addons/vial_minigame_framework/ui/individual_result_view.gd")
 const INDIVIDUAL_RESULT_VIEW_SCENE = preload("res://addons/vial_minigame_framework/ui/individual_result_view.tscn")
+const HOME_HOLD_CONTROL_SCENE = preload("res://addons/vial_minigame_framework/ui/home_hold_control.tscn")
+const DevelopmentPrincipleNotificationType = preload("res://addons/vial_minigame_framework/ui/development_principle_notification.gd")
+
+const ActivitySessionType = preload("res://addons/vial_minigame_framework/core/runtime/activity_session.gd")
 
 const CONNECTOR_GROUP := "vial_minigame_connector"
+const EDGE_REPOSITION_DURATION_SCALE := 1.5
 
 signal multiplayer_round_result_received(result: MultiplayerRoundResult)
 signal round_completed(result: MultiplayerRoundResult)
+signal active_connector_changed(connector: MinigameConnector)
 signal activity_completed(final_scores: ActivityScoreboard)
 signal individual_result_received(result: IndividualLevelResult)
 signal individual_level_completed(result: IndividualLevelResult)
@@ -34,69 +40,47 @@ signal activity_cancelled
 signal home_requested
 signal reward_points_assigned(assignment: RewardAssignment)
 signal round_recap_presented(view: RoundRecapViewType)
+signal lives_changed(remaining: int, maximum: int)
+signal lives_depleted
+signal timer_changed(remaining_seconds: float, duration_seconds: float)
+signal timer_expired
+signal development_notification_shown(message: String)
 
+var _session := ActivitySessionType.new()
 var _active_scene: Node
 var _active_connector: MinigameConnector
-var _active_config: ActivityConfig
-var _active_definition: MinigameDefinition
-var _active_scoreboard: ActivityScoreboard
-var _current_round_scores: ActivityScoreboard
-var _last_round_recap: RoundRecap
-var _last_podium: PodiumResult
-var _individual_result: IndividualLevelResult
 var _home_hold_control: Control
 var _shared_shell: Control
+var _round_resources: RoundResourcesType
+var _active_development_notification: Control
+var _pending_development_notification := ""
+var _pending_development_notification_duration := DevelopmentPrincipleNotificationType.DEFAULT_DURATION_SECONDS
 var _round_recap_view: RoundRecapViewType
-var _current_round_index := 0
-var _round_result_accepted := false
-var _round_completed := false
-var _recap_completed := false
-var _activity_completed := false
-var _activity_cancelled := false
-var _home_request_emitted := false
-var _reward_progress_reported := false
-var _active_player_index := -1
+var _round_recap_advancing := false
 
 ## Instantiates the configured minigame scene and discovers its one connector.
 ## The scene root remains free to be Node2D, Control, or another game node.
 func start_activity(config: ActivityConfig) -> ActivityStartResult:
-	var validation_result := _validate_activity_config(config)
+	var validation_result := _session.validate_config(config)
 	if not validation_result.success:
 		return validation_result
-	var round_index := config.round_index
-	var definition := config.get_round_definition(round_index)
-	if definition == null or definition.scene == null:
-		return _failure(ActivityStartResult.Code.INVALID_CONFIG, "The starting round definition is incomplete.")
+	var definition := config.get_round_definition(config.round_index)
 	var instance = definition.scene.instantiate()
 	var connector = _find_connector(instance)
 	if connector == null:
 		instance.free()
 		return _failure(ActivityStartResult.Code.INVALID_CONFIG, "The minigame scene has no unique connector.")
+	_close_round_connection()
 	add_child(instance)
-	_active_config = config
-	_active_definition = definition
-	_current_round_index = round_index
+	_session.start_activity(config)
 	_active_scene = instance
 	_active_connector = connector
-	_active_scoreboard = _create_initial_scoreboard(config)
-	_current_round_scores = _create_initial_scoreboard(config)
-	_last_round_recap = null
-	_last_podium = null
-	_individual_result = null
-	_round_result_accepted = false
-	_round_completed = false
-	_recap_completed = false
-	_activity_completed = false
-	_activity_cancelled = false
-	_home_request_emitted = false
-	_reward_progress_reported = false
-	_active_player_index = _initial_active_player_index()
-	_active_connector.multiplayer_result_submitted.connect(_on_multiplayer_result_submitted)
-	_active_connector.individual_result_submitted.connect(_on_individual_result_submitted)
-	_active_connector.reward_notification_requested.connect(_on_reward_notification_requested)
-	_active_connector.next_turn_requested.connect(_on_next_turn_requested)
+	_round_recap_advancing = false
+	_configure_round_resources(definition)
+	_bind_active_connector(_active_connector)
+	active_connector_changed.emit(_active_connector)
 	get_home_hold_control()
-	call_deferred("_deliver_round_context")
+	call_deferred("_deliver_round_context", _active_connector)
 	return _success("Activity started.")
 
 ## Public access to the active scene's connector.
@@ -105,21 +89,43 @@ func get_active_connector() -> MinigameConnector:
 
 ## Returns the home-button edge configured by the active minigame.
 func get_home_edge() -> int:
-	if _active_definition == null:
-		return MinigameDefinition.HomeEdge.TOP
-	match _active_definition.home_edge:
+	match _session.home_edge:
 		MinigameDefinition.HomeEdge.TOP, MinigameDefinition.HomeEdge.RIGHT, MinigameDefinition.HomeEdge.BOTTOM, MinigameDefinition.HomeEdge.LEFT:
-			return _active_definition.home_edge
+			return _session.home_edge
 	return MinigameDefinition.HomeEdge.TOP
+
+## Returns the edge selected for the shared lives/timer HUD.
+func get_status_hud_edge() -> int:
+	match _session.status_hud_edge:
+		MinigameDefinition.StatusHudEdge.TOP, MinigameDefinition.StatusHudEdge.BOTTOM:
+			return _session.status_hud_edge
+	return MinigameDefinition.StatusHudEdge.BOTTOM
+
+func is_shared_component_available(component: int) -> bool:
+	return _session.definition != null and _session.definition.is_shared_component_available(component)
+
+func is_shared_component_selected(component: int) -> bool:
+	if _session.definition == null or not _session.definition.is_shared_component_selected(component):
+		return false
+	if is_individual_activity() and component != MinigameDefinition.SharedComponent.STATUS_HUD:
+		return false
+	return true
+
+func is_shared_component_enabled(component: int) -> bool:
+	## Compatibility alias for integrations from alpha versions.
+	return is_shared_component_selected(component)
+
+func is_shared_component_initially_visible(component: int) -> bool:
+	return is_shared_component_selected(component) and _session.definition.is_shared_component_initially_visible(component)
+
+func get_shared_component_transition_duration() -> float:
+	return 0.3 if _session.definition == null else _session.definition.shared_component_transition_duration_seconds
 
 ## Returns the one persistent home hold control owned by the Host.
 func get_home_hold_control() -> Control:
 	if is_instance_valid(_home_hold_control):
 		return _home_hold_control
-	var home_scene = load("res://addons/vial_minigame_framework/ui/home_hold_control.tscn")
-	if home_scene == null:
-		return null
-	_home_hold_control = home_scene.instantiate() as Control
+	_home_hold_control = HOME_HOLD_CONTROL_SCENE.instantiate() as Control
 	if _home_hold_control == null:
 		return null
 	add_child(_home_hold_control)
@@ -128,42 +134,67 @@ func get_home_hold_control() -> Control:
 
 ## Registers the one shared visual shell owned by the consuming project.
 func set_shared_shell(shell: Control) -> void:
+	if is_instance_valid(_shared_shell) and _shared_shell.has_signal("corner_button_pressed"):
+		var previous_corner_callback := _on_shared_corner_button_pressed.bind(_shared_shell)
+		if _shared_shell.is_connected("corner_button_pressed", previous_corner_callback):
+			_shared_shell.disconnect("corner_button_pressed", previous_corner_callback)
+	if is_instance_valid(_shared_shell) and _shared_shell.has_signal("game_region_changed"):
+		var previous_region_callback := Callable(self, "_on_shared_game_region_changed")
+		if _shared_shell.is_connected("game_region_changed", previous_region_callback):
+			_shared_shell.disconnect("game_region_changed", previous_region_callback)
 	_shared_shell = shell
+	if is_instance_valid(_shared_shell) and _shared_shell.has_signal("corner_button_pressed"):
+		_shared_shell.connect("corner_button_pressed", _on_shared_corner_button_pressed.bind(_shared_shell))
+	if is_instance_valid(_shared_shell) and _shared_shell.has_signal("game_region_changed"):
+		_shared_shell.connect("game_region_changed", Callable(self, "_on_shared_game_region_changed"))
+		if _active_connector != null and _shared_shell.has_method("get_game_region_rect"):
+			_active_connector._publish_game_region(_shared_shell.call("get_game_region_rect"))
+	_show_pending_development_notification()
 
 func get_shared_shell() -> Control:
 	return _shared_shell
 
 ## Returns the activity-owned accumulated totals, initialized at zero.
 func get_accumulated_scores() -> ActivityScoreboard:
-	if _active_scoreboard == null:
-		return null
-	return _active_scoreboard.duplicate_snapshot()
+	return _session.get_accumulated_scores()
 
 ## Returns the accepted individual level result, if this is an individual activity.
 func get_individual_result() -> IndividualLevelResult:
-	if _individual_result == null:
-		return null
-	return _individual_result.duplicate_snapshot()
+	return _session.get_individual_result()
 
-## Creates the minimal individual result surface after terminal acceptance.
+## Creates the shared individual result popup after terminal acceptance.
 func create_individual_result_view() -> IndividualResultView:
-	if _active_config == null or not _active_config.is_individual_mode() or _individual_result == null:
+	var result := _session.get_individual_result()
+	if _session.config == null or not _session.config.is_individual_mode() or result == null:
 		return null
 	var view := INDIVIDUAL_RESULT_VIEW_SCENE.instantiate() as IndividualResultView
-	view.render(_individual_result)
+	view.render(result)
+	view.bind_to_host(self)
 	return view
+
+## Returns the Host-owned life pool and round timer for the active round.
+func get_round_resources() -> RoundResourcesType:
+	return _ensure_round_resources()
+
+## Shows a small, non-interactive notification over the minigame.
+func show_development_notification(
+		message: String,
+		duration_seconds: float = DevelopmentPrincipleNotificationType.DEFAULT_DURATION_SECONDS
+) -> bool:
+	if not _can_change_round_layout() or not _session.definition.uses_development_notifications or message.strip_edges().is_empty() or not is_finite(duration_seconds) or duration_seconds <= 0.0:
+		return false
+	_pending_development_notification = message.strip_edges()
+	_pending_development_notification_duration = maxf(duration_seconds, 0.1)
+	_show_pending_development_notification()
+	return true
 
 ## Returns the current round's local scores, separate from the cup total.
 func get_current_round_scores() -> ActivityScoreboard:
-	if _current_round_scores == null:
-		return null
-	return _current_round_scores.duplicate_snapshot()
+	return _session.get_current_round_scores()
 
 ## Returns the completed round's previous, local, and new score snapshots.
 func get_round_recap() -> RoundRecap:
-	if _last_round_recap == null:
-		return null
-	return _last_round_recap.duplicate_snapshot()
+	return _session.get_round_recap()
 
 ## Returns the visible shared recap while the next round is waiting to begin.
 func get_round_recap_view() -> RoundRecapViewType:
@@ -173,207 +204,250 @@ func get_round_recap_view() -> RoundRecapViewType:
 
 ## Returns whether the active round has accepted its complete result.
 func is_round_complete() -> bool:
-	return _round_completed
+	return _session.is_round_complete()
 
 ## Returns whether every configured round has completed.
 func is_activity_complete() -> bool:
-	return _activity_completed
+	return _session.is_activity_complete()
 
 ## Returns whether the Host cancellation boundary has been triggered.
 func is_activity_cancelled() -> bool:
-	return _activity_cancelled
+	return _session.is_activity_cancelled()
 
 ## Requests the external flow to leave a completed activity, preserving its result.
 ## While active, the same home action cancels and discards the activity.
 func request_home() -> ActivityStartResult:
-	if _activity_cancelled:
+	if _session.is_activity_cancelled():
 		return _failure(ActivityStartResult.Code.INVALID_CONFIG, "The activity is already cancelled.")
-	if _activity_completed:
-		if _home_request_emitted:
-			return _failure(ActivityStartResult.Code.INVALID_CONFIG, "Home was already requested.")
-		_home_request_emitted = true
-		home_requested.emit()
-		return _success("Home requested.")
+	if _session.is_activity_complete():
+		var result := _session.request_home()
+		if result.success:
+			home_requested.emit()
+		return result
 	return cancel_activity()
 
 ## Marks the activity cancelled and discards its score and progression state.
 func cancel_activity() -> ActivityStartResult:
-	if _activity_cancelled or _activity_completed:
-		return _failure(ActivityStartResult.Code.INVALID_CONFIG, "The activity is already terminal.")
-	_activity_cancelled = true
-	_active_scoreboard = null
-	_current_round_scores = null
-	_last_round_recap = null
-	_last_podium = null
-	_individual_result = null
-	_round_result_accepted = true
-	_round_completed = false
-	_recap_completed = false
-	_activity_completed = false
-	_current_round_index = 0
+	var result := _session.cancel_activity()
+	if not result.success:
+		return result
+	_close_round_connection()
 	_dismiss_round_recap_view()
+	if _round_resources != null:
+		_round_resources.finish_round()
+	if is_instance_valid(_active_development_notification):
+		_active_development_notification.queue_free()
 	activity_cancelled.emit()
-	return _success("Activity cancelled.")
+	return result
 
 ## Returns the Host-selected active player, or empty when turns are disabled.
 func get_active_player_id() -> String:
-	if _active_config == null or _active_player_index < 0 or _active_player_index >= _active_config.player_inputs.size():
-		return ""
-	return _active_config.player_inputs[_active_player_index].player_id
+	return _session.get_active_player_id()
 
 ## Returns the ordered podium only after the multiplayer cup is complete.
 func get_podium() -> PodiumResult:
-	if not _activity_completed or _last_podium == null:
-		return null
-	return _last_podium.duplicate_snapshot()
+	return _session.get_podium()
 
 ## Creates the shared Godot podium component from the completed podium model.
 func create_podium_view() -> PodiumView:
-	if not _activity_completed or _last_podium == null:
+	var podium := _session.get_podium()
+	if podium == null:
 		return null
 	var view := PODIUM_VIEW_SCENE.instantiate() as PodiumView
-	view.render(_last_podium)
+	view.render(podium)
+	view.bind_to_host(self)
 	return view
 
 ## Closes the current round recap so the Host may load the next round.
 func complete_round_recap() -> ActivityStartResult:
-	if _active_config == null or not _round_completed or _last_round_recap == null:
-		return _failure(ActivityStartResult.Code.INVALID_CONFIG, "The current round has no pending recap.")
-	if _recap_completed:
-		return _failure(ActivityStartResult.Code.INVALID_CONFIG, "The current round recap is already complete.")
-	_recap_completed = true
-	_dismiss_round_recap_view()
-	return _success("Round recap completed.")
+	var result := _session.complete_round_recap()
+	if result.success:
+		_dismiss_round_recap_view()
+	return result
 
 func advance_to_next_round() -> ActivityStartResult:
-	if _active_config == null or _active_definition == null:
-		return _failure(ActivityStartResult.Code.INVALID_CONFIG, "No active activity can advance.")
-	if _activity_cancelled:
-		return _failure(ActivityStartResult.Code.INVALID_CONFIG, "The activity is cancelled.")
-	if _activity_completed:
-		return _failure(ActivityStartResult.Code.INVALID_CONFIG, "The activity is already complete.")
-	if not _round_completed:
-		return _failure(ActivityStartResult.Code.INVALID_CONFIG, "The current round has no submitted result.")
-	if not _recap_completed:
-		return _failure(ActivityStartResult.Code.INVALID_CONFIG, "The current round recap is still pending.")
-	var next_index := _current_round_index + 1
-	var next_definition := _active_config.get_round_definition(next_index)
-	if next_definition == null or next_definition.scene == null:
-		return _failure(ActivityStartResult.Code.INVALID_CONFIG, "The next round definition is incomplete.")
+	var validation := _session.validate_next_round()
+	if not validation.success:
+		return validation
+	var next_definition := _session.config.get_round_definition(_session.round_index + 1)
 	var next_scene = next_definition.scene.instantiate()
 	var next_connector = _find_connector(next_scene)
 	if next_connector == null:
 		next_scene.free()
 		return _failure(ActivityStartResult.Code.INVALID_CONFIG, "The next round scene has no unique connector.")
+	_close_round_connection()
 	if is_instance_valid(_active_scene):
 		_active_scene.free()
-	_active_definition = next_definition
-	_current_round_index = next_index
+	var result := _session.advance_to_next_round()
 	_active_scene = next_scene
 	_active_connector = next_connector
-	_current_round_scores = _create_initial_scoreboard(_active_config)
-	_last_round_recap = null
-	_last_podium = null
-	_round_result_accepted = false
-	_round_completed = false
-	_recap_completed = false
-	_activity_completed = false
-	_activity_cancelled = false
-	_home_request_emitted = false
-	_reward_progress_reported = false
-	_active_player_index = _initial_active_player_index()
+	_configure_round_resources(next_definition)
 	add_child(_active_scene)
-	_active_connector.multiplayer_result_submitted.connect(_on_multiplayer_result_submitted)
-	_active_connector.individual_result_submitted.connect(_on_individual_result_submitted)
-	_active_connector.reward_notification_requested.connect(_on_reward_notification_requested)
-	_active_connector.next_turn_requested.connect(_on_next_turn_requested)
+	_bind_active_connector(_active_connector)
 	if _shared_shell != null and _shared_shell.has_method("bind_to_host"):
 		_shared_shell.bind_to_host(self)
-	call_deferred("_deliver_round_context")
-	return _success("Advanced to next round.")
+	active_connector_changed.emit(_active_connector)
+	call_deferred("_deliver_round_context", _active_connector)
+	return result
 
 ## Composes the shared visible label from roster name and stable player number.
 func get_active_player_ids() -> Array[String]:
-	var player_ids: Array[String] = []
-	if _active_config == null or _active_config.is_individual_mode():
-		return player_ids
-	for player in _active_config.player_inputs:
-		player_ids.append(player.player_id)
-	return player_ids
+	return _session.get_active_player_ids()
+
+## Returns the number of configured rounds in the current activity.
+func get_activity_round_count() -> int:
+	return _session.get_activity_round_count()
 
 ## Returns whether the active activity uses the individual shell mode.
 func is_individual_activity() -> bool:
-	return _active_config != null and _active_config.is_individual_mode()
+	return _session.is_individual_activity()
 
 ## Returns the stable seat assigned to a present multiplayer player.
 func get_player_seat(player_id: String) -> int:
-	if _active_config == null:
-		return ActivityConfig.Seat.INVALID
-	return _active_config.get_player_seat(player_id)
+	return _session.get_player_seat(player_id)
 
 ## Returns the shared column team for a present multiplayer player.
 func get_player_team(player_id: String) -> int:
-	if _active_config == null:
-		return ActivityConfig.Team.NONE
-	return _active_config.get_player_team(player_id)
+	return _session.get_player_team(player_id)
 
 ## Returns the recipient ID used by the shared scoreboard for a player.
 func get_score_recipient_id(player_id: String) -> String:
-	if _active_config == null:
-		return ""
-	if not _active_config.team_mode:
-		return player_id
-	return _active_config.get_team_recipient_id(_active_config.get_player_team(player_id))
+	return _session.get_score_recipient_id(player_id)
 
 func is_team_mode() -> bool:
-	return _active_config != null and _active_config.team_mode
+	return _session.is_team_mode()
 
 func get_seat_rotation(seat: int) -> float:
-	if _active_config == null:
-		return 0.0
-	return _active_config.get_seat_rotation(seat)
+	return _session.get_seat_rotation(seat)
 
 func get_seat_inward_direction(seat: int) -> Vector2:
-	if _active_config == null:
-		return Vector2.ZERO
-	return _active_config.get_seat_inward_direction(seat)
+	return _session.get_seat_inward_direction(seat)
+
+## Validates and applies a minigame request to move the shared Home control.
+func _on_home_edge_change_requested(edge: int) -> void:
+	if not _can_change_round_layout() or edge not in [
+		MinigameDefinition.HomeEdge.TOP,
+		MinigameDefinition.HomeEdge.RIGHT,
+		MinigameDefinition.HomeEdge.BOTTOM,
+		MinigameDefinition.HomeEdge.LEFT,
+	]:
+		return
+	var previous_home_edge := _session.home_edge
+	if previous_home_edge == edge:
+		return
+	_session.set_home_edge(edge)
+	if _active_connector.get_round_context() != null:
+		_active_connector._publish_home_edge(edge)
+	var status_moves_with_home := (
+		_status_hud_shares_home_edge(_session.status_hud_edge, previous_home_edge)
+		or _status_hud_shares_home_edge(_session.status_hud_edge, edge)
+	)
+	_animate_shared_edge_layout(true, false, false, status_moves_with_home)
+
+## Validates and applies a minigame request to move the shared lives/timer HUD.
+func _on_status_hud_edge_change_requested(edge: int) -> void:
+	if not _can_change_round_layout() or not is_shared_component_selected(MinigameDefinition.SharedComponent.STATUS_HUD) or edge not in [
+		MinigameDefinition.StatusHudEdge.TOP,
+		MinigameDefinition.StatusHudEdge.BOTTOM,
+	]:
+		return
+	var previous_status_edge := _session.status_hud_edge
+	if previous_status_edge == edge:
+		return
+	_session.set_status_hud_edge(edge)
+	if _active_connector.get_round_context() != null:
+		_active_connector._publish_status_hud_edge(edge)
+	var home_moves_with_status := (
+		_status_hud_shares_home_edge(previous_status_edge, _session.home_edge)
+		or _status_hud_shares_home_edge(edge, _session.home_edge)
+	)
+	_animate_shared_edge_layout(false, true, home_moves_with_status, false)
+
+func _status_hud_shares_home_edge(status_edge: int, home_edge: int) -> bool:
+	return (
+		status_edge == MinigameDefinition.StatusHudEdge.TOP
+		and home_edge == MinigameDefinition.HomeEdge.TOP
+	) or (
+		status_edge == MinigameDefinition.StatusHudEdge.BOTTOM
+		and home_edge == MinigameDefinition.HomeEdge.BOTTOM
+	)
+
+func _can_change_round_layout() -> bool:
+	return (
+		_active_connector != null
+		and _session.definition != null
+		and _round_resources != null
+		and _round_resources.is_round_active()
+		and not _session.is_round_complete()
+		and not _session.is_activity_complete()
+		and not _session.is_activity_cancelled()
+	)
+
+func _animate_shared_edge_layout(
+		fade_home: bool,
+		fade_status_hud: bool,
+		move_home: bool,
+		move_status_hud: bool
+) -> void:
+	if is_instance_valid(_shared_shell) and _shared_shell.has_method("animate_edge_reposition"):
+		_shared_shell.call(
+			"animate_edge_reposition",
+			get_shared_component_transition_duration() * EDGE_REPOSITION_DURATION_SCALE,
+			fade_home,
+			fade_status_hud,
+			move_home,
+			move_status_hud
+		)
+	elif is_instance_valid(_shared_shell) and _shared_shell.has_method("refresh_layout"):
+		_shared_shell.call("refresh_layout", _shared_shell.size)
+
+func _on_shared_game_region_changed(region: Rect2) -> void:
+	if _active_connector != null:
+		_active_connector._publish_game_region(region)
+
+func _on_shared_corner_button_pressed(seat: int, player_id: String, source: Control) -> void:
+	if source != _shared_shell or not _can_change_round_layout() or not is_shared_component_selected(MinigameDefinition.SharedComponent.CORNER_ACTIONS) or _session.get_player_seat(player_id) != seat:
+		return
+	_active_connector._publish_corner_action(player_id)
 
 func get_player_display_name(player_id: String) -> String:
-	if _active_config == null or _active_config.is_individual_mode():
-		return ""
-	for index in _active_config.player_inputs.size():
-		var player = _active_config.player_inputs[index]
-		if player.player_id != player_id:
-			continue
-		var name: String = str(player.player_name).strip_edges()
-		if name.is_empty():
-			name = "Jugador"
-		return "%s (J%d)" % [name, index + 1]
-	return ""
+	return _session.get_player_display_name(player_id)
 
 ## Resolves a player's own texture, falling back to the activity texture.
 func get_player_character_texture(player_id: String) -> Texture2D:
-	if _active_config == null:
-		return null
-	for player in _active_config.player_inputs:
-		if player.player_id != player_id:
-			continue
-		var individual_texture: Texture2D = player.character_texture
-		if individual_texture != null:
-			return individual_texture
-		return _active_config.shared_character_texture
-	return null
+	return _session.get_player_character_texture(player_id)
+
+## Returns only a texture explicitly assigned to this player, without applying
+## the shared activity fallback.
+func get_player_custom_character_texture(player_id: String) -> Texture2D:
+	return _session.get_player_custom_character_texture(player_id)
+
+## Resolves a player's corner-button texture, falling back to the activity image.
+func get_player_corner_action_texture(player_id: String) -> Texture2D:
+	return _session.get_player_corner_action_texture(player_id)
+
+## Resolves a player's corner-button icon, falling back to the activity icon.
+func get_player_corner_action_icon_texture(player_id: String) -> Texture2D:
+	return _session.get_player_corner_action_icon_texture(player_id)
 
 ## Emits a visual reward assignment without changing the authoritative score.
 ## The completed round result remains the only score submission boundary.
 func _apply_reward_notification(player_id: String, points: int = 1) -> bool:
-	if _active_config == null or _active_config.is_individual_mode() or points <= 0:
+	if _session.config == null or _session.config.is_individual_mode() or points <= 0:
 		return false
-	if _activity_cancelled or _activity_completed or _round_completed or _round_result_accepted:
+	if (
+		_session.is_activity_cancelled()
+		or _session.is_activity_complete()
+		or _session.is_round_complete()
+		or _round_resources == null
+		or not _round_resources.is_round_active()
+	):
 		return false
-	if _active_config.get_player_seat(player_id) == ActivityConfig.Seat.INVALID:
+	if _session.config.get_player_seat(player_id) == ActivityConfig.Seat.INVALID:
 		return false
-	_reward_progress_reported = true
+	if _session.definition != null and _session.definition.uses_turns and player_id != get_active_player_id():
+		return false
+	_session.mark_reward_progress_reported()
 	_emit_reward_assignment(player_id, points)
 	return true
 
@@ -389,66 +463,108 @@ func _find_connector(scene: Node) -> MinigameConnector:
 	var connector: MinigameConnector = candidates[0] as MinigameConnector
 	return connector
 
-func _deliver_round_context() -> void:
-	if _active_connector == null or _active_config == null:
+func _deliver_round_context(connector: MinigameConnector) -> void:
+	if not is_instance_valid(connector) or connector != _active_connector or not _can_change_round_layout():
 		return
 	var context := RoundContext.new()
-	context.activity_id = _active_config.activity_id
-	context.game_id = _active_definition.game_id
-	context.round_index = _current_round_index
-	context.total_rounds = _active_config.get_round_count()
-	context.uses_turns = _active_definition.uses_turns
+	context.activity_id = _session.config.activity_id
+	context.game_id = _session.definition.game_id
+	context.game_display_name = _session.definition.display_name if not _session.definition.display_name.is_empty() else _session.definition.game_id
+	context.round_index = _session.round_index
+	context.total_rounds = _session.config.get_round_count()
+	context.uses_turns = _session.definition.uses_turns and not _session.is_individual_activity()
+	context.home_edge = get_home_edge()
+	context.status_hud_edge = get_status_hud_edge()
+	if is_instance_valid(_shared_shell) and _shared_shell.has_method("get_game_region_rect"):
+		context.game_region_rect = _shared_shell.call("get_game_region_rect")
+	context.available_shared_components = MinigameDefinition.ALL_SHARED_COMPONENTS
+	context.selected_shared_components = 0
+	for component in [
+		MinigameDefinition.SharedComponent.PLAYER_CARDS,
+		MinigameDefinition.SharedComponent.CORNER_ACTIONS,
+		MinigameDefinition.SharedComponent.REWARD_CHARACTERS,
+		MinigameDefinition.SharedComponent.STATUS_HUD,
+	]:
+		if is_shared_component_selected(component):
+			context.selected_shared_components = context.selected_shared_components | component
+	context.initially_hidden_shared_components = _session.definition.initially_hidden_shared_components & context.selected_shared_components
+	context.shared_component_transition_duration_seconds = _session.definition.shared_component_transition_duration_seconds
+	context.uses_development_notifications = _session.definition.uses_development_notifications
+	context.development_notification_edge = _session.definition.development_notification_edge
+	context.uses_lives = _session.definition.uses_lives
+	context.starting_lives = _session.definition.starting_lives if _session.definition.uses_lives else 0
+	context.uses_timer = _session.definition.uses_timer
+	context.timer_duration_seconds = _session.definition.timer_duration_seconds if _session.definition.uses_timer else 0.0
+	context.development_principle = _session.definition.development_principle
 	context.active_player_id = get_active_player_id()
-	_active_connector.begin_round(context)
+	context.level = _session.config.level
+	context.difficulty = _session.config.difficulty
+	context.activity_seed = _session.config.activity_seed
+	context.place_id = _session.config.place_id
+	context.individual_mode = _session.config.is_individual_mode()
+	context.team_mode = _session.is_team_mode()
+	context.active_player_ids = get_active_player_ids()
+	for player_id in context.active_player_ids:
+		context.player_display_names[player_id] = get_player_display_name(player_id)
+	var scores := _session.get_accumulated_scores()
+	if scores != null:
+		context.score_recipient_ids = scores.get_recipient_ids()
+		for player_id in context.active_player_ids:
+			context.player_score_recipients[player_id] = get_score_recipient_id(player_id)
+	connector._begin_round(context)
+	if connector != _active_connector or not _can_change_round_layout():
+		return
+	if not _session.definition.development_principle.strip_edges().is_empty():
+		show_development_notification(_session.definition.development_principle)
 
 func _on_next_turn_requested() -> void:
-	if _active_definition == null or not _active_definition.uses_turns or _active_config == null or _active_config.is_individual_mode() or _active_config.player_inputs.is_empty() or _round_completed or _activity_completed or _activity_cancelled:
+	if _round_resources == null or not _round_resources.is_round_active() or not _session.advance_turn():
 		return
-	_active_player_index = (_active_player_index + 1) % _active_config.player_inputs.size()
 	var active_player_id := get_active_player_id()
-	_active_connector.publish_active_player(active_player_id)
+	_active_connector._publish_active_player(active_player_id)
 	active_player_changed.emit(active_player_id)
 	turn_requested.emit()
 
 func _on_reward_notification_requested(player_id: String, points: int) -> void:
 	_apply_reward_notification(player_id, points)
 
-func _initial_active_player_index() -> int:
-	if _active_config == null or _active_definition == null or not _active_definition.uses_turns or _active_config.is_individual_mode() or _active_config.player_inputs.is_empty():
-		return -1
-	return 0
+func _on_development_notification_requested(message: String, duration_seconds: float) -> void:
+	show_development_notification(message, duration_seconds)
 
-func _on_multiplayer_result_submitted(result: MultiplayerRoundResult) -> void:
-	if _round_result_accepted or _activity_cancelled:
-		return
-	if not _is_valid_multiplayer_result(result):
-		return
-	_round_result_accepted = true
-	var previous_accumulated := _active_scoreboard.duplicate_snapshot()
-	if _active_scoreboard != null:
-		_apply_result_to_scoreboard(_active_scoreboard, result)
-	if _current_round_scores != null:
-		_apply_result_to_scoreboard(_current_round_scores, result)
-	if not _reward_progress_reported:
+func _submit_multiplayer_result(result: MultiplayerRoundResult, source: MinigameConnector) -> SubmissionReceiptType:
+	if source != _active_connector:
+		return SubmissionReceiptType.new(false, SubmissionReceiptType.Code.STALE_ROUND, "The connector belongs to a previous round.")
+	var receipt := _session.submit_multiplayer_result(result)
+	if not receipt.accepted:
+		return receipt
+	_close_round_connection()
+	if _round_resources != null:
+		_round_resources.finish_round()
+	# Team results cannot identify the player who scored during a turn.
+	# Turn-based minigames request that effect at the scoring moment instead.
+	if not _session.reward_progress_reported and not _session.definition.uses_turns:
 		_emit_reward_assignments(result)
-	var recap := RoundRecap.new()
-	recap.accumulated_before = previous_accumulated
-	recap.round_scores = _current_round_scores.duplicate_snapshot()
-	recap.accumulated_after = _active_scoreboard.duplicate_snapshot()
-	_last_round_recap = recap
-	_round_completed = true
-	if _active_config != null and _current_round_index + 1 >= _active_config.get_round_count():
-		_activity_completed = true
-		_last_podium = _build_podium()
+	_finish_multiplayer_round(result)
+	return receipt
+
+func _finish_multiplayer_round(result: MultiplayerRoundResult) -> void:
+	await _transition_shared_shell("transition_out_of_minigame")
 	multiplayer_round_result_received.emit(result)
 	round_completed.emit(result)
-	if _activity_completed:
-		activity_completed.emit(_active_scoreboard.duplicate_snapshot())
+	if _session.is_activity_complete():
+		activity_completed.emit(_session.get_accumulated_scores())
+		await get_tree().process_frame
+		await _transition_shared_shell("reveal_result_screen")
 	else:
 		_present_round_recap()
+		await get_tree().process_frame
+		await _transition_shared_shell("reveal_result_screen")
+		if is_instance_valid(_round_recap_view):
+			round_recap_presented.emit(_round_recap_view)
 
 func _present_round_recap() -> void:
-	if _active_config == null or _last_round_recap == null or _current_round_index + 1 >= _active_config.get_round_count():
+	var recap := _session.get_round_recap()
+	if _session.config == null or recap == null or _session.round_index + 1 >= _session.config.get_round_count():
 		return
 	if _round_recap_view != null and is_instance_valid(_round_recap_view):
 		return
@@ -461,18 +577,25 @@ func _present_round_recap() -> void:
 	if view == null:
 		return
 	var recipient_names: Dictionary = {}
-	for recipient_id in _last_round_recap.accumulated_after.get_recipient_ids():
+	for recipient_id in recap.accumulated_after.get_recipient_ids():
 		recipient_names[recipient_id] = _get_recipient_display_name(recipient_id)
-	view.render(_last_round_recap, recipient_names, _current_round_index + 1, _active_config.get_round_count())
-	visual_parent.add_child(view)
+	view.render(
+		recap,
+		recipient_names,
+		_session.round_index + 1,
+		_session.config.get_round_count(),
+		_session.definition.display_name if not _session.definition.display_name.is_empty() else _session.definition.game_id
+	)
+	view.bind_to_host(self)
 	_round_recap_view = view
-	view.continue_pressed.connect(_on_round_recap_continue_pressed)
-	round_recap_presented.emit(view)
+	_round_recap_advancing = false
+	view.sequence_completed.connect(_on_round_recap_sequence_completed, CONNECT_ONE_SHOT)
+	visual_parent.add_child(view)
 
 func _get_recipient_display_name(recipient_id: String) -> String:
-	if _active_config == null:
+	if _session.config == null:
 		return recipient_id
-	if _active_config.team_mode:
+	if _session.config.team_mode:
 		if recipient_id == ActivityConfig.TEAM_RECIPIENT_LEFT_ID:
 			return "Equipo izquierdo"
 		if recipient_id == ActivityConfig.TEAM_RECIPIENT_RIGHT_ID:
@@ -481,11 +604,30 @@ func _get_recipient_display_name(recipient_id: String) -> String:
 	var player_name := get_player_display_name(recipient_id)
 	return recipient_id if player_name.is_empty() else player_name
 
-func _on_round_recap_continue_pressed() -> void:
+func _on_round_recap_sequence_completed() -> void:
+	if _round_recap_advancing or _session.is_activity_cancelled() or _session.is_activity_complete():
+		return
+	_round_recap_advancing = true
+	await _transition_shared_shell("cover_result_screen_transition")
+	if _session.is_activity_cancelled():
+		_round_recap_advancing = false
+		return
 	var recap_result := complete_round_recap()
 	if not recap_result.success:
+		_round_recap_advancing = false
 		return
-	advance_to_next_round()
+	var advance_result := advance_to_next_round()
+	if not advance_result.success:
+		_round_recap_advancing = false
+		return
+	await get_tree().process_frame
+	await _transition_shared_shell("reveal_gameplay_transition")
+	_round_recap_advancing = false
+
+func _transition_shared_shell(method_name: String) -> void:
+	if not is_instance_valid(_shared_shell) or not _shared_shell.has_method(method_name):
+		return
+	await _shared_shell.call(method_name)
 
 func _dismiss_round_recap_view() -> void:
 	if is_instance_valid(_round_recap_view):
@@ -493,14 +635,14 @@ func _dismiss_round_recap_view() -> void:
 	_round_recap_view = null
 
 func _emit_reward_assignments(result: MultiplayerRoundResult) -> void:
-	if _active_config == null or _active_config.is_individual_mode():
+	if _session.config == null or _session.config.is_individual_mode():
 		return
-	if _active_config.team_mode:
+	if _session.config.team_mode:
 		for entry in result.entries:
 			if entry.points <= 0:
 				continue
-			for player in _active_config.player_inputs:
-				var team_id := _active_config.get_team_recipient_id(_active_config.get_player_team(player.player_id))
+			for player in _session.config.player_inputs:
+				var team_id := _session.config.get_team_recipient_id(_session.config.get_player_team(player.player_id))
 				if team_id == entry.recipient_id:
 					_emit_reward_assignment(player.player_id, entry.points)
 		return
@@ -515,130 +657,24 @@ func _emit_reward_assignment(player_id: String, points: int) -> void:
 	assignment.character_texture = get_player_character_texture(player_id)
 	reward_points_assigned.emit(assignment)
 
-func _on_individual_result_submitted(result: IndividualLevelResult) -> void:
-	if result == null or _active_config == null or not _active_config.is_individual_mode() or _individual_result != null or _activity_cancelled:
-		return
-	_individual_result = result.duplicate_snapshot()
-	individual_result_received.emit(_individual_result.duplicate_snapshot())
-	_activity_completed = true
-	individual_level_completed.emit(_individual_result.duplicate_snapshot())
+func _submit_individual_result(result: IndividualLevelResult, source: MinigameConnector) -> SubmissionReceiptType:
+	if source != _active_connector:
+		return SubmissionReceiptType.new(false, SubmissionReceiptType.Code.STALE_ROUND, "The connector belongs to a previous round.")
+	var receipt := _session.submit_individual_result(result)
+	if not receipt.accepted:
+		return receipt
+	_close_round_connection()
+	if _round_resources != null:
+		_round_resources.finish_round()
+	_finish_individual_round()
+	return receipt
 
-func _build_podium() -> PodiumResult:
-	if _active_config == null or _active_config.is_individual_mode() or _active_scoreboard == null:
-		return null
-	var entries: Array[PodiumEntry] = []
-	if _active_config.team_mode:
-		for total in _active_scoreboard.totals:
-			entries.append(_create_team_podium_entry(total))
-	else:
-		for total in _active_scoreboard.totals:
-			entries.append(_create_player_podium_entry(total))
-	var ordered_entries := _sort_podium_entries(entries)
-	var rank := 1
-	for index in ordered_entries.size():
-		if index > 0 and ordered_entries[index].points < ordered_entries[index - 1].points:
-			rank = index + 1
-		ordered_entries[index].rank = rank
-	var podium := PodiumResult.new()
-	podium.entries = ordered_entries
-	return podium
-
-func _create_player_podium_entry(total: ScoreTotal) -> PodiumEntry:
-	var entry := PodiumEntry.new()
-	entry.recipient_id = total.recipient_id
-	entry.display_name = get_player_display_name(total.recipient_id)
-	entry.points = total.points
-	entry.member_ids.append(total.recipient_id)
-	entry.member_names.append(entry.display_name)
-	entry.is_team = false
-	return entry
-
-func _create_team_podium_entry(total: ScoreTotal) -> PodiumEntry:
-	var entry := PodiumEntry.new()
-	entry.recipient_id = total.recipient_id
-	entry.display_name = "Equipo derecha" if total.recipient_id == ActivityConfig.TEAM_RECIPIENT_RIGHT_ID else "Equipo izquierda"
-	entry.points = total.points
-	entry.is_team = true
-	for player in _active_config.player_inputs:
-		var player_team := _active_config.get_player_team(player.player_id)
-		if _active_config.get_team_recipient_id(player_team) != total.recipient_id:
-			continue
-		entry.member_ids.append(player.player_id)
-		entry.member_names.append(get_player_display_name(player.player_id))
-	return entry
-
-func _sort_podium_entries(entries: Array[PodiumEntry]) -> Array[PodiumEntry]:
-	var ordered: Array[PodiumEntry] = []
-	for entry in entries:
-		var insertion_index := 0
-		while insertion_index < ordered.size() and ordered[insertion_index].points >= entry.points:
-			insertion_index += 1
-		ordered.insert(insertion_index, entry)
-	return ordered
-
-func _is_valid_multiplayer_result(result: MultiplayerRoundResult) -> bool:
-	if result == null or _active_config == null or _active_config.is_individual_mode() or _active_scoreboard == null:
-		return false
-	var expected_ids := _active_scoreboard.get_recipient_ids()
-	if result.entries.size() != expected_ids.size():
-		return false
-	var seen: Dictionary = {}
-	for entry in result.entries:
-		if entry == null or entry.points < 0:
-			return false
-		if _active_scoreboard.get_total(entry.recipient_id) == null or seen.has(entry.recipient_id):
-			return false
-		seen[entry.recipient_id] = true
-	return seen.size() == expected_ids.size()
-
-func _apply_result_to_scoreboard(scoreboard: ActivityScoreboard, result: MultiplayerRoundResult) -> void:
-	for entry in result.entries:
-		var total = scoreboard.get_total(entry.recipient_id)
-		if total != null:
-			total.points += entry.points
-
-func _create_initial_scoreboard(config: ActivityConfig) -> ActivityScoreboard:
-	if config.is_individual_mode():
-		return null
-	var scoreboard := ActivityScoreboard.new()
-	if config.team_mode:
-		_append_zero_total(scoreboard, ActivityConfig.TEAM_RECIPIENT_RIGHT_ID)
-		_append_zero_total(scoreboard, ActivityConfig.TEAM_RECIPIENT_LEFT_ID)
-		return scoreboard
-	for player in config.player_inputs:
-		_append_zero_total(scoreboard, player.player_id)
-	return scoreboard
-
-func _append_zero_total(scoreboard: ActivityScoreboard, recipient_id: String) -> void:
-	var total := ScoreTotal.new()
-	total.recipient_id = recipient_id
-	total.points = 0
-	scoreboard.totals.append(total)
-
-func _validate_activity_config(config: ActivityConfig) -> ActivityStartResult:
-	if config == null or config.activity_id.strip_edges().is_empty():
-		return _failure(ActivityStartResult.Code.INVALID_CONFIG, "ActivityConfig requires an activity_id.")
-	var definition := config.get_round_definition(config.round_index)
-	if definition == null or definition.game_id.strip_edges().is_empty() or definition.scene == null:
-		return _failure(ActivityStartResult.Code.INVALID_CONFIG, "ActivityConfig requires a complete MinigameDefinition.")
-	var player_ids: Dictionary = {}
-	for player in config.player_inputs:
-		if player == null:
-			return _failure(ActivityStartResult.Code.INVALID_ROSTER, "Player inputs cannot be null.")
-		var player_id: String = str(player.player_id).strip_edges()
-		if player_id.is_empty() or player_ids.has(player_id):
-			return _failure(ActivityStartResult.Code.INVALID_ROSTER, "Player IDs must be present and unique.")
-		player_ids[player_id] = true
-	if config.is_individual_mode():
-		if config.player_inputs.size() != 1:
-			return _failure(ActivityStartResult.Code.INVALID_ROSTER, "Individual activities require exactly one player.")
-	else:
-		if not config.is_valid_player_count(config.player_inputs.size()):
-			return _failure(ActivityStartResult.Code.INVALID_ROSTER, "Multiplayer activities require 2 to 4 players.")
-		for player in config.player_inputs:
-			if str(player.player_name).strip_edges().is_empty():
-				return _failure(ActivityStartResult.Code.INVALID_ROSTER, "Multiplayer players require a name.")
-	return _success("ActivityConfig is valid.")
+func _finish_individual_round() -> void:
+	await _transition_shared_shell("transition_out_of_minigame")
+	individual_result_received.emit(_session.get_individual_result())
+	individual_level_completed.emit(_session.get_individual_result())
+	await get_tree().process_frame
+	await _transition_shared_shell("reveal_result_screen")
 
 func _success(message: String) -> ActivityStartResult:
 	var result := ActivityStartResult.new()
@@ -653,3 +689,80 @@ func _failure(code: int, message: String) -> ActivityStartResult:
 	result.code = code
 	result.message = message
 	return result
+
+func _ensure_round_resources() -> RoundResourcesType:
+	if is_instance_valid(_round_resources):
+		return _round_resources
+	_round_resources = RoundResourcesType.new()
+	add_child(_round_resources)
+	_round_resources.lives_changed.connect(_on_lives_changed)
+	_round_resources.lives_depleted.connect(_on_lives_depleted)
+	_round_resources.timer_changed.connect(_on_timer_changed)
+	_round_resources.timer_expired.connect(_on_timer_expired)
+	return _round_resources
+
+func _configure_round_resources(definition: MinigameDefinition) -> void:
+	var resources := _ensure_round_resources()
+	resources.configure(
+		definition.uses_lives,
+		definition.starting_lives,
+		definition.uses_timer,
+		definition.timer_duration_seconds
+	)
+	if is_instance_valid(_shared_shell) and _shared_shell.has_method("refresh_activity_status"):
+		_shared_shell.call("refresh_activity_status")
+
+func _bind_active_connector(connector: MinigameConnector) -> void:
+	connector._bind_multiplayer_result_receiver(_submit_multiplayer_result.bind(connector))
+	connector._bind_individual_result_receiver(_submit_individual_result.bind(connector))
+	connector.reward_notification_requested.connect(_on_reward_notification_requested)
+	connector.next_turn_requested.connect(_on_next_turn_requested)
+	connector.development_notification_requested.connect(_on_development_notification_requested)
+	connector.shared_component_visibility_requested.connect(_on_shared_component_visibility_requested)
+	connector.home_edge_change_requested.connect(_on_home_edge_change_requested)
+	connector.status_hud_edge_change_requested.connect(_on_status_hud_edge_change_requested)
+	connector._bind_round_resources(_ensure_round_resources())
+
+func _close_round_connection() -> void:
+	if is_instance_valid(_active_connector):
+		_active_connector._end_round()
+	_pending_development_notification = ""
+
+func _on_shared_component_visibility_requested(component: int, visible: bool) -> void:
+	if not _can_change_round_layout() or not is_shared_component_selected(component):
+		return
+	if is_instance_valid(_shared_shell) and _shared_shell.has_method("set_shared_component_visible"):
+		_shared_shell.call("set_shared_component_visible", component, visible, get_shared_component_transition_duration())
+
+func _show_pending_development_notification() -> void:
+	if _pending_development_notification.is_empty() or not is_instance_valid(_shared_shell) or not _can_change_round_layout() or not _session.definition.uses_development_notifications:
+		return
+	if is_instance_valid(_active_development_notification):
+		_active_development_notification.queue_free()
+	var notification := DevelopmentPrincipleNotificationType.new()
+	_shared_shell.add_child(notification)
+	_active_development_notification = notification
+	var safe_rect := Rect2(Vector2.ZERO, _shared_shell.size)
+	if _shared_shell.has_method("get_safe_rect"):
+		safe_rect = _shared_shell.call("get_safe_rect")
+	var notification_width := maxf(minf(360.0, safe_rect.size.x - 32.0), 180.0)
+	notification.show_notification(
+		_pending_development_notification,
+		_pending_development_notification_duration,
+		notification_width,
+		_session.definition.development_notification_edge
+	)
+	development_notification_shown.emit(_pending_development_notification)
+	_pending_development_notification = ""
+
+func _on_lives_changed(remaining: int, maximum: int) -> void:
+	lives_changed.emit(remaining, maximum)
+
+func _on_lives_depleted() -> void:
+	lives_depleted.emit()
+
+func _on_timer_changed(remaining_seconds: float, duration_seconds: float) -> void:
+	timer_changed.emit(remaining_seconds, duration_seconds)
+
+func _on_timer_expired() -> void:
+	timer_expired.emit()

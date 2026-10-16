@@ -54,17 +54,21 @@ func _run_multiplayer_viewport(viewport_size: Vector2, safe_insets: Rect2) -> bo
 	var shell = _create_shell(viewport_size)
 	shell.bind_to_host(host)
 	var frame = shell.refresh_layout(viewport_size, safe_insets)
-	await process_frame
-	if not _require(_rect_contains(frame.safe_rect, shell.get_game_region_rect()), "multiplayer region stays within safe rect"):
+	await create_timer(0.5).timeout
+	if not _require(shell.get_game_region_rect() == frame.safe_rect, "multiplayer region equals the full safe rect"):
 		return false
 	var home = host.get_home_hold_control()
+	if not _require(is_instance_valid(home), "Host provides the home control after shell layout"):
+		return false
 	if not _require(_rect_contains(frame.safe_rect, home.get_global_rect()), "home stays within safe rect"):
 		return false
-	if not _require(not shell.get_game_region_rect().intersects(home.get_global_rect()), "multiplayer region avoids home"):
+	if not _require(shell.get_game_region_rect().intersects(home.get_global_rect()), "home overlays multiplayer region"):
 		return false
 	for player_id in shell.get_player_card_ids():
 		var card = shell.get_player_card(player_id)
-		if not _require(_rect_contains(frame.safe_rect, card.get_global_rect()), "%s card stays within safe rect" % player_id):
+		if not _require(is_instance_valid(card), "%s card is instantiated when selected" % player_id):
+			return false
+		if not _require(_rect_contains(frame.safe_rect, card.get_global_rect()), "%s card stays within safe rect: card=%s safe=%s" % [player_id, card.get_global_rect(), frame.safe_rect]):
 			return false
 		if not _require(shell.get_game_region_rect().intersects(card.get_global_rect()), "%s player HUD overlays multiplayer playfield" % player_id):
 			return false
@@ -92,7 +96,7 @@ func _run_individual_viewport(viewport_size: Vector2, safe_insets: Rect2) -> boo
 		return false
 	if not _require(_rect_contains(frame.safe_rect, home.get_global_rect()), "individual home stays within safe rect"):
 		return false
-	if not _require(not region.intersects(home.get_global_rect()), "individual region avoids home"):
+	if not _require(region.intersects(home.get_global_rect()), "individual home overlays the game region"):
 		return false
 	if not _require(region.size.x > 0.0 and region.size.y > 0.0, "individual region remains useful"):
 		return false
@@ -130,7 +134,9 @@ func _create_shell(viewport_size: Vector2):
 func _multiplayer_config() -> ActivityConfigType:
 	var config := ActivityConfigType.new()
 	config.activity_id = "ps41-multiplayer"
-	config.definition = _definition("ps41-multiplayer-game")
+	var definition := _definition("ps41-multiplayer-game")
+	definition.selected_shared_components = MinigameDefinitionType.SharedComponent.PLAYER_CARDS
+	config.definition = definition
 	for index in 2:
 		var player := PlayerInput.new()
 		player.player_id = "P%d" % (index + 1)

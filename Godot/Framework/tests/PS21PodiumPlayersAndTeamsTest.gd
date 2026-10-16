@@ -41,16 +41,16 @@ func _run_player_podium() -> bool:
 	await process_frame
 	if not _require(host.call("get_podium") == null, "podium is unavailable before cup completion"):
 		return false
-	host.get_active_connector().submit_multiplayer_result(_result(["P1", "P2", "P3"], [2, 8, 5]))
+	host.get_active_connector().submit_multiplayer_result(_result(["P1", "P2", "P3"], [2, 4, 3]))
 	await process_frame
 	var podium = host.call("get_podium")
 	if not _require(podium != null, "players podium is available after completion"):
 		return false
 	if not _require(podium.entries.size() == 3, "players podium has three entries"):
 		return false
-	if not _verify_entry(podium.entries[0], "P2", 8, "Bruno (J2)", ["P2"], ["Bruno (J2)"]):
+	if not _verify_entry(podium.entries[0], "P2", 4, "Bruno (J2)", ["P2"], ["Bruno (J2)"]):
 		return false
-	if not _verify_entry(podium.entries[1], "P3", 5, "Carla (J3)", ["P3"], ["Carla (J3)"]):
+	if not _verify_entry(podium.entries[1], "P3", 3, "Carla (J3)", ["P3"], ["Carla (J3)"]):
 		return false
 	if not _verify_entry(podium.entries[2], "P1", 2, "Ana (J1)", ["P1"], ["Ana (J1)"]):
 		return false
@@ -61,7 +61,7 @@ func _run_player_podium() -> bool:
 	var visible_texts: Array[String] = view.get_visible_entry_texts()
 	if not _require(visible_texts.size() == 3, "players podium view exposes three rows"):
 		return false
-	if not _require(visible_texts[0].contains("P2") and visible_texts[0].contains("Bruno (J2)"), "players podium view exposes winner ID and name"):
+	if not _require(visible_texts[0].contains("Bruno (J2)"), "players podium view exposes winner name"):
 		return false
 	return true
 
@@ -77,16 +77,16 @@ func _run_team_podium() -> bool:
 	if not _require(start_result.success, "Host starts teams activity"):
 		return false
 	await process_frame
-	host.get_active_connector().submit_multiplayer_result(_result(["TEAM_RIGHT", "TEAM_LEFT"], [9, 5]))
+	host.get_active_connector().submit_multiplayer_result(_result(["TEAM_RIGHT", "TEAM_LEFT"], [4, 3]))
 	await process_frame
 	var podium = host.call("get_podium")
 	if not _require(podium != null, "teams podium is available after completion"):
 		return false
 	if not _require(podium.entries.size() == 2, "teams podium has two entries"):
 		return false
-	if not _verify_entry(podium.entries[0], "TEAM_RIGHT", 9, "Equipo derecha", ["P1", "P4"], ["Ana (J1)", "Diego (J4)"]):
+	if not _verify_entry(podium.entries[0], "TEAM_RIGHT", 4, "Equipo derecha", ["P1", "P4"], ["Ana (J1)", "Diego (J4)"]):
 		return false
-	if not _verify_entry(podium.entries[1], "TEAM_LEFT", 5, "Equipo izquierda", ["P2", "P3"], ["Bruno (J2)", "Carla (J3)"]):
+	if not _verify_entry(podium.entries[1], "TEAM_LEFT", 3, "Equipo izquierda", ["P2", "P3"], ["Bruno (J2)", "Carla (J3)"]):
 		return false
 	var view = host.call("create_podium_view")
 	if not _require(view != null, "Host creates teams podium view"):
@@ -95,7 +95,7 @@ func _run_team_podium() -> bool:
 	var visible_texts: Array[String] = view.get_visible_entry_texts()
 	if not _require(visible_texts.size() == 2, "teams podium view exposes two rows"):
 		return false
-	if not _require(visible_texts[0].contains("TEAM_RIGHT") and visible_texts[0].contains("Diego (J4)"), "teams podium view exposes grouped members"):
+	if not _require(visible_texts[0].contains("Equipo derecha"), "teams podium view exposes team display name"):
 		return false
 	return true
 

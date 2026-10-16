@@ -48,12 +48,14 @@ func _run_contract() -> void:
 	var entry := ScoreEntryType.new()
 	entry.recipient_id = "P1"
 	entry.points = 4
-	var zero_entry := ScoreEntryType.new()
-	zero_entry.recipient_id = "P2"
-	zero_entry.points = 0
+	var second_entry := ScoreEntryType.new()
+	second_entry.recipient_id = "P2"
+	second_entry.points = 1
 	var result := MultiplayerRoundResultType.new()
-	result.entries = [entry, zero_entry]
-	connector.submit_multiplayer_result(result)
+	result.entries = [entry, second_entry]
+	var receipt = connector.submit_multiplayer_result(result)
+	if not _require(receipt.accepted, "connector confirms the final result was accepted"):
+		return
 	await process_frame
 
 	if not _require(_receipt_count == 1, "Host receives exactly one result signal"):
@@ -69,7 +71,7 @@ func _run_contract() -> void:
 		return
 	if not _require(_received_result.entries[0].points == 4, "result preserves points"):
 		return
-	if not _require(_received_result.entries[1].recipient_id == "P2" and _received_result.entries[1].points == 0, "result preserves the other player's zero score"):
+	if not _require(_received_result.entries[1].recipient_id == "P2" and _received_result.entries[1].points == 1, "result preserves the other player's final score"):
 		return
 	print("PS02_MULTIPLAYER_RESULT_GREEN")
 	quit(0)

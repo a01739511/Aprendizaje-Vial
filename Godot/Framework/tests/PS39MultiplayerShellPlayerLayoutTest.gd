@@ -6,9 +6,8 @@ const MinigameDefinitionType = preload("res://addons/vial_minigame_framework/cor
 const PlayerInput = preload("res://addons/vial_minigame_framework/core/models/player_input.gd")
 
 const VIEWPORT_SIZE := Vector2(1280.0, 800.0)
-const CARD_SIZE := Vector2(220.0, 144.0)
-const SCREEN_MARGIN := 40.0
-const HOME_CLEARANCE := 160.0
+const CARD_SIZE := Vector2(220.0, 64.0)
+const SCREEN_MARGIN := 12.0
 
 func _init() -> void:
 	call_deferred("_run_contract")
@@ -59,11 +58,7 @@ func _run_layout(player_count: int) -> bool:
 		return false
 	var region: Rect2 = shell.get_game_region_rect()
 	var safe_rect: Rect2 = shell.get_safe_rect()
-	var expected_region := Rect2(
-		Vector2(safe_rect.position.x, safe_rect.position.y + HOME_CLEARANCE),
-		Vector2(safe_rect.size.x, safe_rect.size.y - HOME_CLEARANCE)
-	)
-	if not _require(region == expected_region, "playfield uses the full safe width below the Home control"):
+	if not _require(region == safe_rect, "playfield covers the full safe viewport under the framework overlay"):
 		return false
 	for index in player_count:
 		var player_id := "P%d" % (index + 1)
@@ -108,6 +103,7 @@ func _definition(game_id: String) -> MinigameDefinitionType:
 	var definition := MinigameDefinitionType.new()
 	definition.game_id = game_id
 	definition.scene = load("res://demo/PS01Consumer.tscn")
+	definition.selected_shared_components = MinigameDefinitionType.SharedComponent.PLAYER_CARDS
 	return definition
 
 func _build_roster(player_count: int) -> Array[PlayerInput]:

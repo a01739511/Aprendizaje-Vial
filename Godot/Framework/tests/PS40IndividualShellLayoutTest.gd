@@ -6,7 +6,7 @@ const MinigameDefinitionType = preload("res://addons/vial_minigame_framework/cor
 const PlayerInput = preload("res://addons/vial_minigame_framework/core/models/player_input.gd")
 
 const VIEWPORT_SIZE := Vector2(1280.0, 800.0)
-const PLAYFIELD_REGION := Rect2(0.0, 160.0, 1280.0, 640.0)
+const PLAYFIELD_REGION := Rect2(0.0, 0.0, 1280.0, 800.0)
 
 func _init() -> void:
 	call_deferred("_run_contract")
@@ -42,7 +42,7 @@ func _run_multiplayer_baseline() -> bool:
 	await process_frame
 	if not _require(shell.get_player_card_ids().size() == 2, "multiplayer shell still shows player cards"):
 		return false
-	if not _require(shell.get_game_region_rect() == PLAYFIELD_REGION, "multiplayer playfield spans the safe width below Home"):
+	if not _require(shell.get_game_region_rect() == PLAYFIELD_REGION, "multiplayer game viewport remains full under the overlay"):
 		return false
 	return true
 
@@ -63,7 +63,7 @@ func _run_individual_layout() -> bool:
 	var individual_region: Rect2 = shell.get_game_region_rect()
 	if not _require(individual_region == PLAYFIELD_REGION, "individual playfield uses the same full-width area"):
 		return false
-	if not _require(not individual_region.intersects(home.get_global_rect()), "individual game region does not cover home control"):
+	if not _require(individual_region.intersects(home.get_global_rect()), "individual framework controls overlay the game viewport"):
 		return false
 	if not _require(host.get_home_hold_control() == home and home.get_bound_host() == host, "shell keeps the same Host home control"):
 		return false

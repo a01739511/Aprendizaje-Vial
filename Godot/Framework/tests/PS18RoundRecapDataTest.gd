@@ -39,13 +39,13 @@ func _run_contract() -> void:
 		return
 	await process_frame
 
-	host.get_active_connector().submit_multiplayer_result(_result(["P1", "P2", "P3"], [2, 5, 1]))
+	host.get_active_connector().submit_multiplayer_result(_result(["P1", "P2", "P3"], [2, 4, 1]))
 	await process_frame
 	if not _require(_round_completed_recap != null, "recap is available during round_completed"):
 		return
 	if not _require(_completion_count == 1, "first round emits one completion event"):
 		return
-	if not _verify_recap(_round_completed_recap, "first callback recap", [0, 0, 0], [2, 5, 1], [2, 5, 1]):
+	if not _verify_recap(_round_completed_recap, "first callback recap", [0, 0, 0], [2, 4, 1], [2, 4, 1]):
 		return
 
 	var recap_completion_result = host.complete_round_recap()
@@ -62,19 +62,19 @@ func _run_contract() -> void:
 	await process_frame
 	if not _require(_completion_count == 2, "second round emits one completion event"):
 		return
-	if not _verify_recap(_round_completed_recap, "second callback recap", [2, 5, 1], [3, 1, 4], [5, 6, 5]):
+	if not _verify_recap(_round_completed_recap, "second callback recap", [2, 4, 1], [3, 1, 4], [5, 5, 5]):
 		return
 
 	_round_completed_recap.accumulated_before.get_total("P1").points = 90
 	_round_completed_recap.round_scores.get_total("P2").points = 91
 	_round_completed_recap.accumulated_after.get_total("P3").points = 92
 	var fresh_recap = host.get_round_recap()
-	if not _require(_verify_recap(fresh_recap, "fresh recap after mutation", [2, 5, 1], [3, 1, 4], [5, 6, 5]), "recap snapshot is isolated"):
+	if not _require(_verify_recap(fresh_recap, "fresh recap after mutation", [2, 4, 1], [3, 1, 4], [5, 5, 5]), "recap snapshot is isolated"):
 		return
 	var fresh_scores = host.get_accumulated_scores()
 	if not _require(fresh_scores.get_total("P1").points == 5, "Host P1 total is isolated"):
 		return
-	if not _require(fresh_scores.get_total("P2").points == 6, "Host P2 total is isolated"):
+	if not _require(fresh_scores.get_total("P2").points == 5, "Host P2 total is isolated"):
 		return
 	if not _require(fresh_scores.get_total("P3").points == 5, "Host P3 total is isolated"):
 		return

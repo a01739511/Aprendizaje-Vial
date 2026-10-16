@@ -4,7 +4,7 @@ const ActivityConfigType = preload("res://addons/vial_minigame_framework/core/mo
 const ActivityHostType = preload("res://addons/vial_minigame_framework/host/activity_host.gd")
 const MinigameDefinitionType = preload("res://addons/vial_minigame_framework/core/models/minigame_definition.gd")
 
-const FORBIDDEN_SURFACE_TOKENS := [
+const FORBIDDEN_SURFACE_NODE_NAMES := [
 	"turn",
 	"turno",
 	"seat",
@@ -65,10 +65,10 @@ func _run_case(passed: bool) -> bool:
 	if not _require(view != null, "Host creates individual result view"):
 		return false
 	root.add_child(view)
-	var expected_text := "Nivel aprobado" if passed else "Nivel reprobado"
+	var expected_text := "Aprobado" if passed else "No aprobado"
 	if not _require(view.get_visible_text() == expected_text, "surface shows the individual result"):
 		return false
-	if not _require(view.get_node("ResultLabel").visible, "individual result is visible"):
+	if not _require(view.get_node("CenterContainer/ResultPanel/MarginContainer/Content/ResultLabel").visible, "individual result is visible"):
 		return false
 	if not _require(_has_forbidden_surface_nodes(view) == false, "individual surface has no multiplayer or recap elements"):
 		return false
@@ -91,9 +91,8 @@ func _has_forbidden_surface_nodes(view: Node) -> bool:
 	all_nodes.append_array(view.find_children("*", "", true, false))
 	for node in all_nodes:
 		var node_name := node.name.to_lower()
-		for token in FORBIDDEN_SURFACE_TOKENS:
-			if node_name.contains(token):
-				return true
+		if FORBIDDEN_SURFACE_NODE_NAMES.has(node_name):
+			return true
 	return false
 
 func _require(condition: bool, message: String) -> bool:

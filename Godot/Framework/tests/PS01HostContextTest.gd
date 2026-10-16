@@ -21,6 +21,7 @@ func _run_contract() -> void:
 	var config = ActivityConfigType.new()
 	config.activity_id = "ps01-activity"
 	config.definition = definition
+	config.rounds.assign([definition, definition, definition])
 	config.round_index = 0
 	config.total_rounds = 3
 	config.player_inputs = _build_roster(2)
@@ -30,7 +31,7 @@ func _run_contract() -> void:
 		return
 	var connector = host.get_active_connector()
 	_require(connector != null, "Host exposes the consumer connector")
-	if not _require(connector.has_method("begin_round"), "connector exposes begin_round"):
+	if not _require(connector.has_signal("round_context_received"), "connector exposes its context event"):
 		return
 	connector.round_context_received.connect(_on_round_context_received)
 	await process_frame

@@ -78,7 +78,7 @@ func _run_contract() -> void:
 		return
 
 	var second_result := MultiplayerRoundResultType.new()
-	second_result.entries = _score_entries(4, 0)
+	second_result.entries = _score_entries(4, 1)
 	host.get_active_connector().submit_multiplayer_result(second_result)
 	await process_frame
 	if not _require(host.get_accumulated_scores().get_total("P1").points == 6, "second P1 delta joins cup score"):
@@ -86,8 +86,22 @@ func _run_contract() -> void:
 	if not _require(host.get_current_round_scores().get_total("P1").points == 4, "second local P1 score starts from zero"):
 		return
 
+	host.free()
+	host = null
+	config = null
+	ordered_rounds.clear()
+	first_definition = null
+	second_definition = null
+	start_result = null
+	first_context = null
+	second_context = null
+	first_result = null
+	recap_completion_result = null
+	advance_result = null
+	second_result = null
+	await process_frame
 	print("PS15_NEXT_ROUND_RESETS_LOCAL_SCORES_GREEN")
-	quit(0)
+	call_deferred("quit", 0)
 
 func _score_entries(p1_points: int, p2_points: int) -> Array[ScoreEntryType]:
 	var entries: Array[ScoreEntryType] = []

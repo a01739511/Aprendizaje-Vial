@@ -20,45 +20,13 @@ anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
 mouse_filter = 2
-color = Color(0.0627451, 0.0509804, 0.113725, 0.96)
+color = Color(0.0901961, 0.0705882, 0.184314, 1)
 
-[node name="Panel" type="PanelContainer" parent="."]
-layout_mode = 0
-offset_left = 150.0
-offset_top = 90.0
-offset_right = 1130.0
-offset_bottom = 710.0
+[node name="Stages" type="Control" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
 mouse_filter = 2
-
-[node name="Margins" type="MarginContainer" parent="Panel"]
-layout_mode = 2
-theme_override_constants/margin_left = 24
-theme_override_constants/margin_top = 18
-theme_override_constants/margin_right = 24
-theme_override_constants/margin_bottom = 18
-
-[node name="Content" type="VBoxContainer" parent="Panel/Margins"]
-layout_mode = 2
-theme_override_constants/separation = 12
-
-[node name="Title" type="Label" parent="Panel/Margins/Content"]
-layout_mode = 2
-theme_override_colors/font_color = Color(1, 1, 1, 1)
-theme_override_font_sizes/font_size = 38
-text = "Podio final"
-horizontal_alignment = 1
-
-[node name="Subtitle" type="Label" parent="Panel/Margins/Content"]
-layout_mode = 2
-theme_override_colors/font_color = Color(0.788235, 0.65098, 1, 1)
-theme_override_font_sizes/font_size = 19
-text = "Puntuación acumulada de la actividad"
-horizontal_alignment = 1
-
-[node name="Separator" type="HSeparator" parent="Panel/Margins/Content"]
-layout_mode = 2
-
-[node name="Entries" type="VBoxContainer" parent="Panel/Margins/Content"]
-layout_mode = 2
-size_flags_vertical = 3
-theme_override_constants/separation = 12

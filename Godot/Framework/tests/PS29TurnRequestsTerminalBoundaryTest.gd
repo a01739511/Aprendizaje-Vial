@@ -52,14 +52,14 @@ func _run_after_completed_round() -> bool:
 	await process_frame
 	var connector = host.get_active_connector()
 	_connect_turn_observers(host, connector)
-	host.get_active_connector().submit_multiplayer_result(_result(["P1", "P2"], [1, 0]))
+	host.get_active_connector().submit_multiplayer_result(_result(["P1", "P2"], [4, 3]))
 	await process_frame
 	var active_before_request := host.get_active_player_id()
 	_turn_request_count = 0
 	_active_player_change_count = 0
 	if not _require(host.is_round_complete(), "round is terminal before turn request"):
 		return false
-	if not _require(connector.request_next_turn(), "connector can submit a post-result request"):
+	if not _require(not connector.request_next_turn(), "connector rejects a post-result request"):
 		return false
 	if not _require(host.get_active_player_id() == active_before_request, "completed round keeps active player"):
 		return false
@@ -88,7 +88,7 @@ func _run_after_cancel() -> bool:
 		return false
 	_turn_request_count = 0
 	_active_player_change_count = 0
-	if not _require(connector.request_next_turn(), "connector can submit a post-cancel request"):
+	if not _require(not connector.request_next_turn(), "connector rejects a post-cancel request"):
 		return false
 	if not _require(host.get_active_player_id() == active_before_cancel, "cancelled activity keeps active player"):
 		return false

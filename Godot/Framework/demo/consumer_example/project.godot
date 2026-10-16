@@ -1,10 +1,16 @@
-; Clean consumer project with only the installed shared add-on and its own demo scenes.
+; Engine configuration file.
+; It's best edited using the editor UI and not directly,
+; since the parameters that go here are not all obvious.
+;
+; Format:
+;   [section] ; section goes between []
+;   param=value ; assign values to parameters
 
 config_version=5
 
 [application]
 
-config/name="Vial Framework Consumer Example"
+config/name="Vial Framework Controller"
 run/main_scene="res://scenes/Main.tscn"
 config/features=PackedStringArray("4.7")
 
@@ -21,3 +27,4 @@ window/stretch/aspect="expand"
 
 renderer/rendering_method="gl_compatibility"
 renderer/rendering_method.mobile="gl_compatibility"
+environment/defaults/default_clear_color=Color(1, 1, 1, 1)

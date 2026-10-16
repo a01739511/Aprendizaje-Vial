@@ -61,7 +61,6 @@ func _run_texture_resolution() -> bool:
 	var reward_three = reward_scene.instantiate()
 	for reward in [reward_one, reward_two, reward_three]:
 		reward.transition_duration = 0.08
-		reward.hold_duration = 0.08
 		root.add_child(reward)
 	reward_one.bind_to_host(host, "P1")
 	reward_two.bind_to_host(host, "P2")
@@ -113,19 +112,17 @@ func _run_team_assignments() -> bool:
 	for player_id in ["P1", "P2", "P3", "P4"]:
 		var reward = reward_scene.instantiate()
 		reward.transition_duration = 0.08
-		reward.hold_duration = 0.08
 		root.add_child(reward)
 		reward.bind_to_host(host, player_id)
 		rewards.append(reward)
-	host.get_active_connector().submit_multiplayer_result(_result(["TEAM_RIGHT", "TEAM_LEFT"], [5, 0]))
-	if not _require(rewards[0].is_reward_active() and rewards[3].is_reward_active(), "positive team points trigger each existing teammate"):
-		return false
-	if not _require(not rewards[1].is_reward_active() and not rewards[2].is_reward_active(), "zero-point team emits no reward"):
-		return false
+	host.get_active_connector().submit_multiplayer_result(_result(["TEAM_RIGHT", "TEAM_LEFT"], [4, 1]))
+	for reward in rewards:
+		if not _require(reward.is_reward_active(), "each ranked team receives a reward assignment"):
+			return false
 	if not _require(rewards[0].get_character_texture() == texture_one and rewards[3].get_character_texture() == texture_four, "team rewards resolve each member texture"):
 		return false
 	var scores = host.get_accumulated_scores()
-	if not _require(scores.get_total("TEAM_RIGHT").points == 5 and scores.get_total("TEAM_LEFT").points == 0, "Host applies team score independently of reward"):
+	if not _require(scores.get_total("TEAM_RIGHT").points == 4 and scores.get_total("TEAM_LEFT").points == 1, "Host applies team score independently of reward"):
 		return false
 	return true
 

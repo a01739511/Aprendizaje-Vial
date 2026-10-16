@@ -37,18 +37,18 @@ func _run_contract() -> void:
 		var team_result := MultiplayerRoundResultType.new()
 		var right_entry := ScoreEntryType.new()
 		right_entry.recipient_id = TEAM_RIGHT_ID
-		right_entry.points = 5
+		right_entry.points = 4
 		team_result.entries.append(right_entry)
 		var left_entry := ScoreEntryType.new()
 		left_entry.recipient_id = TEAM_LEFT_ID
-		left_entry.points = 7
+		left_entry.points = 3
 		team_result.entries.append(left_entry)
 		team_host.get_active_connector().submit_multiplayer_result(team_result)
 		await process_frame
 		var team_scores = team_host.get_accumulated_scores()
-		if not _require(team_scores.get_total(TEAM_RIGHT_ID).points == 5, "right team receives its result delta"):
+		if not _require(team_scores.get_total(TEAM_RIGHT_ID).points == 4, "right team receives its final result delta"):
 			return
-		if not _require(team_scores.get_total(TEAM_LEFT_ID).points == 7, "left team receives its result delta"):
+		if not _require(team_scores.get_total(TEAM_LEFT_ID).points == 3, "left team receives its final result delta"):
 			return
 
 	print("PS13_APPLY_RECIPIENT_SCORES_GREEN")

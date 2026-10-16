@@ -58,20 +58,8 @@ horizontal_alignment = 1
 [node name="Separator" type="HSeparator" parent="Panel/Margins/Content"]
 layout_mode = 2
 
-[node name="ScoreGrid" type="GridContainer" parent="Panel/Margins/Content"]
+[node name="ScoreGrid" type="Control" parent="Panel/Margins/Content"]
 layout_mode = 2
 size_flags_vertical = 3
-columns = 4
-theme_override_constants/h_separation = 18
-theme_override_constants/v_separation = 14
-
-[node name="Actions" type="HBoxContainer" parent="Panel/Margins/Content"]
-layout_mode = 2
-alignment = 2
-
-[node name="Continue" type="Button" parent="Panel/Margins/Content/Actions"]
-custom_minimum_size = Vector2(190, 54)
-layout_mode = 2
-theme_override_colors/font_color = Color(1, 1, 1, 1)
-theme_override_font_sizes/font_size = 22
-text = "Continuar"
+mouse_filter = 2
+clip_contents = true
