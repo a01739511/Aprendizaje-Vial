@@ -35,11 +35,40 @@ data class IndividualPlacePopupState(
     val levels: List<IndividualLevelState>
 )
 
+/** Aggregate individual progress across every place in the manifest. */
+data class IndividualOverallProgress(
+    val approvedLevels: Int,
+    val totalLevels: Int
+) {
+    val fraction: Float
+        get() = approvedLevels.toFloat() / totalLevels
+
+    init {
+        require(totalLevels > 0) { "Total individual levels must be positive." }
+        require(approvedLevels in 0..totalLevels) {
+            "Approved individual levels must be within the manifest total."
+        }
+    }
+}
+
 /** Android-owned unlock, level selection and launch rules for the individual map. */
 class IndividualPlaceProgression(
     val manifest: IndividualPlaceManifest,
     val progress: IndividualProgress
 ) {
+    /** Counts approved levels across all places, independent of difficulty or zone. */
+    fun overallProgress(): IndividualOverallProgress {
+        val completedByPlace = progress.snapshot()
+        val totalLevels = manifest.places.sumOf { place -> place.levels.size }
+        val approvedLevels = manifest.places.sumOf { place ->
+            (completedByPlace[place.placeId] ?: 0).coerceIn(0, place.levels.size)
+        }
+        return IndividualOverallProgress(
+            approvedLevels = approvedLevels,
+            totalLevels = totalLevels
+        )
+    }
+
     fun maxLevelCompleted(placeId: String): Int =
         manifest.place(placeId)?.let { place ->
             progress.maxLevelCompleted(place.placeId).coerceIn(0, place.levels.size)

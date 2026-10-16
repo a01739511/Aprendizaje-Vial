@@ -22,11 +22,16 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -53,6 +58,7 @@ import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
 import androidx.compose.ui.graphics.drawscope.withTransform
@@ -71,6 +77,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import android.os.Trace
@@ -94,6 +101,7 @@ import mx.tec.a01739511.aprendizajevial.core.animation.AnimationProfileProvider
 import mx.tec.a01739511.aprendizajevial.core.navigation.AppRoute
 import mx.tec.a01739511.aprendizajevial.core.performance.MapDiagnosticGestureState
 import mx.tec.a01739511.aprendizajevial.core.performance.BaselineVisualState
+import mx.tec.a01739511.aprendizajevial.core.places.IndividualOverallProgress
 import mx.tec.a01739511.aprendizajevial.core.places.IndividualPlaceProgression
 import mx.tec.a01739511.aprendizajevial.core.progress.IndividualProgress
 import mx.tec.a01739511.aprendizajevial.core.progress.InMemoryIndividualProgressStore
@@ -843,6 +851,7 @@ fun IndividualMapScreen(
             IndividualMapChrome(
                 responsive = responsive,
                 onBack = onBack,
+                overallProgress = effectivePlaceProgression.overallProgress(),
                 musicEnabled = musicEnabled,
                 onMusicToggle = onMusicToggle,
                 animationProfile = animationProfile,
@@ -1154,6 +1163,7 @@ fun individualMapChromeSpec(showChrome: Boolean): IndividualMapChromeSpec =
 private fun BoxScope.IndividualMapChrome(
     responsive: mx.tec.a01739511.aprendizajevial.ui.theme.AppResponsiveMetrics,
     onBack: () -> Unit,
+    overallProgress: IndividualOverallProgress,
     musicEnabled: Boolean,
     onMusicToggle: () -> Unit,
     animationProfile: AnimationProfile,
@@ -1163,7 +1173,10 @@ private fun BoxScope.IndividualMapChrome(
     musicToggleTag: String
 ) {
     val chromeInset = responsive.chromeEdgeInset()
-    Box(
+    val backButtonSize = if (responsive.isCompact) 44.dp else 58.dp
+    val progressBadgeWidth = if (responsive.isCompact) 76.dp else 100.dp
+    val sideGap = if (responsive.isCompact) 8.dp else 12.dp
+    BoxWithConstraints(
         modifier = Modifier
             .align(Alignment.TopCenter)
             .fillMaxWidth()
@@ -1174,15 +1187,19 @@ private fun BoxScope.IndividualMapChrome(
             )
             .height(if (responsive.isCompact) 44.dp else 56.dp)
     ) {
+        val titleMaxWidth = (
+            maxWidth - (maxOf(backButtonSize, progressBadgeWidth) + sideGap) * 2f
+        ).coerceAtLeast(160.dp)
         AdoBackButton(
             onClick = onBack,
             modifier = Modifier.align(Alignment.CenterStart),
-            buttonSize = if (responsive.isCompact) 44.dp else 58.dp,
+            buttonSize = backButtonSize,
             iconSize = if (responsive.isCompact) 26.dp else 34.dp
         )
         Surface(
             modifier = Modifier
                 .align(Alignment.Center)
+                .widthIn(max = titleMaxWidth)
                 .height(
                     titleLayout?.titleHeightDp?.dp
                         ?: if (responsive.isCompact) 40.dp else 52.dp
@@ -1198,10 +1215,17 @@ private fun BoxScope.IndividualMapChrome(
                     text = "MAPA INDIVIDUAL",
                     color = AdoPurpleDeep,
                     fontSize = if (responsive.isCompact) 22.sp else 30.sp,
-                    fontWeight = FontWeight.ExtraBold
+                    fontWeight = FontWeight.ExtraBold,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
                 )
             }
         }
+        IndividualMapOverallProgressBadge(
+            progress = overallProgress,
+            isCompact = responsive.isCompact,
+            modifier = Modifier.align(Alignment.CenterEnd)
+        )
     }
     if (musicToggleOwner == IndividualMapChromeControlOwner.GUI_CHROME) {
         Surface(
@@ -1232,6 +1256,76 @@ private fun BoxScope.IndividualMapChrome(
                 iconSize = (responsive.utilityButtonSize.value * .44f)
                     .coerceIn(32f, 46f)
                     .dp
+            )
+        }
+    }
+}
+
+@Composable
+private fun IndividualMapOverallProgressBadge(
+    progress: IndividualOverallProgress,
+    isCompact: Boolean,
+    modifier: Modifier = Modifier
+) {
+    Surface(
+        modifier = modifier
+            .size(
+                width = if (isCompact) 76.dp else 100.dp,
+                height = if (isCompact) 38.dp else 46.dp
+            )
+            .semantics(mergeDescendants = true) {
+                contentDescription = "Progreso general de niveles individuales"
+                stateDescription = progress.approvedLevels.toString() + " de " +
+                    progress.totalLevels + " niveles aprobados"
+            }
+            .testTag("individual-map-overall-progress"),
+        shape = RoundedCornerShape(if (isCompact) 12.dp else 16.dp),
+        color = AdoWhite.copy(alpha = .96f),
+        border = BorderStroke(1.dp, AdoPurpleDeep.copy(alpha = .24f))
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(horizontal = if (isCompact) 6.dp else 8.dp),
+            horizontalArrangement = Arrangement.Center,
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Canvas(modifier = Modifier.size(if (isCompact) 16.dp else 22.dp)) {
+                val strokeWidth = size.minDimension * .14f
+                val inset = strokeWidth / 2f
+                val arcSize = Size(
+                    width = size.width - strokeWidth,
+                    height = size.height - strokeWidth
+                )
+                val arcTopLeft = Offset(inset, inset)
+                drawArc(
+                    color = AdoPurpleLight.copy(alpha = .7f),
+                    startAngle = -90f,
+                    sweepAngle = 360f,
+                    useCenter = false,
+                    topLeft = arcTopLeft,
+                    size = arcSize,
+                    style = Stroke(width = strokeWidth)
+                )
+                if (progress.fraction > 0f) {
+                    drawArc(
+                        color = AdoPurpleDeep,
+                        startAngle = -90f,
+                        sweepAngle = 360f * progress.fraction,
+                        useCenter = false,
+                        topLeft = arcTopLeft,
+                        size = arcSize,
+                        style = Stroke(width = strokeWidth)
+                    )
+                }
+            }
+            Spacer(modifier = Modifier.width(if (isCompact) 5.dp else 7.dp))
+            Text(
+                text = progress.approvedLevels.toString() + "/" + progress.totalLevels,
+                color = AdoPurpleDeep,
+                fontSize = if (isCompact) 13.sp else 16.sp,
+                fontWeight = FontWeight.ExtraBold,
+                maxLines = 1
             )
         }
     }
