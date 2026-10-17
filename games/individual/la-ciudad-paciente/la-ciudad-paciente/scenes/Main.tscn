@@ -6,6 +6,10 @@
 [ext_resource type="Script" uid="uid://d3m0jete47lef" path="res://scripts/road_events.gd" id="5_c01mt"]
 [ext_resource type="Script" uid="uid://bjoftb704d1sk" path="res://scripts/hud.gd" id="5_vcsgt"]
 [ext_resource type="PackedScene" uid="uid://wfb3xfftbgiw" path="res://scenes/crosswalk.tscn" id="6_c01mt"]
+[ext_resource type="Texture2D" uid="uid://bnwwykt03wq6i" path="res://assets/building_01.svg" id="7_building"]
+[ext_resource type="Texture2D" uid="uid://dewppnksyapqv" path="res://assets/car.svg" id="8_car"]
+[ext_resource type="Texture2D" uid="uid://cdta4o1ngiv8j" path="res://assets/road_perspective.svg" id="9_road"]
+[ext_resource type="Texture2D" uid="uid://cfr5oe6bxjs2n" path="res://assets/tree_01.svg" id="10_tree"]
 
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_bbgru"]
 bg_color = Color(0.5308289, 0.61309105, 0.58821416, 1)
@@ -51,6 +55,21 @@ shadow_color = Color(0, 0, 0, 0.16862746)
 shadow_size = 3
 shadow_offset = Vector2(2, 2)
 
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_brake_hint"]
+bg_color = Color(0.78431374, 0.7294118, 0.8509804, 1)
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 2
+border_color = Color(0.24313726, 0.10980392, 0.4, 1)
+corner_radius_top_left = 12
+corner_radius_top_right = 12
+corner_radius_bottom_right = 12
+corner_radius_bottom_left = 12
+shadow_color = Color(0, 0, 0, 0.16)
+shadow_size = 3
+shadow_offset = Vector2(2, 2)
+
 [node name="Main" type="Node2D" unique_id=366282197]
 script = ExtResource("1_elqb8")
 
@@ -58,9 +77,92 @@ script = ExtResource("1_elqb8")
 custom_minimum_size = Vector2(1280, 720)
 offset_right = 40.0
 offset_bottom = 40.0
-color = Color(0.6160069, 0.19536158, 0.9932435, 1)
+color = Color(0.55, 0.76, 0.96, 1)
+
+[node name="Ground" type="ColorRect" parent="." unique_id=1128775536]
+offset_top = 365.0
+offset_right = 1280.0
+offset_bottom = 720.0
+color = Color(0.49, 0.69, 0.38, 1)
+
+[node name="BuildingLeft" type="Sprite2D" parent="." unique_id=591147512]
+z_index = 2
+position = Vector2(62, 440)
+scale = Vector2(0.2, 0.3)
+texture = ExtResource("7_building")
+
+[node name="BuildingRight" type="Sprite2D" parent="." unique_id=138195411]
+z_index = 2
+position = Vector2(1215, 440)
+scale = Vector2(0.2, 0.3)
+texture = ExtResource("7_building")
+flip_h = true
+
+[node name="BuildingLeft2" type="Sprite2D" parent="." unique_id=1180980498]
+z_index = 2
+position = Vector2(62, 680)
+scale = Vector2(0.2, 0.3)
+texture = ExtResource("7_building")
+
+[node name="BuildingRight2" type="Sprite2D" parent="." unique_id=929197820]
+z_index = 2
+position = Vector2(1215, 680)
+scale = Vector2(0.2, 0.3)
+texture = ExtResource("7_building")
+flip_h = true
+
+[node name="BuildingLeft3" type="Sprite2D" parent="." unique_id=1951241238]
+z_index = 2
+position = Vector2(62, 560)
+scale = Vector2(0.2, 0.3)
+texture = ExtResource("7_building")
+
+[node name="BuildingRight3" type="Sprite2D" parent="." unique_id=1270027946]
+z_index = 2
+position = Vector2(1215, 560)
+scale = Vector2(0.2, 0.3)
+texture = ExtResource("7_building")
+flip_h = true
+
+[node name="TreeLeft" type="Sprite2D" parent="." unique_id=1993002554]
+top_level = true
+z_index = 2
+position = Vector2(412, 400)
+scale = Vector2(0.18, 0.18)
+texture = ExtResource("10_tree")
+
+[node name="TreeRight" type="Sprite2D" parent="." unique_id=1132018660]
+z_index = 2
+position = Vector2(980, 400)
+scale = Vector2(0.18, 0.18)
+texture = ExtResource("10_tree")
+
+[node name="TreeLeft2" type="Sprite2D" parent="." unique_id=1929250031]
+z_index = 2
+position = Vector2(300, 640)
+scale = Vector2(0.18, 0.18)
+texture = ExtResource("10_tree")
+
+[node name="TreeRight2" type="Sprite2D" parent="." unique_id=1184033589]
+z_index = 2
+position = Vector2(980, 640)
+scale = Vector2(0.18, 0.18)
+texture = ExtResource("10_tree")
+
+[node name="TreeLeft3" type="Sprite2D" parent="." unique_id=1438009883]
+z_index = 2
+position = Vector2(300, 520)
+scale = Vector2(0.18, 0.18)
+texture = ExtResource("10_tree")
+
+[node name="TreeRight3" type="Sprite2D" parent="." unique_id=1120216977]
+z_index = 2
+position = Vector2(980, 520)
+scale = Vector2(0.18, 0.18)
+texture = ExtResource("10_tree")
 
 [node name="Road" type="ColorRect" parent="." unique_id=951969974]
+visible = false
 custom_minimum_size = Vector2(700, 720)
 offset_left = 290.0
 offset_right = 990.0
@@ -115,21 +217,66 @@ offset_right = 350.0
 offset_bottom = 721.0
 
 [node name="RoadEdgeLeft" type="ColorRect" parent="." unique_id=1020981608]
+visible = false
 offset_left = 245.0
 offset_right = 290.0
 offset_bottom = 720.0
 
 [node name="RoadEdgeRight" type="ColorRect" parent="." unique_id=1179679162]
+visible = false
 offset_left = 990.0
 offset_right = 1035.0
 offset_bottom = 720.0
+
+[node name="PerspectiveRoad" type="Sprite2D" parent="." unique_id=1496200265]
+position = Vector2(640, 430)
+scale = Vector2(0.72, 0.72)
+texture = ExtResource("9_road")
+
+[node name="PerspectiveMarkings" type="Node2D" parent="." unique_id=1546466982]
+
+[node name="Dash1" type="Polygon2D" parent="PerspectiveMarkings" unique_id=127858965]
+position = Vector2(640, 385)
+color = Color(0.99215686, 0.9647059, 0.94509804, 1)
+polygon = PackedVector2Array(-11, -20, 11, -20, 11, 20, -11, 20)
+
+[node name="Dash2" type="Polygon2D" parent="PerspectiveMarkings" unique_id=647458176]
+position = Vector2(640, 445)
+color = Color(0.99215686, 0.9647059, 0.94509804, 1)
+polygon = PackedVector2Array(-11, -20, 11, -20, 11, 20, -11, 20)
+
+[node name="Dash3" type="Polygon2D" parent="PerspectiveMarkings" unique_id=1454862330]
+position = Vector2(640, 505)
+color = Color(0.99215686, 0.9647059, 0.94509804, 1)
+polygon = PackedVector2Array(-11, -20, 11, -20, 11, 20, -11, 20)
+
+[node name="Dash4" type="Polygon2D" parent="PerspectiveMarkings" unique_id=649293585]
+position = Vector2(640, 565)
+color = Color(0.99215686, 0.9647059, 0.94509804, 1)
+polygon = PackedVector2Array(-11, -20, 11, -20, 11, 20, -11, 20)
+
+[node name="Dash5" type="Polygon2D" parent="PerspectiveMarkings" unique_id=189154553]
+position = Vector2(640, 625)
+color = Color(0.99215686, 0.9647059, 0.94509804, 1)
+polygon = PackedVector2Array(-11, -20, 11, -20, 11, 20, -11, 20)
+
+[node name="Dash6" type="Polygon2D" parent="PerspectiveMarkings" unique_id=1474506995]
+position = Vector2(640, 685)
+color = Color(0.99215686, 0.9647059, 0.94509804, 1)
+polygon = PackedVector2Array(-11, -20, 11, -20, 11, 20, -11, 20)
 
 [node name="Player" type="ColorRect" parent="." unique_id=84416949]
 offset_left = 572.0
 offset_top = 570.0
 offset_right = 672.0
 offset_bottom = 710.0
+color = Color(1, 1, 1, 0)
 script = ExtResource("2_rvslj")
+
+[node name="PlayerVisual" type="Sprite2D" parent="." unique_id=1392511040]
+position = Vector2(622, 565)
+scale = Vector2(0.3, 0.3)
+texture = ExtResource("8_car")
 
 [node name="CrosswalkWarning" type="Label" parent="." unique_id=657343131]
 visible = false
@@ -224,6 +371,25 @@ offset_right = 200.0
 offset_bottom = 98.0
 theme_override_font_sizes/font_size = 32
 text = "x 1.0"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="BrakeHint" type="Panel" parent="HUD" unique_id=371070748]
+offset_left = 24.0
+offset_top = 635.0
+offset_right = 344.0
+offset_bottom = 700.0
+theme_override_styles/panel = SubResource("StyleBoxFlat_brake_hint")
+
+[node name="BrakeInstruction" type="Label" parent="HUD/BrakeHint" unique_id=1078655394]
+layout_mode = 0
+offset_left = 10.0
+offset_top = 6.0
+offset_right = 310.0
+offset_bottom = 59.0
+theme_override_colors/font_color = Color(0.24313726, 0.10980392, 0.4, 1)
+theme_override_font_sizes/font_size = 16
+text = "PRESIONA LA PANTALLA PARA FRENAR"
 horizontal_alignment = 1
 vertical_alignment = 1
 
