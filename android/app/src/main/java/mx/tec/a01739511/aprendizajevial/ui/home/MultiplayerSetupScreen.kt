@@ -1898,18 +1898,16 @@ private fun MiniGameRandomScreen(
     ) {
         val horizontalSpacing = 16.dp
         val verticalSpacing = 16.dp
-        val reelRows = when {
-            reelCount <= 3 -> listOf(reelIndexes)
-            reelCount == 4 -> listOf(reelIndexes.take(2), reelIndexes.drop(2))
-            else -> reelIndexes.chunked(3)
-        }
-        val columnCount = reelRows.maxOfOrNull { it.size } ?: 1
         val rowWidth = maxWidth * .86f
-        val squareWidth = ((rowWidth - horizontalSpacing * (columnCount - 1)) / columnCount)
-            .coerceAtLeast(1.dp)
-        val squareHeight = ((maxHeight * .78f - verticalSpacing * (reelRows.size - 1)) / reelRows.size)
-            .coerceAtLeast(1.dp)
-        val squareSize = minOf(squareWidth, squareHeight, 320.dp) * .8f
+        val maxGridHeight = maxHeight * if (reelCount <= 2) .80f else .90f
+        val layout = (1..reelCount).map { columns ->
+            val rows = (reelCount + columns - 1) / columns
+            val squareWidth = (rowWidth - horizontalSpacing * (columns - 1)) / columns
+            val squareHeight = (maxGridHeight - verticalSpacing * (rows - 1)) / rows
+            Triple(columns, rows, minOf(squareWidth, squareHeight).coerceAtLeast(1.dp))
+        }.maxByOrNull { it.third } ?: Triple(1, 1, 1.dp)
+        val reelRows = reelIndexes.chunked(layout.first)
+        val squareSize = layout.third
 
         Column(
             modifier = Modifier.fillMaxWidth(),
