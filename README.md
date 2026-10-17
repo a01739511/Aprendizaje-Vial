@@ -28,30 +28,32 @@ Aprendizaje-Vial/
 
 Android e iOS no comparten UI ni archivos de build. Cualquier motor, regla de juego, contrato o asset que realmente sea multiplataforma podrá vivir en una futura carpeta `shared/`; no se crea esa capa hasta que exista una implementación real que deba compartirse.
 
-## Regla de trabajo por plataforma
+## Regla de Git
 
-`git pull` y `git push` operan sobre el repositorio completo, no sobre una subcarpeta. La plataforma se identifica por la ruta que modifica y por el prefijo de la rama o del commit:
+`main` es la única rama de trabajo y publicación por defecto para todo el repositorio. No se crean ramas por plataforma (`android/<tema>`, `ios/<tema>`) ni ramas nuevas. Solo se usa otra rama si el usuario la nombra explícitamente en la solicitud actual. La plataforma se identifica por las rutas modificadas y el prefijo del commit, nunca por la rama:
 
-- Android: rutas bajo `android/`; ramas `android/<tema>`; commits `android: ...`.
-- iOS: rutas bajo `ios/`; ramas `ios/<tema>`; commits `ios: ...`.
-- Raíz: solo documentación, reglas del repositorio o CI compartida.
+- Android: rutas bajo `android/`; commits `android: ...`.
+- iOS: rutas bajo `ios/`; commits `ios: ...`.
+- Raíz: documentación, reglas del repositorio o CI compartida.
 
-Un agente de Android debe hacer pull desde la raíz del repositorio, trabajar únicamente en `android/` y añadir únicamente ese árbol:
+Antes de trabajar, verifica el repositorio y actualiza la referencia de `origin/main`. Si el checkout activo no está limpio y actualizado con `origin/main`, conserva sus cambios y sigue [`AGENTS.md`](AGENTS.md) para trabajar en un checkout limpio basado en `main`.
+
+Un agente de Android trabaja únicamente en `android/`, añade solo ese árbol y publica explícitamente a `main`:
 
 ```powershell
-git pull --ff-only origin main
+git fetch origin
 git add android
 git commit -m "android: describe el cambio"
-git push origin HEAD
+git push origin HEAD:main
 ```
 
-Un agente de iOS usa exactamente el mismo flujo, cambiando `android` por `ios` y el prefijo del commit:
+Un agente de iOS usa el mismo flujo, cambiando `android` por `ios` y el prefijo del commit:
 
 ```powershell
-git pull --ff-only origin main
+git fetch origin
 git add ios
 git commit -m "ios: describe el cambio"
-git push origin HEAD
+git push origin HEAD:main
 ```
 
 Si se necesita descargar solo una plataforma, Git permite sparse checkout; sigue siendo un checkout del repositorio, no un pull de una carpeta:
