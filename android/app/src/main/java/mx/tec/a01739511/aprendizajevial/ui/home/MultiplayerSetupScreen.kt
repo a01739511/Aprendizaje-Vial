@@ -908,7 +908,10 @@ private fun MiniGameListScreenImpl(
         setupCatalog = setupCatalog
     )
     val selectionLimit = rounds.takeIf { it in validRoundOptions } ?: 0
-    var showRandomScreen by rememberSaveable { mutableStateOf(false) }
+    // Keep this transient: the selector's SaveableStateHolder retains its
+    // saveable values while Godot is active, but the random reel must not be
+    // restored when the player returns from gameplay.
+    var showRandomScreen by remember { mutableStateOf(false) }
     val availableMiniGameIds = availableMiniGames.map { it.id }.toSet()
     val gameSignature = availableMiniGames.joinToString(separator = "|") { it.id }
     var randomSeed by rememberSaveable(gameSignature, rounds) {
@@ -968,10 +971,16 @@ private fun MiniGameListScreenImpl(
                         requiredCount = selectionLimit
                     )
                     onSelectedMiniGameIdsChange(randomSelectionState.selectedIds)
-                    randomSeed += 1L
-                    onRandomScreenVisibilityChanged(false)
-                    showRandomScreen = false
-                    if (randomSelectionState.canPlay) onPlay()
+                    if (randomSelectionState.canPlay) {
+                        // Keep the reel and hidden shared chrome in place until
+                        // the platform transition has covered it and navigates
+                        // to Godot. This avoids a full selector remount on the
+                        // frame where random mode hands off to gameplay.
+                        onPlay()
+                    } else {
+                        onRandomScreenVisibilityChanged(false)
+                        showRandomScreen = false
+                    }
                 },
                 artworkProvider = artworkProvider,
                 modifier = modifier
@@ -1063,6 +1072,9 @@ private fun MiniGameListScreenImpl(
                         MiniGameRandomButton(
                             enabled = selectionLimit > 0 && !gameplayPending,
                             onClick = {
+                                // Advance before mounting the reel, never while
+                                // it is visible during the gameplay handoff.
+                                randomSeed += 1L
                                 onRandomScreenVisibilityChanged(true)
                                 showRandomScreen = true
                             },
@@ -2206,7 +2218,7 @@ private fun SetupChoiceCard(
                                 .height(if (compact) 24.dp else 28.dp)
                                 .interactiveClickable(onClick = subtitleAction)
                                 .semantics {
-                                    contentDescription = "Personalizar nombres de jugadores"
+                                    contentDescription = "Nombres de jugadores"
                                 }
                                 .testTag("setup-edit-player-names"),
                             shape = RoundedCornerShape(50),
@@ -2214,7 +2226,7 @@ private fun SetupChoiceCard(
                         ) {
                             Box(contentAlignment = Alignment.Center) {
                                 Text(
-                                    text = "Personalizar",
+                                    text = "Nombres",
                                     color = AdoWhite,
                                     fontFamily = SetupFont,
                                     fontWeight = FontWeight.ExtraBold,
