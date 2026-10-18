@@ -27,9 +27,11 @@ func _process(delta: float) -> void:
 		var tree_depth = clamp((tree.position.y - 370.0) / 350.0, 0.0, 1.0)
 		var side = -1.0 if tree.name.begins_with("TreeLeft") else 1.0
 		var tree_scale = 0.10 + tree_depth * 0.13
-		var road_half_width = 90.0 + tree_depth * 550.0
+		var road_half_width = (90.0 + tree_depth * 550.0) * 0.9444
+		var sidewalk_width = 8.0 + tree_depth * 20.0
 		var tree_radius = 627.0 * tree_scale
-		tree.position.x = 640.0 + side * (road_half_width + tree_radius)
+		var sidewalk_tree_gap = 12.0
+		tree.position.x = 640.0 + side * (road_half_width + sidewalk_width + sidewalk_tree_gap + tree_radius)
 		tree.scale = Vector2.ONE * tree_scale
 		tree.offset = Vector2(0.0, -627.0)
 
@@ -43,9 +45,10 @@ func _process(delta: float) -> void:
 		var side = -1.0 if building.name.begins_with("BuildingLeft") else 1.0
 		# Empiezan pequeños en el horizonte y aumentan de tamaño al acercarse.
 		var building_scale = 0.12 + building_depth * 0.26
-		var road_half_width = 90.0 + building_depth * 550.0
+		var road_half_width = (90.0 + building_depth * 550.0) * 0.9444
+		var sidewalk_width = 8.0 + building_depth * 20.0
 		var building_half_width = building.texture.get_width() * building_scale * 0.5
 		var road_clearance = 20.0
-		building.position.x = 640.0 + side * (road_half_width + building_half_width + road_clearance)
+		building.position.x = 640.0 + side * (road_half_width + sidewalk_width + building_half_width + road_clearance)
 		building.scale = Vector2(building_scale, building_scale * 1.2)
 		building.offset = Vector2(0.0, -building.texture.get_height() * 0.5)
