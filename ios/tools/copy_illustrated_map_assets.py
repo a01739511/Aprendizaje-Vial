@@ -130,7 +130,7 @@ def build_inventory(repo_root, staging_directory, android_root=None):
 
     if source_manifest.get("schemaVersion") != 1:
         raise ValueError("unsupported illustrated-map manifest schema")
-    if source_manifest.get("mapVersion") != "individual-terra-illustrated-v4":
+    if source_manifest.get("mapVersion") != "individual-terra-illustrated-v5":
         raise ValueError("unexpected illustrated map version")
     if (source_manifest.get("worldWidth"), source_manifest.get("worldHeight")) != (19456, 12288):
         raise ValueError("unexpected illustrated world dimensions")

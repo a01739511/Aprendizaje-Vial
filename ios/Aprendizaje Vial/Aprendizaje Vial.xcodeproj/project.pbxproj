@@ -131,9 +131,11 @@
 			isa = PBXNativeTarget;
 			buildConfigurationList = 46F258713049E7C20055CF9C /* Build configuration list for PBXNativeTarget "Aprendizaje Vial" */;
 			buildPhases = (
+				A70000000000000000000001 /* Prepare Godot iOS runtime */,
 				46F258623049E7C10055CF9C /* Sources */,
 				46F258633049E7C10055CF9C /* Frameworks */,
 				46F258643049E7C10055CF9C /* Resources */,
+				A70000000000000000000002 /* Embed Godot iOS data pack */,
 			);
 			buildRules = (
 			);
@@ -254,6 +256,53 @@
 /* End PBXResourcesBuildPhase section */
 
 /* Begin PBXShellScriptBuildPhase section */
+		A70000000000000000000001 /* Prepare Godot iOS runtime */ = {
+			isa = PBXShellScriptBuildPhase;
+			alwaysOutOfDate = 1;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			inputFileListPaths = (
+			);
+			inputPaths = (
+				"$(SRCROOT)/../tools/prepare_godot_ios_runtime.sh",
+				"$(SRCROOT)/../tools/build_godot_ios_simulator_arm64.sh",
+				"$(SRCROOT)/../tools/patch_godot_ios_pack.py",
+				"$(SRCROOT)/Aprendizaje Vial/GodotProtocolBridge.gd",
+				"$(SRCROOT)/../../android/app/src/main/assets/godot/la-ciudad-paciente.pck",
+			);
+			name = "Prepare Godot iOS runtime";
+			outputFileListPaths = (
+			);
+			outputPaths = (
+				"$(DERIVED_FILE_DIR)/GodotRuntime/libgodot.a",
+				"$(DERIVED_FILE_DIR)/GodotRuntime/libMoltenVK.a",
+				"$(DERIVED_FILE_DIR)/GodotRuntime/data.pck",
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+			shellPath = /bin/sh;
+			shellScript = "\"${SRCROOT}/../tools/prepare_godot_ios_runtime.sh\"\n";
+		};
+		A70000000000000000000002 /* Embed Godot iOS data pack */ = {
+			isa = PBXShellScriptBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			inputFileListPaths = (
+			);
+			inputPaths = (
+				"$(DERIVED_FILE_DIR)/GodotRuntime/data.pck",
+			);
+			name = "Embed Godot iOS data pack";
+			outputFileListPaths = (
+			);
+			outputPaths = (
+				"$(TARGET_BUILD_DIR)/$(UNLOCALIZED_RESOURCES_FOLDER_PATH)/$(PRODUCT_NAME).pck",
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+			shellPath = /bin/sh;
+			shellScript = "\"${SRCROOT}/../tools/embed_godot_ios_pack.sh\"\n";
+		};
 		A1000000000000000000001D /* Copy app Info.plist for configuration test */ = {
 			isa = PBXShellScriptBuildPhase;
 			buildActionMask = 2147483647;
@@ -447,6 +496,7 @@
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 1;
+				ENABLE_USER_SCRIPT_SANDBOXING = NO;
 				ENABLE_PREVIEWS = YES;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
@@ -459,6 +509,60 @@
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
+				OTHER_LDFLAGS = (
+					"$(inherited)",
+					"-L$(DERIVED_FILE_DIR)/GodotRuntime",
+					"-lgodot",
+					"-lMoltenVK",
+					"-lc++",
+					"-lz",
+					"-lsqlite3",
+					"-framework",
+					"Accelerate",
+					"-framework",
+					"AVFoundation",
+					"-framework",
+					"AudioToolbox",
+					"-framework",
+					"CoreAudio",
+					"-framework",
+					"CoreGraphics",
+					"-framework",
+					"CoreHaptics",
+					"-framework",
+					"CoreImage",
+					"-framework",
+					"CoreMedia",
+					"-framework",
+					"CoreMotion",
+					"-framework",
+					"CoreText",
+					"-framework",
+					"CoreVideo",
+					"-framework",
+					"Foundation",
+					"-framework",
+					"GameController",
+					"-framework",
+					"GLKit",
+					"-framework",
+					"Metal",
+					"-framework",
+					"OpenGLES",
+					"-framework",
+					"QuartzCore",
+					"-framework",
+					"Security",
+					"-framework",
+					"SystemConfiguration",
+					"-framework",
+					"UIKit",
+					"-framework",
+					"VideoToolbox",
+					"-framework",
+					"WebKit",
+				);
+				SWIFT_OBJC_BRIDGING_HEADER = "$(SRCROOT)/Aprendizaje Vial/GodotRuntimeBridge.h";
 				MARKETING_VERSION = 1.0;
 				PRODUCT_BUNDLE_IDENTIFIER = "mx.tec.a01739511.Aprendizaje-Vial";
 				PRODUCT_NAME = "$(TARGET_NAME)";
@@ -479,6 +583,7 @@
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 1;
+				ENABLE_USER_SCRIPT_SANDBOXING = NO;
 				ENABLE_PREVIEWS = YES;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
@@ -491,6 +596,60 @@
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
+				OTHER_LDFLAGS = (
+					"$(inherited)",
+					"-L$(DERIVED_FILE_DIR)/GodotRuntime",
+					"-lgodot",
+					"-lMoltenVK",
+					"-lc++",
+					"-lz",
+					"-lsqlite3",
+					"-framework",
+					"Accelerate",
+					"-framework",
+					"AVFoundation",
+					"-framework",
+					"AudioToolbox",
+					"-framework",
+					"CoreAudio",
+					"-framework",
+					"CoreGraphics",
+					"-framework",
+					"CoreHaptics",
+					"-framework",
+					"CoreImage",
+					"-framework",
+					"CoreMedia",
+					"-framework",
+					"CoreMotion",
+					"-framework",
+					"CoreText",
+					"-framework",
+					"CoreVideo",
+					"-framework",
+					"Foundation",
+					"-framework",
+					"GameController",
+					"-framework",
+					"GLKit",
+					"-framework",
+					"Metal",
+					"-framework",
+					"OpenGLES",
+					"-framework",
+					"QuartzCore",
+					"-framework",
+					"Security",
+					"-framework",
+					"SystemConfiguration",
+					"-framework",
+					"UIKit",
+					"-framework",
+					"VideoToolbox",
+					"-framework",
+					"WebKit",
+				);
+				SWIFT_OBJC_BRIDGING_HEADER = "$(SRCROOT)/Aprendizaje Vial/GodotRuntimeBridge.h";
 				MARKETING_VERSION = 1.0;
 				PRODUCT_BUNDLE_IDENTIFIER = "mx.tec.a01739511.Aprendizaje-Vial";
 				PRODUCT_NAME = "$(TARGET_NAME)";

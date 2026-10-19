@@ -55,7 +55,7 @@ enum AndroidMotionContract {
         "ContentFadeIn": MotionTokenContract(durationMilliseconds: 220),
         "Selection": MotionTokenContract(durationMilliseconds: 220),
         "PopupTransition": MotionTokenContract(durationMilliseconds: 150),
-        "MusicMuteLine": MotionTokenContract(durationMilliseconds: 143),
+        "MusicMuteLine": MotionTokenContract(durationMilliseconds: 300),
         "HomeCornerReentry": MotionTokenContract(durationMilliseconds: 500, distance: 1),
         "MiniGamePlayGuidanceTransition": MotionTokenContract(durationMilliseconds: 220, distance: 32)
     ]
@@ -66,7 +66,8 @@ enum AndroidMotionContract {
 }
 
 enum MotionAnimationPolicy {
-    static let introDuration: TimeInterval = 1.68
+    static let fundacionAdoIntroDurationMilliseconds = 1_680
+    static let introDuration: TimeInterval = Double(fundacionAdoIntroDurationMilliseconds) / 1_000
     static let introHomeFadeDuration: TimeInterval = 0.42
 
     static func movesHomeBackground(profile: MotionProfile, homeVisible: Bool) -> Bool {
@@ -170,14 +171,17 @@ final class IntroPlayback: ObservableObject {
     @Published private(set) var elapsedTime: TimeInterval = 0
 
     let duration: TimeInterval
+    let playbackSpeed: Double
     private let clock: IntroFrameClock
     private var startedAt: TimeInterval?
     private var completion: (() -> Void)?
 
     var presentsFinalWhiteFrame: Bool { phase == .finalWhite }
 
-    init(duration: TimeInterval, clock: IntroFrameClock) {
+    init(duration: TimeInterval, playbackSpeed: Double = 1, clock: IntroFrameClock) {
+        precondition(playbackSpeed.isFinite && playbackSpeed > 0)
         self.duration = max(0, duration)
+        self.playbackSpeed = playbackSpeed
         self.clock = clock
     }
 
@@ -196,7 +200,7 @@ final class IntroPlayback: ObservableObject {
         guard phase == .playing || phase == .finalWhite,
               let startedAt else { return }
 
-        let elapsed = max(0, frameTime - startedAt)
+        let elapsed = max(0, frameTime - startedAt) * playbackSpeed
         guard elapsed >= duration else {
             elapsedTime = elapsed
             return

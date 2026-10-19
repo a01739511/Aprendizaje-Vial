@@ -8,7 +8,7 @@ final class ExecutionCompositionTests: XCTestCase {
     func testMiniGameCatalogMatchesAndroidEntriesAndRejectsDuplicateIDs() {
         let expected = [
             MiniGameDefinition(id: "memorama", title: "Memorama", accentARGB: 0xFF7A45A7, artworkKey: "minigame_memorama"),
-            MiniGameDefinition(id: "carrera-reacciones", title: "Carrera de Reacciones", accentARGB: 0xFF1B2DBA, artworkKey: "minigame_frena_tiempo")
+            MiniGameDefinition(id: "carrera-reacciones", title: "Carrera de Reacciones", accentARGB: 0xFF1B2DBA, artworkKey: "minigame_carrera_reacciones")
         ]
 
         XCTAssertEqual(MiniGameCatalog.android.games, expected)
@@ -295,7 +295,7 @@ final class ExecutionCompositionTests: XCTestCase {
     func testIllustratedMapManifestAndLODIndexesMatchContract() throws {
         let (manifest, packageDirectory) = try packagedIllustratedMapManifest()
         XCTAssertEqual(manifest.schemaVersion, 1)
-        XCTAssertEqual(manifest.mapVersion, "individual-terra-illustrated-v4")
+        XCTAssertEqual(manifest.mapVersion, "individual-terra-illustrated-v5")
         XCTAssertEqual(manifest.worldWidth, 19_456)
         XCTAssertEqual(manifest.worldHeight, 12_288)
         XCTAssertEqual(manifest.baseTileWorldSize, 1_024)
@@ -305,9 +305,9 @@ final class ExecutionCompositionTests: XCTestCase {
         XCTAssertEqual(manifest.minimumLod, -4)
         XCTAssertEqual(manifest.maximumLod, 0)
         XCTAssertEqual(manifest.tileCount, 311)
-        XCTAssertEqual(manifest.tilePayloadBytes, 36_925_320)
-        XCTAssertEqual(manifest.overviewBytes, 2_120_620)
-        XCTAssertEqual(manifest.illustratedImagePayloadBytes, 39_045_940)
+        XCTAssertEqual(manifest.tilePayloadBytes, 37_860_056)
+        XCTAssertEqual(manifest.overviewBytes, 2_176_960)
+        XCTAssertEqual(manifest.illustratedImagePayloadBytes, 40_037_016)
         XCTAssertEqual(manifest.artifacts.count, 317)
         XCTAssertEqual(Set(manifest.artifacts.map(\.path)).count, 317)
         XCTAssertEqual(
@@ -498,7 +498,7 @@ final class ExecutionCompositionTests: XCTestCase {
         let assets = try await IllustratedMapBundle.loadInitialAssetsOffMainThread()
 
         XCTAssertFalse(assets.loadedOnMainThread)
-        XCTAssertEqual(assets.manifest.mapVersion, "individual-terra-illustrated-v4")
+        XCTAssertEqual(assets.manifest.mapVersion, "individual-terra-illustrated-v5")
         XCTAssertEqual(assets.initialTiles.count, 2)
         XCTAssertTrue(assets.initialTiles.allSatisfy { $0.id.hasPrefix("lod--4/") })
         XCTAssertGreaterThan(assets.decodedRasterBytes, 0)
@@ -559,6 +559,7 @@ final class ExecutionCompositionTests: XCTestCase {
         let dependencies = AppDependencies(
             introCompletionDelay: 0,
             holdsIntroForUITests: false,
+            usesPlaceholderGameplayHost: true,
             signalHomeActionSFX: { sfxCount += 1 },
             makeAudioSession: AppDependencies.test.makeAudioSession,
             launchExternalURL: { url, completion in
@@ -591,10 +592,10 @@ final class ExecutionCompositionTests: XCTestCase {
         )
 
         XCTAssertTrue(compactByHeight.isCompact)
-        XCTAssertEqual(compactByHeight.widthFraction, 0.90, accuracy: 0.0001)
+        XCTAssertEqual(compactByHeight.widthFraction, 0.86, accuracy: 0.0001)
         XCTAssertEqual(compactByHeight.heightFraction, 0.94, accuracy: 0.0001)
         XCTAssertTrue(compactByWidth.isCompact)
-        XCTAssertEqual(compactByWidth.widthFraction, 0.90, accuracy: 0.0001)
+        XCTAssertEqual(compactByWidth.widthFraction, 0.86, accuracy: 0.0001)
         XCTAssertEqual(compactByWidth.heightFraction, 0.94, accuracy: 0.0001)
         XCTAssertFalse(regularAtCutoff.isCompact)
         XCTAssertEqual(regularAtCutoff.widthFraction, 0.82, accuracy: 0.0001)
@@ -1768,25 +1769,28 @@ final class ExecutionCompositionTests: XCTestCase {
         XCTAssertEqual(delivered.count, 1)
     }
 
-    func testIOSBundleKeepsGodotAndRealMinigameArtifactsOutsideCheckpoint() throws {
+    func testIOSBundleIncludesThePatchedGodotPackWithoutLooseProjectSources() throws {
         let enumerator = try XCTUnwrap(
             FileManager.default.enumerator(
                 at: Bundle.main.bundleURL,
                 includingPropertiesForKeys: nil
             )
         )
-        let forbiddenExtensions: Set<String> = ["pck", "tscn", "gd", "gdextension"]
-        let packagedArtifacts = enumerator.compactMap { $0 as? URL }.filter {
+        let forbiddenExtensions: Set<String> = ["tscn", "gd", "gdextension"]
+        let bundledFiles = enumerator.compactMap { $0 as? URL }
+        let packagedArtifacts = bundledFiles.filter {
             forbiddenExtensions.contains($0.pathExtension.lowercased()) ||
                 $0.lastPathComponent.localizedCaseInsensitiveContains("godot") ||
                 ($0.pathExtension.lowercased() == "framework" &&
                     $0.deletingPathExtension().lastPathComponent.localizedCaseInsensitiveContains("godot"))
         }
 
-        XCTAssertTrue(
-            packagedArtifacts.isEmpty,
-            "PS-10 must contain only the native host seam and placeholder, not Godot or real minigame artifacts: \(packagedArtifacts)"
-        )
+        XCTAssertTrue(packagedArtifacts.isEmpty, "Loose Godot project sources must not be copied into the app bundle: \(packagedArtifacts)")
+        let executableName = Bundle.main.object(forInfoDictionaryKey: "CFBundleExecutable") as? String
+        let packagedPacks = bundledFiles.filter {
+            $0.pathExtension.lowercased() == "pck"
+        }
+        XCTAssertEqual(packagedPacks.map(\.lastPathComponent), ["\(executableName ?? "").pck"])
     }
 
     func testMusicToggleSharesMuteProgressWithVolumeAndBlocksSFXWithoutRestartingMusic() {

@@ -12,11 +12,13 @@ Valores permitidos: 2, 3 o 4 jugadores; `NO_TEAMS` o `TEAMS`; 1 o 2 rondas con e
 
 El catálogo Android actual contiene `memorama` (Memorama) y `carrera-reacciones` (Carrera de Reacciones, con arte temporal de Frena a tiempo). La selección elimina IDs desconocidos y duplicados, conserva el orden recibido, limita la cantidad y permite jugar sólo con el número de rondas exacto. El selector de azar iOS es reproducible para igual entrada y semilla; las pruebas actuales no fijan una secuencia compartida Kotlin/Swift.
 
+El setup permite editar nombres personalizados de hasta 18 caracteres. Las entradas vacías vuelven a `Jugador N`; los nombres se recortan al número de asientos activo y se envían como `display_name` en el roster Godot.
+
 ## Protocolo de copa
 
-`CupGameLaunchContext` es versión 1; contiene sesión, juego, flujo multijugador, modo, roster ordenado, ronda/total, dificultad y semilla. Una ronda completada válida avanza inmediatamente. Al completar la última ronda, iOS vuelve directamente a HOME, sin recap, podio o agregado de marcador (ajuste solicitado; la rama Android de referencia vuelve a configuración). Resultado duplicado, ajeno, anterior/futuro, estado ERROR o puntos fuera del roster se rechazan. CANCELLED de la ronda activa cancela la copa e invalida callbacks siguientes. Back también cancela y vuelve a HOME.
+`CupGameLaunchContext` es versión 1; contiene sesión, juego, flujo multijugador, modo, roster ordenado con nombres, ronda/total, dificultad y semilla. El host envía la secuencia seleccionada al host del PCK Godot; el motor presenta gameplay, recap de cada ronda y podio final. Swift valida el resultado terminal, incluidos puntos, IDs completados y filas del podio, antes de cerrar la ruta. Resultado duplicado, ajeno, anterior/futuro, estado ERROR, puntos negativos o destinatario fuera del roster se rechazan. CANCELLED de la sesión activa cancela la copa e invalida callbacks siguientes. Back también cancela y vuelve a HOME.
 
-El host placeholder muestra `Gameplay`; no ejecuta una actividad de minijuego. El protocolo y el host son límites preparados para reemplazo futuro, no prueba de que exista un motor integrado.
+La app usa una instancia Godot persistente y un PCK preparado durante el build desde los assets Android. El autoload iOS implementa la interfaz del plugin Android por mailbox JSON; los contratos Swift validan los resultados y el progreso.
 
 ## Referencias iOS
 

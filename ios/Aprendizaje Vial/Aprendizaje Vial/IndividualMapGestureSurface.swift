@@ -16,6 +16,11 @@ struct IndividualMapGestureSurface: UIViewRepresentable {
     func makeUIView(context: Context) -> MapInputView {
         let view = MapInputView()
         view.backgroundColor = .clear
+        // This full-screen input layer sits above the map artwork. UIKit's
+        // default isOpaque=true can otherwise let the hosting surface paint
+        // over the SwiftUI content below it even with a clear background.
+        view.isOpaque = false
+        view.layer.isOpaque = false
         view.viewportAccessibility.accessibilityIdentifier = "individual.map.viewport"
         let pan = UIPanGestureRecognizer(target: context.coordinator, action: #selector(Coordinator.pan(_:)))
         pan.maximumNumberOfTouches = 1
@@ -36,6 +41,7 @@ struct IndividualMapGestureSurface: UIViewRepresentable {
         case .contentLoading: view.viewportAccessibility.accessibilityLabel = "Cargando mapa"
         case .contentReady: view.viewportAccessibility.accessibilityLabel = "Mapa listo"
         case .contentReadyWithFallback: view.viewportAccessibility.accessibilityLabel = "Mapa listo con vista general"
+        case .contentUnavailable: view.viewportAccessibility.accessibilityLabel = "Mapa no disponible"
         }
         view.viewportAccessibility.accessibilityValue = hitFixtureEnabled
             ? String(format: "%@;scale=%.4f;x=%.2f;y=%.2f", state.rawValue, transform.interactionScale, transform.translation.x, transform.translation.y)

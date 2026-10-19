@@ -286,13 +286,14 @@ def check_map_inventory(ios_root: Path) -> list[str]:
             "frame": 1,
             "place-front-artwork": 1,
             "place-front-pin": 1,
+            "place-driving-track": 1,
         }
     )
     if roles != expected_roles:
         errors.append(f"{inventory_path}: roles/counts differ: {dict(roles)}")
-    if manifest.get("tileCount") != 311 or len(artifacts) != 316:
+    if manifest.get("tileCount") != 311 or len(artifacts) != 317:
         errors.append(
-            f"{inventory_path}: expected 311 tiles and 316 artifacts; "
+            f"{inventory_path}: expected 311 tiles and 317 artifacts; "
             f"found {manifest.get('tileCount')} tiles and {len(artifacts)} artifacts"
         )
 
@@ -602,7 +603,11 @@ def validate_repository(ios_root: Path) -> list[str]:
         if symbol not in docc_markdown:
             errors.append(f"DocC root article does not document public symbol {symbol}")
 
-    markdown_files = sorted(ios_root.rglob("*.md"))
+    markdown_files = sorted(
+        path
+        for path in ios_root.rglob("*.md")
+        if ".build" not in path.relative_to(ios_root).parts
+    )
     for markdown_path in markdown_files:
         try:
             markdown_text = markdown_path.read_text(encoding="utf-8")

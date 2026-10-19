@@ -7,9 +7,23 @@
 
 import SwiftUI
 
+final class AprendizajeVialApplicationDelegate: GDTApplicationDelegate {
+    override func application(
+        _ application: UIApplication,
+        didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]? = nil
+    ) -> Bool {
+        let arguments = ProcessInfo.processInfo.arguments
+        if arguments.contains("--use-test-dependencies") || arguments.contains("--hold-intro-for-tests") {
+            return true
+        }
+        return super.application(application, didFinishLaunchingWithOptions: launchOptions)
+    }
+}
+
 @main
 struct Aprendizaje_VialApp: App {
     private let dependencies: AppDependencies
+    @UIApplicationDelegateAdaptor(AprendizajeVialApplicationDelegate.self) private var godotApplicationDelegate
     @StateObject private var composition: AppComposition
 
     init() {
@@ -32,16 +46,32 @@ struct Aprendizaje_VialApp: App {
         dependencies = resolvedDependencies
         let cupGameplayHost: CupGameplayHosting
         #if DEBUG
-        cupGameplayHost = PlaceholderCupGameplayHostCoordinator(
-            autoCompletesFirstRoundForTesting: arguments.contains("--use-test-dependencies") &&
-                arguments.contains("--cup-host-auto-complete-first-round")
-        )
+        if arguments.contains("--use-test-dependencies") || arguments.contains("--hold-intro-for-tests") {
+            cupGameplayHost = PlaceholderCupGameplayHostCoordinator(
+                autoCompletesFirstRoundForTesting: arguments.contains("--use-test-dependencies") &&
+                    arguments.contains("--cup-host-auto-complete-first-round")
+            )
+        } else {
+            cupGameplayHost = GodotCupGameplayHostCoordinator()
+        }
         #else
-        cupGameplayHost = PlaceholderCupGameplayHostCoordinator()
+        cupGameplayHost = GodotCupGameplayHostCoordinator()
+        #endif
+
+        let gameplayHost: GameplayHosting
+        #if DEBUG
+        if arguments.contains("--use-test-dependencies") || arguments.contains("--hold-intro-for-tests") {
+            gameplayHost = PlaceholderGameplayHostCoordinator()
+        } else {
+            gameplayHost = GodotIndividualGameplayHostCoordinator()
+        }
+        #else
+        gameplayHost = GodotIndividualGameplayHostCoordinator()
         #endif
 
         let composition = AppComposition(
             audioSession: resolvedDependencies.makeAudioSession(),
+            gameplayHost: gameplayHost,
             cupGameplayHost: cupGameplayHost
         )
         #if DEBUG

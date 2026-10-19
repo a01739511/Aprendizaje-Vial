@@ -65,7 +65,7 @@ enum MusicMuteTransitionPolicy {
             )
         }
 
-        let fullDuration = profile == .full ? 143 : 72
+        let fullDuration = profile == .full ? 300 : 150
         return MusicMuteTransitionPlan(
             startProgress: currentProgress,
             targetProgress: target,
@@ -191,6 +191,7 @@ final class AudioSessionController: ObservableObject {
     private let playlist: AudioPlaylist
     private let output: SessionAudioOutput
     private let transitionDriver: AudioMuteTransitionDriver
+    private let platformTransitionDriver: AudioMuteTransitionDriver = TimerAudioMuteTransitionDriver()
     private var currentTrack: AudioTrack?
     private var startedAfterIntro = false
     private var lifecycleResumed = false
@@ -201,6 +202,11 @@ final class AudioSessionController: ObservableObject {
     private var animationProfile: MotionProfile = .full
     private var muteTransitionStart: CGFloat = 0
     private var muteTransitionElapsedMilliseconds = 0
+    private var platformTransitionProgress: CGFloat = 0
+    private var platformTransitionStart: CGFloat = 0
+    private var platformTransitionTarget: CGFloat = 0
+    private var platformTransitionDurationMilliseconds = 0
+    private var platformTransitionElapsedMilliseconds = 0
 
     init(
         playlist: AudioPlaylist,
@@ -215,6 +221,7 @@ final class AudioSessionController: ObservableObject {
 
     deinit {
         transitionDriver.stop()
+        platformTransitionDriver.stop()
         if !closed { output.releaseResources() }
     }
 
@@ -238,6 +245,13 @@ final class AudioSessionController: ObservableObject {
         guard self.destination != destination else {
             reconcile()
             return
+        }
+        let wasInGameplay = self.destination == .individualGameplay || self.destination == .cupGameplay
+        let isInGameplay = destination == .individualGameplay || destination == .cupGameplay
+        if wasInGameplay && !isInGameplay {
+            pauseCurrentTrack()
+            currentPositionMilliseconds = 0
+            trackPaused = false
         }
         self.destination = destination
         reconcile()
@@ -291,6 +305,24 @@ final class AudioSessionController: ObservableObject {
         retargetMuteTransition()
     }
 
+    func setPlatformTransitionProgress(_ target: CGFloat, durationMilliseconds: Int = 0) {
+        guard !closed else { return }
+        let resolvedTarget = min(max(target, 0), 1)
+        platformTransitionDriver.stop()
+        platformTransitionStart = platformTransitionProgress
+        platformTransitionTarget = resolvedTarget
+        platformTransitionDurationMilliseconds = max(0, durationMilliseconds)
+        platformTransitionElapsedMilliseconds = 0
+        if platformTransitionDurationMilliseconds == 0 || platformTransitionStart == resolvedTarget {
+            platformTransitionProgress = resolvedTarget
+            applyMusicVolume()
+            return
+        }
+        platformTransitionDriver.start { [weak self] elapsed in
+            self?.advancePlatformTransition(byMilliseconds: elapsed)
+        }
+    }
+
     func advanceMuteTransition(byMilliseconds elapsedMilliseconds: Int) {
         guard !closed, elapsedMilliseconds >= 0,
               muteTransitionDurationMilliseconds > 0,
@@ -309,6 +341,27 @@ final class AudioSessionController: ObservableObject {
         if muteTransitionElapsedMilliseconds == muteTransitionDurationMilliseconds {
             muteProgress = muteTargetProgress
             transitionDriver.stop()
+        }
+    }
+
+    private func advancePlatformTransition(byMilliseconds elapsedMilliseconds: Int) {
+        guard !closed, elapsedMilliseconds >= 0,
+              platformTransitionDurationMilliseconds > 0,
+              platformTransitionProgress != platformTransitionTarget else { return }
+
+        platformTransitionElapsedMilliseconds = min(
+            platformTransitionDurationMilliseconds,
+            platformTransitionElapsedMilliseconds + elapsedMilliseconds
+        )
+        let fraction = CGFloat(platformTransitionElapsedMilliseconds) /
+            CGFloat(platformTransitionDurationMilliseconds)
+        platformTransitionProgress = platformTransitionStart +
+            (platformTransitionTarget - platformTransitionStart) * fraction
+        applyMusicVolume()
+
+        if platformTransitionElapsedMilliseconds == platformTransitionDurationMilliseconds {
+            platformTransitionProgress = platformTransitionTarget
+            platformTransitionDriver.stop()
         }
     }
 
@@ -339,7 +392,10 @@ final class AudioSessionController: ObservableObject {
     }
 
     private func applyMusicVolume() {
-        output.setMusicVolume(Float(min(max(1 - muteProgress, 0), 1)))
+        let progress = Double(min(max(muteProgress, 0), 1))
+        let muteVolume = Float((1 + cos(.pi * progress)) / 2)
+        let transitionVolume = Float(1 - min(max(platformTransitionProgress, 0), 1))
+        output.setMusicVolume(muteVolume * transitionVolume)
     }
 
     func playSFX(_ effect: AudioSFX) {
@@ -350,6 +406,7 @@ final class AudioSessionController: ObservableObject {
     func close() {
         guard !closed else { return }
         transitionDriver.stop()
+        platformTransitionDriver.stop()
         pauseCurrentTrack()
         closed = true
         output.releaseResources()
@@ -395,18 +452,26 @@ final class AudioSessionController: ObservableObject {
 
 final class AVFoundationSessionAudioOutput: NSObject, SessionAudioOutput, AVAudioPlayerDelegate {
     static let musicGain: Float = 0.6
+    private static let soundEffectGain: Float = 0.82
+    private static let maximumSimultaneousSoundEffects = 32
 
     private let resources: AudioResourceCatalog
+    private let soundEffectData: Data?
     private var musicPlayer: AVAudioPlayer?
     private var musicTrackID: String?
-    private var sfxPlayer: AVAudioPlayer?
+    private var sfxPlayers: [AVAudioPlayer] = []
     private var completionHandler: () -> Void = {}
     private var normalizedMusicVolume: Float = 1
     private var audioSessionActivated = false
 
     init(resources: AudioResourceCatalog) {
         self.resources = resources
+        soundEffectData = resources.sfxURL.flatMap { try? Data(contentsOf: $0) }
         super.init()
+        if let player = makeSoundEffectPlayer() {
+            sfxPlayers.append(player)
+            player.prepareToPlay()
+        }
     }
 
     func playMusic(_ track: AudioTrack, at positionMilliseconds: Int64) -> Bool {
@@ -463,18 +528,13 @@ final class AVFoundationSessionAudioOutput: NSObject, SessionAudioOutput, AVAudi
     }
 
     func playSFX(_ effect: AudioSFX) {
-        guard let url = resources.sfxURL else { return }
+        guard soundEffectData != nil else { return }
         guard activateAudioSessionIfPossible() else { return }
-        sfxPlayer?.stop()
-        do {
-            let player = try AVAudioPlayer(contentsOf: url)
-            player.delegate = self
-            player.prepareToPlay()
-            guard player.play() else { return }
-            sfxPlayer = player
-        } catch {
-            sfxPlayer = nil
-        }
+        guard let player = sfxPlayers.first(where: { !$0.isPlaying }) ?? makeSoundEffectPlayerIfBelowLimit() else { return }
+        player.currentTime = 0
+        player.volume = Self.soundEffectGain
+        player.prepareToPlay()
+        _ = player.play()
     }
 
     func setMusicCompletionHandler(_ handler: @escaping () -> Void) {
@@ -483,8 +543,8 @@ final class AVFoundationSessionAudioOutput: NSObject, SessionAudioOutput, AVAudi
 
     func releaseResources() {
         releaseMusicPlayer()
-        sfxPlayer?.stop()
-        sfxPlayer = nil
+        sfxPlayers.forEach { $0.stop() }
+        sfxPlayers.removeAll()
         if audioSessionActivated {
             try? AVAudioSession.sharedInstance().setActive(false, options: .notifyOthersOnDeactivation)
             audioSessionActivated = false
@@ -496,9 +556,22 @@ final class AVFoundationSessionAudioOutput: NSObject, SessionAudioOutput, AVAudi
             musicPlayer = nil
             musicTrackID = nil
             completionHandler()
-        } else if player === sfxPlayer {
-            sfxPlayer = nil
         }
+    }
+
+    private func makeSoundEffectPlayerIfBelowLimit() -> AVAudioPlayer? {
+        guard sfxPlayers.count < Self.maximumSimultaneousSoundEffects,
+              let player = makeSoundEffectPlayer() else { return nil }
+        sfxPlayers.append(player)
+        return player
+    }
+
+    private func makeSoundEffectPlayer() -> AVAudioPlayer? {
+        guard let soundEffectData,
+              let player = try? AVAudioPlayer(data: soundEffectData) else { return nil }
+        player.delegate = self
+        player.volume = Self.soundEffectGain
+        return player
     }
 
     private func activateAudioSessionIfPossible() -> Bool {

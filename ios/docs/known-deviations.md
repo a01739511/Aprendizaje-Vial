@@ -1,13 +1,17 @@
 # Desviaciones y límites conocidos
 
-- El gameplay iOS es placeholder: no incluye minijuegos reales, Godot, escenas ni PCK. Los protocolos y hosts sólo definen la frontera.
-- No hay cuenta, login, backend, tienda accesible, sincronización ni persistencia. Los datos de progreso/configuración viven en memoria.
-- Una recreación normal de vistas con la composición viva conserva la sesión. Una composición nueva parte de defaults. El force-quit del sistema puede omitir callbacks de terminación/cleanup; no se depende de ellos para persistencia porque no existe persistencia de producto.
-- El código fuente conserva algunas vistas privadas antiguas de podio/tienda/login en `ContentView.swift`; las rutas productivas de `AppComposition` y el test de destinos impiden presentarlas en este checkpoint. No las describas como funciones disponibles.
-- El pipeline de mapa sí tiene copier reproducible. No existe un script iOS dedicado para copiar los cuatro PNG de selector; su inventory y test de bytes/hash son los guardianes existentes. El manifiesto registra que la licencia de esas ilustraciones no está documentada en el repo.
-- El deployment target es iOS 15, pero el runtime de prueba WebP disponible en este entorno es iOS 26.5; iOS 15 no quedó ejecutado en simulador.
-- Las mediciones del mapa se tomaron en simulador; render/GPU, memoria en hardware y aceptación visual física siguen pendientes.
-- La secuencia aleatoria iOS es reproducible localmente para igual seed; las pruebas existentes no fijan una salida golden común a Kotlin y Swift.
-- La orientación sólo horizontal está configurada y probada en el Info.plist compilado. No equivale a aceptación visual del director en tamaños físicos.
+- El runtime Godot está integrado. El build requiere Godot 4.7.2 y los export templates de esa misma versión; el PCK Android se reconstruye en DerivedData sin cambiar los archivos Android.
+- La plantilla oficial 4.7.2 declara arm64 en la slice de simulador, pero contiene sólo código x86_64. El build combina esa biblioteca con una slice arm64 de simulador compilada desde la fuente del tag 4.7.2. Para dispositivo se usa la biblioteca arm64 oficial.
+- La tienda nativa conserva el catálogo de cuatro artículos de Android y simula compras con 1 250 monedas, saldo y artículos adquiridos en memoria. Un toque siempre emite el efecto sonoro; los artículos adquiridos o fuera de saldo no cambian el inventario. No hay pagos, recibos ni backend. Android guarda temporalmente categoría, saldo y artículos con `rememberSaveable`; iOS los conserva mientras vive `AppComposition`.
+- El inicio de sesión sólo tiene campos locales de usuario/contraseña y los mensajes de marcador de posición de Android para guardar o recuperar progreso. No valida credenciales ni se conecta a un servicio; Android usa `rememberSaveable` para los campos y el mensaje, e iOS conserva esos valores mientras vive el overlay. Ninguna de las dos plataformas ofrece sesión, sincronización ni persistencia duradera.
+- Las rutas locales de Tienda e Inicio de sesión permanecen en el código iOS, pero HOME no las muestra, igual que la composición normal de Android.
+- Progreso, configuración y nombres del juego viven en memoria.
+- Una recreación normal de vistas con la composición viva conserva la sesión. Una composición nueva parte de defaults. El force-quit puede omitir callbacks de cleanup; la app no depende de ellos para persistencia.
+- Los placeholders de gameplay y sus hosts falsos quedan disponibles sólo con `--use-test-dependencies`; las configuraciones normales Debug/Release usan los hosts Godot.
+- El pipeline del mapa ilustrado tiene copier reproducible. No existe un script iOS dedicado para copiar los cuatro PNG del selector; el inventario y la validación de bytes/hashes son los guardianes existentes. La licencia de esas ilustraciones no está documentada en el repo.
+- El deployment target es iOS 15; el runtime integrado se compiló y arrancó en los simuladores disponibles, pero iOS 15 no quedó ejecutado.
+- Las mediciones del mapa se tomaron en simulador; rendimiento GPU, memoria en hardware y aceptación visual física siguen pendientes.
+- La selección aleatoria iOS conserva unicidad y es reproducible con igual seed; la biblioteca aleatoria de Swift no promete el mismo orden de selección que Kotlin para una seed dada.
+- La orientación sólo horizontal está configurada. No equivale a aceptación visual en tamaños físicos.
 
-Consulta [aceptación manual](manual-acceptance.md), [audio/motion](audio-motion.md), [assets](asset-pipeline.md) y [ADR de estado/orientación](adr/0004-in-memory-landscape.md).
+Consulta [aceptación manual](manual-acceptance.md), [audio/motion](audio-motion.md), [assets](asset-pipeline.md), la [integración Godot](godot-boundary.md) y [ADR 0004](adr/0004-in-memory-landscape.md).

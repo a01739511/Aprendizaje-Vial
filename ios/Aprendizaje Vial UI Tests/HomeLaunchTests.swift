@@ -152,7 +152,7 @@ final class HomeLaunchTests: XCTestCase {
         }
         for artworkKey in [
             "minigame_memorama",
-            "minigame_frena_tiempo"
+            "minigame_carrera_reacciones"
         ] {
             XCTAssertTrue(
                 app.descendants(matching: .any)["minigame.artwork.\(artworkKey)"].firstMatch.exists,

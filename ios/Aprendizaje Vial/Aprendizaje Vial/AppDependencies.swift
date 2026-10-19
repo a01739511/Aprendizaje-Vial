@@ -4,6 +4,7 @@ import UIKit
 struct AppDependencies {
     let introCompletionDelay: TimeInterval
     let holdsIntroForUITests: Bool
+    let usesPlaceholderGameplayHost: Bool
     let signalHomeActionSFX: () -> Void
     let makeAudioSession: @MainActor () -> AudioSessionController
     let launchExternalURL: (URL, @escaping (Bool) -> Void) -> Void
@@ -12,6 +13,7 @@ struct AppDependencies {
     static let live = AppDependencies(
         introCompletionDelay: MotionAnimationPolicy.introDuration,
         holdsIntroForUITests: false,
+        usesPlaceholderGameplayHost: false,
         signalHomeActionSFX: {},
         makeAudioSession: { .live() },
         launchExternalURL: { url, completion in
@@ -22,6 +24,7 @@ struct AppDependencies {
     static let test = AppDependencies(
         introCompletionDelay: 0,
         holdsIntroForUITests: false,
+        usesPlaceholderGameplayHost: true,
         signalHomeActionSFX: {},
         makeAudioSession: { @MainActor in Self.silentAudioSession() },
         launchExternalURL: { _, completion in completion(false) },
@@ -30,6 +33,7 @@ struct AppDependencies {
     static let heldIntro = AppDependencies(
         introCompletionDelay: MotionAnimationPolicy.introDuration,
         holdsIntroForUITests: true,
+        usesPlaceholderGameplayHost: true,
         signalHomeActionSFX: {},
         makeAudioSession: { @MainActor in Self.silentAudioSession() },
         launchExternalURL: { _, completion in completion(false) },

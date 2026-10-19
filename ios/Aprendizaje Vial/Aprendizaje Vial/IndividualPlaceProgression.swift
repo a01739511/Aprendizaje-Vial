@@ -14,6 +14,16 @@ struct IndividualPlacePopupState: Equatable {
     let levels: [IndividualLevelState]
 }
 
+struct IndividualOverallProgress: Equatable {
+    let approvedLevels: Int
+    let totalLevels: Int
+
+    var fraction: CGFloat {
+        guard totalLevels > 0 else { return 0 }
+        return min(max(CGFloat(approvedLevels) / CGFloat(totalLevels), 0), 1)
+    }
+}
+
 enum IndividualGameFlow: String, Equatable {
     case individual
     case multiplayer
@@ -39,15 +49,18 @@ struct IndividualGameResult {
     let context: IndividualGameLaunchContext
     let status: IndividualGameResultStatus
     let errorMessage: String?
+    let passed: Bool?
 
     init(
         context: IndividualGameLaunchContext,
         status: IndividualGameResultStatus,
-        errorMessage: String? = nil
+        errorMessage: String? = nil,
+        passed: Bool? = nil
     ) {
         self.context = context
         self.status = status
         self.errorMessage = errorMessage
+        self.passed = passed
     }
 }
 
@@ -57,6 +70,17 @@ struct IndividualPlaceProgression: Equatable {
 
     var unlockedPlaceIDs: Set<String> {
         Set(IndividualPlaceManifest.places.filter { isPlaceUnlocked($0.id) }.map(\.id))
+    }
+
+    var overallProgress: IndividualOverallProgress {
+        let totalLevels = IndividualPlaceManifest.places.reduce(0) { $0 + $1.levels.count }
+        let approvedLevels = IndividualPlaceManifest.places.reduce(0) { total, place in
+            total + min(maxLevelsCompleted[place.id] ?? 0, place.levels.count)
+        }
+        return IndividualOverallProgress(
+            approvedLevels: approvedLevels,
+            totalLevels: totalLevels
+        )
     }
 
     func maxLevelCompleted(for placeID: String) -> Int {
@@ -124,6 +148,7 @@ struct IndividualPlaceProgression: Equatable {
         activeLaunch = nil
 
         guard result.status == .completed,
+              result.passed != false,
               result.errorMessage == nil,
               launch.contractVersion == 1,
               launch.flow == .individual,

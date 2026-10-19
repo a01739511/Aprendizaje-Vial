@@ -12,6 +12,7 @@ nonisolated struct IllustratedMapDecodedTile: @unchecked Sendable {
 
 nonisolated enum IllustratedMapTileDecodeError: Error {
     case unreadable(String)
+    case invalidIntegrity(String)
     case invalidDimensions(String)
 }
 
@@ -35,10 +36,16 @@ actor IllustratedMapTileImageStore {
             return cached
         }
 
-        let url = packageDirectory.appendingPathComponent(key.path)
         let decodeTask = Task.detached(priority: .userInitiated) {
             try Task.checkCancellation()
-            guard let source = CGImageSourceCreateWithURL(url as CFURL, nil),
+            let data: Data
+            do {
+                data = try IllustratedMapBundle.verifiedAssetData(for: record, in: packageDirectory)
+            } catch {
+                throw IllustratedMapTileDecodeError.invalidIntegrity(key.path)
+            }
+            try Task.checkCancellation()
+            guard let source = CGImageSourceCreateWithData(data as CFData, nil),
                   let image = CGImageSourceCreateImageAtIndex(source, 0, [
                     kCGImageSourceShouldCache: true,
                     kCGImageSourceShouldCacheImmediately: true

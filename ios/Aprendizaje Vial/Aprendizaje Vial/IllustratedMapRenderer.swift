@@ -124,7 +124,7 @@ nonisolated enum IllustratedMapBundle {
     // This pins the generated inventory. Changing any copied asset or inventory
     // field requires regenerating the checksum with ios/tools/copy_illustrated_map_assets.py.
     private static let expectedIntegrityManifestSHA256 =
-        "6b32c50dad559d58af1875b0caac1fde073eea27e98cf7d70daa2c1fe4a16a88"
+        "89dec1eb5bd55606a16cf5c9448e89771d30d007183f9cca320ac8b091ffa071"
     private static let expectedFrameSHA256 =
         "a788357855ecb868ed9d13eb30323c4903c9dd9c13272eebb2f9a3e6904daf29"
     private static let expectedPlacePopupArtwork: [(path: String, role: String, bytes: Int, width: Int, height: Int, sha256: String)] = [
@@ -167,7 +167,16 @@ nonisolated enum IllustratedMapBundle {
         }.value
     }
 
-    static func loadInitialAssets(bundle: Bundle = .main) throws -> IllustratedMapInitialAssets {
+    static func loadMapShellAssetsOffMainThread() async throws -> IllustratedMapInitialAssets {
+        try await Task.detached(priority: .userInitiated) {
+            try loadInitialAssets(bundle: .main, includeInitialTiles: false)
+        }.value
+    }
+
+    static func loadInitialAssets(
+        bundle: Bundle = .main,
+        includeInitialTiles: Bool = true
+    ) throws -> IllustratedMapInitialAssets {
         guard let bundleResources = bundle.resourceURL else {
             throw IllustratedMapAssetError.missing("app resources")
         }
@@ -184,24 +193,15 @@ nonisolated enum IllustratedMapBundle {
         let manifest = try JSONDecoder().decode(IllustratedMapIntegrityManifest.self, from: integrityData)
         try validate(manifest: manifest, packageDirectory: packageDirectory)
 
-        let sourceManifestData = try read(
-            url(for: manifest.sourceManifest.path, in: packageDirectory),
-            relativePath: manifest.sourceManifest.path
-        )
+        let sourceManifestData = try verifiedAssetData(for: manifest.sourceManifest, in: packageDirectory)
         let androidManifest = try JSONDecoder().decode(AndroidIllustratedSourceManifest.self, from: sourceManifestData)
         try validate(source: androidManifest, inventory: manifest)
 
-        try validateExactPackageFiles(manifest: manifest, packageDirectory: packageDirectory)
-        for artifact in manifest.artifacts {
-            try verify(artifact: artifact, packageDirectory: packageDirectory)
-        }
-
         let overview = try decodeImage(manifest.overview, packageDirectory: packageDirectory)
         let frame = try decodeImage(manifest.frame, packageDirectory: packageDirectory)
-        let initialTiles = try loadInitialTiles(
-            from: manifest,
-            packageDirectory: packageDirectory
-        )
+        let initialTiles = includeInitialTiles
+            ? try loadInitialTiles(from: manifest, packageDirectory: packageDirectory)
+            : []
 
         return IllustratedMapInitialAssets(
             manifest: manifest,
@@ -220,15 +220,18 @@ nonisolated enum IllustratedMapBundle {
         guard let initialLOD = manifest.lods.first(where: { $0.lod == manifest.minimumLod }) else {
             throw IllustratedMapAssetError.invalid("the minimum LOD index is missing")
         }
-        let initialTiles = try initialLOD.tilePaths.map { path in
-            guard let record = manifest.artifacts.first(where: { $0.path == path }) else {
-                throw IllustratedMapAssetError.invalid("LOD \(initialLOD.lod) references an unknown tile: \(path)")
-            }
-            guard let column = record.column, let row = record.row else {
-                throw IllustratedMapAssetError.invalid("tile coordinates are missing for \(path)")
-            }
+        return initialLOD.tilePaths.compactMap { path in
+            guard let record = manifest.artifacts.first(where: { $0.path == path }),
+                  let column = record.column,
+                  let row = record.row else { return nil }
 
-            let image = try decodeImage(record, packageDirectory: packageDirectory)
+            let image: CGImage
+            do {
+                image = try decodeImage(record, packageDirectory: packageDirectory)
+            } catch {
+                print("Illustrated map overview will cover unavailable tile \(path): \(error.localizedDescription)")
+                return nil
+            }
             let worldTileSize = CGFloat(manifest.baseTileWorldSize) * CGFloat(1 << -initialLOD.lod)
             let worldPerPixel = worldTileSize / CGFloat(manifest.tilePixelSize)
             let left = CGFloat(column) * worldTileSize - CGFloat(manifest.paddingWorld)
@@ -244,10 +247,6 @@ nonisolated enum IllustratedMapBundle {
                 )
             )
         }
-        guard initialTiles.count == initialLOD.tileCount else {
-            throw IllustratedMapAssetError.invalid("the complete minimum-LOD tile set did not load")
-        }
-        return initialTiles
     }
 
     static func assetURL(for record: IllustratedMapAssetRecord, in directory: URL) throws -> URL {
@@ -264,7 +263,7 @@ nonisolated enum IllustratedMapBundle {
     ) throws {
         guard manifest.schemaVersion == 1,
               manifest.generator == "ios/tools/copy_illustrated_map_assets.py",
-              manifest.mapVersion == "individual-terra-illustrated-v4",
+              manifest.mapVersion == "individual-terra-illustrated-v5",
               manifest.worldWidth == 19_456,
               manifest.worldHeight == 12_288,
               manifest.baseTileWorldSize == 1_024,
@@ -406,52 +405,25 @@ nonisolated enum IllustratedMapBundle {
         }
     }
 
-    private static func validateExactPackageFiles(
-        manifest: IllustratedMapIntegrityManifest,
-        packageDirectory: URL
-    ) throws {
-        let expected = Set(manifest.artifacts.map(\.path) + [integrityManifestName])
-        guard let enumerator = FileManager.default.enumerator(
-            at: packageDirectory,
-            includingPropertiesForKeys: [.isDirectoryKey, .isRegularFileKey, .isSymbolicLinkKey],
-            options: []
-        ) else {
-            throw IllustratedMapAssetError.missing(packageDirectory.lastPathComponent)
-        }
-
-        var actual = Set<String>()
-        for case let fileURL as URL in enumerator {
-            let values = try fileURL.resourceValues(forKeys: [.isDirectoryKey, .isRegularFileKey, .isSymbolicLinkKey])
-            if values.isDirectory == true { continue }
-            guard values.isRegularFile == true, values.isSymbolicLink != true else {
-                throw IllustratedMapAssetError.invalid("non-regular resource in package: \(fileURL.lastPathComponent)")
-            }
-            actual.insert(String(fileURL.path.dropFirst(packageDirectory.path.count + 1)))
-        }
-
-        guard actual == expected else {
-            throw IllustratedMapAssetError.invalid("package contains missing or unlisted files")
-        }
-    }
-
-    private static func verify(
-        artifact: IllustratedMapAssetRecord,
-        packageDirectory: URL
-    ) throws {
+    static func verifiedAssetData(
+        for artifact: IllustratedMapAssetRecord,
+        in packageDirectory: URL
+    ) throws -> Data {
         let artifactURL = try url(for: artifact.path, in: packageDirectory)
         let data = try read(artifactURL, relativePath: artifact.path)
         guard data.count == artifact.bytes,
               sha256(data) == artifact.sha256 else {
             throw IllustratedMapAssetError.invalid("byte count or SHA-256 mismatch for \(artifact.path)")
         }
+        return data
     }
 
     private static func decodeImage(
         _ artifact: IllustratedMapAssetRecord,
         packageDirectory: URL
     ) throws -> CGImage {
-        let imageURL = try url(for: artifact.path, in: packageDirectory)
-        guard let source = CGImageSourceCreateWithURL(imageURL as CFURL, nil),
+        let data = try verifiedAssetData(for: artifact, in: packageDirectory)
+        guard let source = CGImageSourceCreateWithData(data as CFData, nil),
               CGImageSourceGetCount(source) > 0,
               let image = CGImageSourceCreateImageAtIndex(
                 source,
@@ -521,6 +493,7 @@ struct IllustratedMapRenderer: View {
             ZStack {
                 if let assets = model.assets {
                     artwork(assets, transform: transform)
+                        .frame(width: geometry.size.width, height: geometry.size.height)
                         .allowsHitTesting(false)
                 }
                 IndividualMapGestureSurface(
@@ -583,6 +556,45 @@ struct IllustratedMapRenderer: View {
                     .position(transform.worldToScreen(place.bounds.center))
                     .opacity(mapImageReady ? 1 : 0)
                     .animation(mapMarkerRevealAnimation, value: mapImageReady)
+                }
+                if model.presentationState == .contentUnavailable {
+                    VStack(spacing: 12) {
+                        Text("No se pudo cargar el mapa.")
+                            .font(.android(size: 18, weight: .bold))
+                            .foregroundColor(.adoPurpleDeep)
+                        Button("Reintentar") {
+                            Task { await model.loadInitialAssetsIfNeeded() }
+                        }
+                        .font(.android(size: 16, weight: .bold))
+                        .foregroundColor(.white)
+                        .padding(.horizontal, 22)
+                        .padding(.vertical, 12)
+                        .background(Color.adoPurpleDeep)
+                        .clipShape(RoundedRectangle(cornerRadius: 12))
+                        .accessibilityIdentifier("individual.map.retry")
+                    }
+                    .padding(24)
+                    .background(.white.opacity(0.96))
+                    .clipShape(RoundedRectangle(cornerRadius: 16))
+                    .accessibilityElement(children: .contain)
+                    .accessibilityIdentifier("individual.map.loadError")
+                    .zIndex(1)
+                }
+                if model.assets == nil, model.presentationState == .contentLoading {
+                    HStack(spacing: 10) {
+                        ProgressView()
+                            .tint(.adoPurpleDeep)
+                        Text("Cargando mapa…")
+                            .font(.android(size: 16, weight: .bold))
+                            .foregroundColor(.adoPurpleDeep)
+                    }
+                    .padding(.horizontal, 20)
+                    .padding(.vertical, 14)
+                    .background(.white.opacity(0.94))
+                    .clipShape(Capsule())
+                    .accessibilityElement(children: .combine)
+                    .accessibilityIdentifier("individual.map.loading")
+                    .zIndex(1)
                 }
             }
             .clipped()

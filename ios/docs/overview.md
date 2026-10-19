@@ -1,19 +1,19 @@
 # Vista general
 
-Esta carpeta describe el checkpoint iOS implementado y cómo mantenerlo. Android es la referencia del comportamiento; las decisiones nativas de iOS se documentan en los ADR y no implican que exista un minijuego real.
+La app iOS conserva su shell nativo y delega las actividades de juego a una única instancia persistente de Godot 4.7.2. Android es fuente de referencia para los contratos de gameplay, el contenido Godot y los assets; sus archivos no se modifican durante el build iOS.
 
-La app se limita a intro ADO, HOME, INFO, mapa Individual, configuración Multijugador, selección de juegos y gameplay temporal. HOME expone Individual, Multijugador, INFO y música. El mapa ilustrado v4 contiene G2 `ESCUELA` y G9 `Escuela de manejo`, cada uno con cinco niveles independientes y disponible desde el inicio. El selector refleja los dos minijuegos vigentes: Memorama y Carrera de Reacciones. Con ese catálogo, el setup ofrece 1 o 2 rondas; la copa conserva una superficie de placeholder `Gameplay`.
+La experiencia disponible incluye intro ADO, HOME, INFO, mapa individual con progreso general, setup y selector multijugador adaptables, y los juegos integrados en el PCK Godot de `origin/main`. El mapa ilustrado v5 contiene G2 `ESCUELA` y G9 `Escuela de manejo`, con cinco niveles independientes. El setup acepta 2, 3 o 4 jugadores, equipos, nombres personalizados y la cantidad de rondas disponible para el catálogo.
 
-El target declara iOS 15 como mínimo y sólo orientaciones landscape para iPhone y iPad. Progreso, configuración, sesión de copa y estado de audio pertenecen a la composición viva de la app; no se escriben en almacenamiento persistente. Una composición nueva comienza con valores predeterminados.
+Swift y Godot intercambian mensajes versión 1 con sesión, juego, roster, configuración y resultado. El host iOS conserva los contratos nativos de progresión y copa; el runtime se mantiene vivo para las reentradas y recibe solicitudes/cancelaciones mediante un mailbox del sandbox de la app.
 
-No hay minijuegos reales, runtime Godot, cuenta, backend, login, tienda, podio ni recap de copa en este checkpoint. El código de vistas legado no equivale a una ruta visible: el mapa de rutas y el test de destinos de producción son la evidencia.
+El target declara iOS 15 como mínimo y sólo orientaciones landscape para iPhone y iPad. Progreso, configuración y nombres pertenecen a la composición viva y no se escriben en almacenamiento persistente. Las vistas locales de tienda e inicio de sesión no se muestran en HOME; tampoco se añade backend ni sincronización.
 
 ## Guías
 
 - [Arquitectura](architecture.md) y [mapa de pantallas y estado](screen-state-map.md).
 - [Contratos de dominio](domain-contracts.md) y [layouts responsive](responsive-layouts.md).
-- [Assets](asset-pipeline.md), [audio y movimiento](audio-motion.md), y [límite de Godot](godot-boundary.md).
+- [Assets](asset-pipeline.md), [audio y movimiento](audio-motion.md) e [integración Godot](godot-boundary.md).
 - [Build y pruebas](build-test.md), [aceptación manual](manual-acceptance.md) y [desviaciones](known-deviations.md).
 - [Matriz de trazabilidad](traceability.md).
 
-El catálogo [DocC](<../Aprendizaje Vial/Aprendizaje Vial/AprendizajeVial.docc/AprendizajeVial.md>) describe el símbolo público de transformación del mapa.
+El catálogo [DocC](<../Aprendizaje Vial/Aprendizaje Vial/AprendizajeVial.docc/AprendizajeVial.md>) describe las APIs públicas de transformación del mapa.

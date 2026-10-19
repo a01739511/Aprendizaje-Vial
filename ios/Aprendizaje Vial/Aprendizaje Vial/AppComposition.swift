@@ -11,15 +11,119 @@ struct InfoPopupLayoutMetrics: Equatable {
     let isCompact: Bool
     let widthFraction: CGFloat
     let heightFraction: CGFloat
+    let headerHeight: CGFloat
+    let headerSideInset: CGFloat
+    let headerLogoWidth: CGFloat
+    let headerLogoHeight: CGFloat
+    let headerGap: CGFloat
+    let headerSubtitleFontSize: CGFloat
+    let headerCloseButtonSize: CGFloat
+    let contentHorizontalPadding: CGFloat
+    let contentVerticalPadding: CGFloat
+    let contentBottomPadding: CGFloat
+    let introFontSize: CGFloat
+    let introLineHeight: CGFloat
+    let introToSectionSpacing: CGFloat
+    let sectionRuleSpacing: CGFloat
+    let sectionFontSize: CGFloat
+    let sectionToCardsSpacing: CGFloat
+    let cardRowSpacing: CGFloat
+    let cardColumnSpacing: CGFloat
+    let cardHeight: CGFloat
+    let cardIconSize: CGFloat
+    let cardIconStartPadding: CGFloat
+    let cardTextStartPadding: CGFloat
+    let cardTextEndPadding: CGFloat
+    let cardTitleFontSize: CGFloat
+    let cardTitleLineHeight: CGFloat
+    let cardTitleToDescriptionSpacing: CGFloat
+    let cardDescriptionFontSize: CGFloat
+    let cardDescriptionLineHeight: CGFloat
+    let cardsToButtonSpacing: CGFloat
+    let buttonWidthFraction: CGFloat
+    let buttonHeight: CGFloat
+    let buttonFontSize: CGFloat
 }
 
 enum InfoPopupLayoutPolicy {
     static func metrics(for size: CGSize) -> InfoPopupLayoutMetrics {
         let compact = size.width < 760 || size.height < 760
+        if compact {
+            return InfoPopupLayoutMetrics(
+                isCompact: true,
+                widthFraction: 0.86,
+                heightFraction: 0.94,
+                headerHeight: 68,
+                headerSideInset: 16,
+                headerLogoWidth: 204,
+                headerLogoHeight: 28,
+                headerGap: 12,
+                headerSubtitleFontSize: 12,
+                headerCloseButtonSize: 36,
+                contentHorizontalPadding: 18,
+                contentVerticalPadding: 10,
+                contentBottomPadding: 10,
+                introFontSize: 13,
+                introLineHeight: 17,
+                introToSectionSpacing: 9,
+                sectionRuleSpacing: 14,
+                sectionFontSize: 17,
+                sectionToCardsSpacing: 8,
+                cardRowSpacing: 10,
+                cardColumnSpacing: 12,
+                cardHeight: 84,
+                cardIconSize: 64,
+                cardIconStartPadding: 10,
+                cardTextStartPadding: 8,
+                cardTextEndPadding: 12,
+                cardTitleFontSize: 12,
+                cardTitleLineHeight: 14,
+                cardTitleToDescriptionSpacing: 5,
+                cardDescriptionFontSize: 10.5,
+                cardDescriptionLineHeight: 13,
+                cardsToButtonSpacing: 10,
+                buttonWidthFraction: 0.42,
+                buttonHeight: 40,
+                buttonFontSize: 12
+            )
+        }
+
         return InfoPopupLayoutMetrics(
-            isCompact: compact,
-            widthFraction: compact ? 0.90 : 0.82,
-            heightFraction: compact ? 0.94 : 0.90
+            isCompact: false,
+            widthFraction: 0.82,
+            heightFraction: 0.90,
+            headerHeight: 114,
+            headerSideInset: 35,
+            headerLogoWidth: 277,
+            headerLogoHeight: 38,
+            headerGap: 24,
+            headerSubtitleFontSize: 18,
+            headerCloseButtonSize: 44,
+            contentHorizontalPadding: 54,
+            contentVerticalPadding: 32,
+            contentBottomPadding: 16,
+            introFontSize: 18,
+            introLineHeight: 25,
+            introToSectionSpacing: 24,
+            sectionRuleSpacing: 22,
+            sectionFontSize: 23,
+            sectionToCardsSpacing: 20,
+            cardRowSpacing: 16,
+            cardColumnSpacing: 20,
+            cardHeight: 156,
+            cardIconSize: 116,
+            cardIconStartPadding: 22,
+            cardTextStartPadding: 20,
+            cardTextEndPadding: 22,
+            cardTitleFontSize: 17,
+            cardTitleLineHeight: 21,
+            cardTitleToDescriptionSpacing: 10,
+            cardDescriptionFontSize: 15,
+            cardDescriptionLineHeight: 20,
+            cardsToButtonSpacing: 28,
+            buttonWidthFraction: 0.36,
+            buttonHeight: 58,
+            buttonFontSize: 16
         )
     }
 }
@@ -103,6 +207,10 @@ struct AppWindowLayoutPolicy {
         size.width < 760 || size.height < 460 ? .compact : .regular
     }
 
+    static func chromeEdgeInset(for size: CGSize, regularInset: CGFloat) -> CGFloat {
+        sizeClass(for: size) == .compact ? 24 : regularInset
+    }
+
     static func multiplayerSetup(for size: CGSize) -> MultiplayerSetupLayoutMetrics {
         let sizeClass = sizeClass(for: size)
 
@@ -113,16 +221,23 @@ struct AppWindowLayoutPolicy {
                 min(max(size.height * 0.95, 240), 256),
                 max(size.height - 118, 0)
             )
+            let rowTop = 58 + max(size.height - 118 - cardHeight, 0) / 2
+            let buttonHeight: CGFloat = 52
+            let buttonBandTop = rowTop + cardHeight
+            let buttonBandHeight = max(size.height - buttonBandTop, 0)
+            let buttonTop = buttonBandHeight >= buttonHeight
+                ? buttonBandTop + (buttonBandHeight - buttonHeight) / 2
+                : size.height - 8 - buttonHeight
             return MultiplayerSetupLayoutMetrics(
                 sizeClass: sizeClass,
                 rowWidth: rowWidth,
                 cardWidth: (rowWidth - cardGap * 2) / 3,
                 cardHeight: cardHeight,
                 cardGap: cardGap,
-                rowTop: 58 + max(size.height - 118 - cardHeight, 0) / 2,
+                rowTop: rowTop,
                 actionButtonWidth: min(size.width * 0.24, size.width),
-                actionButtonHeight: 52,
-                actionButtonCenterY: size.height - 8 - 26
+                actionButtonHeight: buttonHeight,
+                actionButtonCenterY: buttonTop + buttonHeight / 2
             )
         }
 
@@ -133,12 +248,15 @@ struct AppWindowLayoutPolicy {
         let availableHeight = max(safeBottom - safeTop, 0)
         let actionButtonHeight: CGFloat = 82
         let cardButtonGap: CGFloat = 24
-        let cardHeight = min(
+        let referenceCardHeight = min(
             max(availableHeight - actionButtonHeight - cardButtonGap * 2, 1),
             540
         )
-        let contentHeight = cardHeight + actionButtonHeight + cardButtonGap * 2
-        let rowTop = safeTop + max(availableHeight - contentHeight, 0) / 2
+        let cardHeight = min(referenceCardHeight, 500)
+        let referenceContentHeight = referenceCardHeight + actionButtonHeight + cardButtonGap * 2
+        let referenceExtraSpace = max(availableHeight - referenceContentHeight, 0)
+        let referenceRowTop = safeTop + referenceExtraSpace / 2
+        let rowTop = referenceRowTop + referenceCardHeight - cardHeight
         let buttonBandTop = rowTop + cardHeight + cardButtonGap
         let actionButtonCenterY = (buttonBandTop + safeBottom) / 2
 
@@ -233,7 +351,7 @@ enum AppDestinationTransitionPolicy: Equatable {
 
     static func entering(_ route: AppRoute) -> AppDestinationTransitionPolicy {
         switch route {
-        case .home, .individual, .individualGameplay, .multiplayerSetup, .miniGames, .cupGameplay:
+        case .home, .individual, .individualGameplay, .multiplayerSetup, .miniGames, .cupGameplay, .store:
             return .contentFade
         }
     }
@@ -246,10 +364,60 @@ enum AppRoute: String, CaseIterable, Hashable {
     case multiplayerSetup
     case miniGames
     case cupGameplay
+    case store
 }
+
+struct GameplayPlatformTransitionPlan: Equatable {
+    let fadeInMilliseconds: Int
+    let coverHoldMilliseconds: Int
+    let fadeOutMilliseconds: Int
+
+    init(fadeInMilliseconds: Int, coverHoldMilliseconds: Int, fadeOutMilliseconds: Int) {
+        self.fadeInMilliseconds = fadeInMilliseconds
+        self.coverHoldMilliseconds = coverHoldMilliseconds
+        self.fadeOutMilliseconds = fadeOutMilliseconds
+    }
+
+    init(fadeDurationMilliseconds: Int, blackHoldMilliseconds: Int) {
+        self.init(
+            fadeInMilliseconds: fadeDurationMilliseconds,
+            coverHoldMilliseconds: blackHoldMilliseconds,
+            fadeOutMilliseconds: fadeDurationMilliseconds
+        )
+    }
+
+    var fadeDurationMilliseconds: Int { fadeInMilliseconds }
+    var blackHoldMilliseconds: Int { coverHoldMilliseconds }
+
+    var isImmediate: Bool {
+        fadeInMilliseconds == 0 && coverHoldMilliseconds == 0 && fadeOutMilliseconds == 0
+    }
+}
+
+enum GameplayPlatformTransitionPolicy {
+    static func crossesBoundary(from: AppRoute, to: AppRoute) -> Bool {
+        let startsInGodot = from == .individualGameplay || from == .cupGameplay
+        let endsInGodot = to == .individualGameplay || to == .cupGameplay
+        return startsInGodot != endsInGodot
+    }
+
+    static func plan(for profile: MotionProfile) -> GameplayPlatformTransitionPlan {
+        switch profile {
+        case .full:
+            GameplayPlatformTransitionPlan(fadeInMilliseconds: 165, coverHoldMilliseconds: 80, fadeOutMilliseconds: 165)
+        case .reduced:
+            GameplayPlatformTransitionPlan(fadeInMilliseconds: 83, coverHoldMilliseconds: 40, fadeOutMilliseconds: 83)
+        case .off:
+            GameplayPlatformTransitionPlan(fadeInMilliseconds: 0, coverHoldMilliseconds: 0, fadeOutMilliseconds: 0)
+        }
+    }
+}
+
+typealias AppRouteTransitionHandler = (AppRoute, @escaping () -> Void) -> Void
 
 enum AppOverlay: Equatable {
     case info
+    case login
 }
 
 enum AppBackNavigationResult: Equatable {
@@ -264,10 +432,15 @@ enum TeamMode: String, Equatable {
 }
 
 struct RunSettings: Equatable {
-    var musicEnabled = true
+    var musicEnabled: Bool
     var playerCount = 2
     var teamMode: TeamMode = .noTeams
     var roundCount = 2
+    var playerNames = MultiplayerPlayerNamePolicy.defaultNames
+
+    init(musicEnabled: Bool = true) {
+        self.musicEnabled = musicEnabled
+    }
 }
 
 struct ProgressStore: Equatable {
@@ -282,17 +455,105 @@ struct SelectionStore: Equatable {
     var selectedIDs: [String] = []
 }
 
+enum StoreItemCategory: String, CaseIterable, Equatable, Identifiable {
+    case characters
+    case vehicles
+    case accessories
+
+    var id: String { rawValue }
+}
+
+enum StoreCategoryFilter: String, CaseIterable, Identifiable {
+    case all = "TODOS"
+    case characters = "PERSONAJES"
+    case vehicles = "VEHÍCULOS"
+    case accessories = "ACCESORIOS"
+
+    var id: String { rawValue }
+
+    var itemCategory: StoreItemCategory? {
+        switch self {
+        case .all: nil
+        case .characters: .characters
+        case .vehicles: .vehicles
+        case .accessories: .accessories
+        }
+    }
+}
+
+enum StoreMobilityIcon: Equatable {
+    case person
+    case bus
+    case shield
+    case visibility
+}
+
+struct StoreItemDefinition: Identifiable, Equatable {
+    let id: String
+    let name: String
+    let description: String
+    let category: StoreItemCategory
+    let icon: StoreMobilityIcon
+    let cost: Int
+}
+
+enum StoreCatalog {
+    static let items = [
+        StoreItemDefinition(
+            id: "road_patrol",
+            name: "Patrulla vial",
+            description: "Promueve la seguridad en cada camino.",
+            category: .characters,
+            icon: .person,
+            cost: 350
+        ),
+        StoreItemDefinition(
+            id: "school_bus",
+            name: "Autobús escolar",
+            description: "Transporte seguro para todos.",
+            category: .vehicles,
+            icon: .bus,
+            cost: 800
+        ),
+        StoreItemDefinition(
+            id: "safety_helmet",
+            name: "Casco seguro",
+            description: "Protección que salva vidas.",
+            category: .accessories,
+            icon: .shield,
+            cost: 250
+        ),
+        StoreItemDefinition(
+            id: "reflective_vest",
+            name: "Chaleco reflectante",
+            description: "Visible de día, seguro de noche.",
+            category: .accessories,
+            icon: .visibility,
+            cost: 200
+        )
+    ]
+}
+
+struct StoreInventory: Equatable {
+    var coins = 1_250
+    var ownedItemIDs: Set<String> = []
+}
+
 final class AppComposition: ObservableObject {
+    private static let musicEnabledPreferenceKey = "audio.music.enabled"
+
     let audioSession: AudioSessionController
     private let gameplayHost: GameplayHosting
     private let cupGameplayHost: CupGameplayHosting
     private let makeCupSessionID: () -> String
+    private let userDefaults: UserDefaults
+    private var routeTransitionHandler: AppRouteTransitionHandler?
 
     @Published private(set) var route: AppRoute = .home
     @Published private(set) var overlay: AppOverlay?
     @Published private(set) var individualPopupPlaceID: String?
     @Published private(set) var introVisible = true
-    @Published var settings = RunSettings()
+    @Published var settings: RunSettings
     @Published var progressStore = ProgressStore()
     @Published private(set) var individualProgression = IndividualPlaceProgression()
     @Published private(set) var multiplayerConfiguration: MultiplayerSetupConfiguration?
@@ -300,17 +561,27 @@ final class AppComposition: ObservableObject {
     @Published private(set) var cupGameplayContext: CupGameLaunchContext?
     @Published var cupStore = CupStore()
     @Published var selectionStore = SelectionStore()
+    @Published private(set) var storeInventory = StoreInventory()
+    @Published var selectedStoreCategory = StoreCategoryFilter.all
 
     init(
         audioSession: AudioSessionController? = nil,
         gameplayHost: GameplayHosting = PlaceholderGameplayHostCoordinator(),
         cupGameplayHost: CupGameplayHosting = PlaceholderCupGameplayHostCoordinator(),
-        makeCupSessionID: @escaping () -> String = { "cup-\(UUID().uuidString.lowercased())" }
+        makeCupSessionID: @escaping () -> String = { "cup-\(UUID().uuidString.lowercased())" },
+        userDefaults: UserDefaults = .standard
     ) {
-        self.audioSession = audioSession ?? .live()
+        let resolvedAudioSession = audioSession ?? .live()
+        self.audioSession = resolvedAudioSession
         self.gameplayHost = gameplayHost
         self.cupGameplayHost = cupGameplayHost
         self.makeCupSessionID = makeCupSessionID
+        self.userDefaults = userDefaults
+        let musicEnabled = userDefaults.object(forKey: Self.musicEnabledPreferenceKey) as? Bool ?? true
+        settings = RunSettings(musicEnabled: musicEnabled)
+        if !musicEnabled {
+            resolvedAudioSession.setMusicEnabled(false, animationProfile: .off)
+        }
     }
 
     deinit {
@@ -329,11 +600,49 @@ final class AppComposition: ObservableObject {
             return false
         }
 
+        if GameplayPlatformTransitionPolicy.crossesBoundary(from: route, to: destination),
+           let routeTransitionHandler {
+            let commitNavigation: () -> Void = { [weak self] in
+                _ = self?.commitNavigation(to: destination)
+            }
+            routeTransitionHandler(destination, commitNavigation)
+            return true
+        }
+
+        return commitNavigation(to: destination)
+    }
+
+    func setRouteTransitionHandler(_ handler: AppRouteTransitionHandler?) {
+        routeTransitionHandler = handler
+    }
+
+    private func commitNavigation(to destination: AppRoute) -> Bool {
+        guard Self.allowsTransition(from: route, to: destination) else { return false }
+        guard destination != .individualGameplay || gameplayHost.activeContext != nil else {
+            return false
+        }
+        guard destination != .cupGameplay || cupGameplayContext != nil else {
+            return false
+        }
+
         if route == .multiplayerSetup, destination == .miniGames {
+            let availableGames = MiniGameCatalog.android.games.filter {
+                $0.supports(
+                    players: settings.playerCount,
+                    teams: settings.teamMode == .teams
+                )
+            }
+            guard MultiplayerSetupCatalog.android.playerCounts.contains(settings.playerCount),
+                  MultiplayerSetupCatalog.android.modes.contains(settings.teamMode),
+                  MultiplayerSetupCatalog.android.availableRoundCounts(gameCount: availableGames.count)
+                    .contains(settings.roundCount) else {
+                return false
+            }
             guard let configuration = MultiplayerSetupConfiguration(
                 playerCount: settings.playerCount,
                 mode: settings.teamMode,
-                totalRounds: settings.roundCount
+                totalRounds: settings.roundCount,
+                playerNames: Array(settings.playerNames.prefix(settings.playerCount))
             ) else { return false }
             multiplayerConfiguration = configuration
         }
@@ -366,6 +675,20 @@ final class AppComposition: ObservableObject {
         overlay = .info
     }
 
+    func presentLogin() {
+        overlay = .login
+    }
+
+    @discardableResult
+    func purchaseStoreItem(id: String) -> Bool {
+        guard let item = StoreCatalog.items.first(where: { $0.id == id }),
+              !storeInventory.ownedItemIDs.contains(id),
+              storeInventory.coins >= item.cost else { return false }
+        storeInventory.coins -= item.cost
+        storeInventory.ownedItemIDs.insert(id)
+        return true
+    }
+
     func dismissOverlay() {
         overlay = nil
     }
@@ -380,7 +703,7 @@ final class AppComposition: ObservableObject {
         }
         let selection = MiniGameSelectionState.normalized(
             selectedIDs: candidateIDs,
-            availableIDs: Set(MiniGameCatalog.android.games.map(\.id)),
+            availableIDs: Set(availableCupGames(for: configuration).map(\.id)),
             requiredCount: configuration.totalRounds
         )
         selectionStore.selectedIDs = selection.selectedIDs
@@ -397,7 +720,7 @@ final class AppComposition: ObservableObject {
         }
         let selection = MiniGameSelectionState.normalized(
             selectedIDs: roundGameIDs,
-            availableIDs: Set(MiniGameCatalog.android.games.map(\.id)),
+            availableIDs: Set(availableCupGames(for: configuration).map(\.id)),
             requiredCount: configuration.totalRounds
         )
         guard selection.canPlay,
@@ -508,6 +831,8 @@ final class AppComposition: ObservableObject {
         switch route {
         case .individual, .multiplayerSetup:
             destination = .home
+        case .store:
+            destination = .home
         case .individualGameplay:
             destination = .individual
         case .miniGames:
@@ -560,6 +885,10 @@ final class AppComposition: ObservableObject {
     }
 
     func setMusicEnabled(_ enabled: Bool, animationProfile: MotionProfile = .full) {
+        userDefaults.set(enabled, forKey: Self.musicEnabledPreferenceKey)
+        if !userDefaults.synchronize() {
+            print("AudioPreferences: could not persist music enabled state.")
+        }
         settings.musicEnabled = enabled
         audioSession.setMusicEnabled(enabled, animationProfile: animationProfile)
     }
@@ -581,6 +910,7 @@ final class AppComposition: ObservableObject {
         case .multiplayerSetup: destination = .multiplayerSetup
         case .miniGames: destination = .miniGames
         case .cupGameplay: destination = .cupGameplay
+        case .store: destination = .store
         }
         audioSession.setDestination(destination)
     }
@@ -606,10 +936,20 @@ final class AppComposition: ObservableObject {
         guard route == .cupGameplay,
               cupGameplayContext == expectedContext,
               cupGameplayHost.activeContext == expectedContext,
-              var cup = cupController,
-              cup.acceptResult(result) else {
+              var cup = cupController else {
             return
         }
+
+        if result.status == .error {
+            cupGameplayHost.releaseActiveSession()
+            cupController = nil
+            cupGameplayContext = nil
+            resetMultiplayerSetupDraft()
+            _ = navigate(to: .home)
+            return
+        }
+
+        guard cup.acceptResult(result) else { return }
 
         cupController = cup
         switch cup.phase {
@@ -633,6 +973,15 @@ final class AppComposition: ObservableObject {
         }
     }
 
+    private func availableCupGames(for configuration: MultiplayerSetupConfiguration) -> [MiniGameDefinition] {
+        MiniGameCatalog.android.games.filter {
+            $0.supports(
+                players: configuration.playerCount,
+                teams: configuration.mode == .teams
+            )
+        }
+    }
+
     private func cancelCupGameplaySession() {
         if var cup = cupController {
             _ = cup.cancel()
@@ -647,6 +996,7 @@ final class AppComposition: ObservableObject {
         settings.playerCount = 2
         settings.teamMode = .noTeams
         settings.roundCount = 2
+        settings.playerNames = MultiplayerPlayerNamePolicy.defaultNames
         selectionStore.selectedIDs = []
         multiplayerConfiguration = nil
     }
@@ -657,10 +1007,12 @@ final class AppComposition: ObservableObject {
         switch (source, destination) {
         case (.home, .individual),
              (.home, .multiplayerSetup),
+             (.home, .store),
              (.individual, .home),
              (.individual, .individualGameplay),
              (.individualGameplay, .individual),
              (.multiplayerSetup, .home),
+             (.store, .home),
              (.multiplayerSetup, .miniGames),
              (.miniGames, .multiplayerSetup),
              (.miniGames, .cupGameplay),

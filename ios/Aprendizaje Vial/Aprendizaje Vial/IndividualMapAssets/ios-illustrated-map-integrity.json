@@ -6,18 +6,18 @@
       "pixelHeight": null,
       "pixelWidth": null,
       "role": "android-manifest",
-      "sha256": "07848062ea5aed037a280ee039c6010ee826510e3219f6607542ba6c381e532a"
+      "sha256": "c669d561212bd53f79917021763741d7053fdfc6b6378e2a0bb1b537e30455f2"
     },
     {
-      "bytes": 2120620,
+      "bytes": 2176960,
       "path": "map-overview.webp",
       "pixelHeight": 1536,
       "pixelWidth": 2432,
       "role": "overview",
-      "sha256": "22c71ce4117bd3da8c765a2ebf4cab2fa89340038b9ae539edc378933f8430c5"
+      "sha256": "17c273cad03670abc2c75815c3b3c8a1b155da62b45647023e9e2211edeb3642"
     },
     {
-      "bytes": 208554,
+      "bytes": 213742,
       "column": 0,
       "lod": -4,
       "path": "lod--4/tile-c0000-r0000.webp",
@@ -25,7 +25,7 @@
       "pixelWidth": 516,
       "role": "tile",
       "row": 0,
-      "sha256": "3ddf271093a875af131c868e1d42bbe47b6c90ef5086ab6fd23a5b905f3dac89"
+      "sha256": "8746cbed4904f11e2d4423d5672cd85c2494182d38f056c17332f29388b9d439"
     },
     {
       "bytes": 42926,
@@ -83,7 +83,7 @@
       "sha256": "3e981df49ffc72ca036469a120af0ee21b1d3ba31d29a3d365412d538e6a2176"
     },
     {
-      "bytes": 69950,
+      "bytes": 87354,
       "column": 1,
       "lod": -3,
       "path": "lod--3/tile-c0001-r0001.webp",
@@ -91,7 +91,7 @@
       "pixelWidth": 520,
       "role": "tile",
       "row": 1,
-      "sha256": "4de829482abed3a78ed92701bfc4af2db8d9c934a765b6f85f7dd69de79485a3"
+      "sha256": "a5af806ea81b20f2a777b2f1406cd5b8f830ded75796968421f292cfe1d2d6c5"
     },
     {
       "bytes": 38362,
@@ -248,7 +248,7 @@
       "sha256": "b86cc221ef79a80e629c78a4c8b74a0212105fb91bb8dd6e71602e5c831ab632"
     },
     {
-      "bytes": 72962,
+      "bytes": 126990,
       "column": 3,
       "lod": -2,
       "path": "lod--2/tile-c0003-r0002.webp",
@@ -256,7 +256,7 @@
       "pixelWidth": 528,
       "role": "tile",
       "row": 2,
-      "sha256": "01f332e4fa67c7b66d0ad05d7a74d27c7cebf8ddbed5bfbb8aaf0c2acbc1640e"
+      "sha256": "83f5ccf872b5fed0026ecaa56f8b50f5d4cef10b8fd78360929bbef9d7a477f8"
     },
     {
       "bytes": 106698,
@@ -776,7 +776,7 @@
       "sha256": "b4476e9efce684f444bd5f5ee032e3b03c0667ca6196756888f2bf25ba0a8c15"
     },
     {
-      "bytes": 70112,
+      "bytes": 180084,
       "column": 6,
       "lod": -1,
       "path": "lod--1/tile-c0006-r0004.webp",
@@ -784,10 +784,10 @@
       "pixelWidth": 544,
       "role": "tile",
       "row": 4,
-      "sha256": "add9123c2390116da002b1f1b626c627112c4ed6709901a746670680ea558b0d"
+      "sha256": "d05cf7cca3423142b2424d96fcfd3644b52fb41e6bfa50b259bf1a8a9cf85faf"
     },
     {
-      "bytes": 54554,
+      "bytes": 129042,
       "column": 7,
       "lod": -1,
       "path": "lod--1/tile-c0007-r0004.webp",
@@ -795,7 +795,7 @@
       "pixelWidth": 544,
       "role": "tile",
       "row": 4,
-      "sha256": "18cd79a4e22211c85bb9ed90d091beb3266a23c052ee0473b32c3ea0d01b9af0"
+      "sha256": "69e8de09e8a909a955a4eacc4a1c97ed6dc81bb996f1788468e2b6d1df443b51"
     },
     {
       "bytes": 142714,
@@ -886,7 +886,7 @@
       "sha256": "955a24f4dabd33b6b54c0b83def96997391cc92f24535337250675e02045d749"
     },
     {
-      "bytes": 30796,
+      "bytes": 32346,
       "column": 6,
       "lod": -1,
       "path": "lod--1/tile-c0006-r0005.webp",
@@ -894,7 +894,7 @@
       "pixelWidth": 544,
       "role": "tile",
       "row": 5,
-      "sha256": "38243ce3a58107dd7a4163d18ddf2c552a3cfa90d9e01870891f1acdfc695478"
+      "sha256": "62c30cf0163066f05cdcfe5137d2b0f69dff7168ee71f52d66b05095dab8ed25"
     },
     {
       "bytes": 68554,
@@ -2734,7 +2734,7 @@
       "sha256": "ee00fd7d252d67de8c2290a025fc8903e1e3fc51cd288ef8cdd0ff24a64b9468"
     },
     {
-      "bytes": 77252,
+      "bytes": 81232,
       "column": 12,
       "lod": 0,
       "path": "lod-0/tile-c0012-r0008.webp",
@@ -2742,10 +2742,10 @@
       "pixelWidth": 576,
       "role": "tile",
       "row": 8,
-      "sha256": "ea580f2399b05c611a158d44e5089c2c6ba46dc78da5b70c9c4d8756e4466f0a"
+      "sha256": "5e0fee7244a227a7973563fe8ec9ef3433a90c081201b211d04e3b0cb52ea333"
     },
     {
-      "bytes": 55582,
+      "bytes": 206896,
       "column": 13,
       "lod": 0,
       "path": "lod-0/tile-c0013-r0008.webp",
@@ -2753,10 +2753,10 @@
       "pixelWidth": 576,
       "role": "tile",
       "row": 8,
-      "sha256": "9af41aa2ac7a312fc38b5a9a09e616b4a309c1b256a63515b71af95e7ca8f3d0"
+      "sha256": "8188d0f51d6ebcafe09969b8cbf5635571f84936006b9ffc602c05bc7f349edc"
     },
     {
-      "bytes": 24026,
+      "bytes": 167864,
       "column": 14,
       "lod": 0,
       "path": "lod-0/tile-c0014-r0008.webp",
@@ -2764,7 +2764,7 @@
       "pixelWidth": 576,
       "role": "tile",
       "row": 8,
-      "sha256": "16cf5b40823345830fe5e508204bf15c97ead0baa7072b738eb8754a672d6310"
+      "sha256": "2fa7d8e3d0ba5e6a8b2b8b1031ab11e3bc3dc237fe221c6887de5cfed7b1e6b8"
     },
     {
       "bytes": 43844,
@@ -2943,7 +2943,7 @@
       "sha256": "6a715f97255a265dcc22768d7317756b054082ed54f09df21c137b142a984431"
     },
     {
-      "bytes": 62162,
+      "bytes": 84190,
       "column": 12,
       "lod": 0,
       "path": "lod-0/tile-c0012-r0009.webp",
@@ -2951,10 +2951,10 @@
       "pixelWidth": 576,
       "role": "tile",
       "row": 9,
-      "sha256": "69cf42b3517445fd4dee872cf2298cfe31cb84a4fc5c5f793cf9d475a3a01f2b"
+      "sha256": "4b85ebd94143fe556e1b10cb596858b93e1fb25a4d9c65e95321c56e3b8b547a"
     },
     {
-      "bytes": 29868,
+      "bytes": 251204,
       "column": 13,
       "lod": 0,
       "path": "lod-0/tile-c0013-r0009.webp",
@@ -2962,10 +2962,10 @@
       "pixelWidth": 576,
       "role": "tile",
       "row": 9,
-      "sha256": "afc8596a284d81413f42d66dfa633208e71643758d9ee8b1d0a597156d9adbf9"
+      "sha256": "823d3789f2a6e0097f06b31a43a182807e31eff1088d1cf00d1ea61ea9942387"
     },
     {
-      "bytes": 24030,
+      "bytes": 148760,
       "column": 14,
       "lod": 0,
       "path": "lod-0/tile-c0014-r0009.webp",
@@ -2973,7 +2973,7 @@
       "pixelWidth": 576,
       "role": "tile",
       "row": 9,
-      "sha256": "e527e129705f0eeac44efc5e09a859a6be43e79da7639fa204f5039888d34bd1"
+      "sha256": "6d3dc41d8e5c6f5eac4319cc0da5c49472039c7759499411b811cce80f64ea78"
     },
     {
       "bytes": 74428,
@@ -3163,7 +3163,7 @@
       "sha256": "322603480a0fb0ec48abd062ba6362752945a33608ec3fae3931b8d09d391db0"
     },
     {
-      "bytes": 38690,
+      "bytes": 43570,
       "column": 13,
       "lod": 0,
       "path": "lod-0/tile-c0013-r0010.webp",
@@ -3171,7 +3171,7 @@
       "pixelWidth": 576,
       "role": "tile",
       "row": 10,
-      "sha256": "38284e2dda0e12695f7a3c3c55dcc23ec707673351e617c506c4ef323386d177"
+      "sha256": "359b6d7021693579bc7e94dfa863446078952dc22affbea2b2df83de77c52f04"
     },
     {
       "bytes": 48438,
@@ -3481,13 +3481,13 @@
     "sha256": "a788357855ecb868ed9d13eb30323c4903c9dd9c13272eebb2f9a3e6904daf29"
   },
   "generator": "ios/tools/copy_illustrated_map_assets.py",
-  "illustratedImagePayloadBytes": 39045940,
+  "illustratedImagePayloadBytes": 40037016,
   "integrityManifestPath": "ios-illustrated-map-integrity.json",
   "lods": [
     {
       "columns": 2,
       "haloPixels": 2,
-      "indexSha256": "e273c222d0c11ea8255059117c19ea3498e1a8879322bf5d35e33902ad2b152f",
+      "indexSha256": "bf04b0f7a09d57bd553cec0f03fcbc20f4dc63f5bd76c79480229843e41c5a1d",
       "lod": -4,
       "paddingWorld": 64,
       "rows": 1,
@@ -3497,12 +3497,12 @@
         "lod--4/tile-c0001-r0000.webp"
       ],
       "tilePixelSize": 512,
-      "totalBytes": 251480
+      "totalBytes": 256668
     },
     {
       "columns": 3,
       "haloPixels": 4,
-      "indexSha256": "49a0f93473d4f4f5a655a02274fc9df7571501c17ad212207394055922fa0c1f",
+      "indexSha256": "3e2d5f6417180ed6647fce5cbb28d7582f2886d1f527bfc12f5bf0e202489e03",
       "lod": -3,
       "paddingWorld": 64,
       "rows": 2,
@@ -3516,12 +3516,12 @@
         "lod--3/tile-c0002-r0001.webp"
       ],
       "tilePixelSize": 512,
-      "totalBytes": 740150
+      "totalBytes": 757554
     },
     {
       "columns": 5,
       "haloPixels": 8,
-      "indexSha256": "c58e64957c9f0cc067a220a7026aebde2fb35206eebadd0a911c4d335a31c26a",
+      "indexSha256": "a2209d00fe2a48a6e3c115c66ac70bad8b0cb8642b4747caa5b26b2549d67f9f",
       "lod": -2,
       "paddingWorld": 64,
       "rows": 3,
@@ -3544,12 +3544,12 @@
         "lod--2/tile-c0004-r0002.webp"
       ],
       "tilePixelSize": 512,
-      "totalBytes": 2275580
+      "totalBytes": 2329608
     },
     {
       "columns": 10,
       "haloPixels": 16,
-      "indexSha256": "d89ccef914de9d34f0d5500a4039f998efdf3d7a2edeab331808758bf2221cdb",
+      "indexSha256": "e29b5b63132adf32ba28924f0fc1fd8b5cfe444c47c7cbca2ae158429e154499",
       "lod": -1,
       "paddingWorld": 64,
       "rows": 6,
@@ -3617,12 +3617,12 @@
         "lod--1/tile-c0009-r0005.webp"
       ],
       "tilePixelSize": 512,
-      "totalBytes": 7633820
+      "totalBytes": 7819830
     },
     {
       "columns": 19,
       "haloPixels": 32,
-      "indexSha256": "a78de844431f7d747bbd942d5a025c3f240e55086bf693402f77068c5e76f970",
+      "indexSha256": "f2f9f42626f152231e58c8c9abba98f7b53c782f6e7113563bad760bdb33c3e3",
       "lod": 0,
       "paddingWorld": 64,
       "rows": 12,
@@ -3858,21 +3858,21 @@
         "lod-0/tile-c0018-r0011.webp"
       ],
       "tilePixelSize": 512,
-      "totalBytes": 26024290
+      "totalBytes": 26696396
     }
   ],
-  "mapVersion": "individual-terra-illustrated-v4",
+  "mapVersion": "individual-terra-illustrated-v5",
   "maximumLod": 0,
   "minimumLod": -4,
   "overview": {
-    "bytes": 2120620,
+    "bytes": 2176960,
     "path": "map-overview.webp",
     "pixelHeight": 1536,
     "pixelWidth": 2432,
     "role": "overview",
-    "sha256": "22c71ce4117bd3da8c765a2ebf4cab2fa89340038b9ae539edc378933f8430c5"
+    "sha256": "17c273cad03670abc2c75815c3b3c8a1b155da62b45647023e9e2211edeb3642"
   },
-  "overviewBytes": 2120620,
+  "overviewBytes": 2176960,
   "paddingWorld": 64,
   "schemaVersion": 1,
   "source": {
@@ -3885,10 +3885,10 @@
     "pixelHeight": null,
     "pixelWidth": null,
     "role": "android-manifest",
-    "sha256": "07848062ea5aed037a280ee039c6010ee826510e3219f6607542ba6c381e532a"
+    "sha256": "c669d561212bd53f79917021763741d7053fdfc6b6378e2a0bb1b537e30455f2"
   },
   "tileCount": 311,
-  "tilePayloadBytes": 36925320,
+  "tilePayloadBytes": 37860056,
   "tilePixelSize": 512,
   "worldHeight": 12288,
   "worldWidth": 19456

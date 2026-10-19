@@ -5,6 +5,31 @@ struct MiniGameDefinition: Identifiable, Equatable {
     let title: String
     let accentARGB: UInt32
     let artworkKey: String
+    let minPlayers: Int
+    let maxPlayers: Int
+    let supportsTeams: Bool
+
+    init(
+        id: String,
+        title: String,
+        accentARGB: UInt32,
+        artworkKey: String,
+        minPlayers: Int = 2,
+        maxPlayers: Int = 4,
+        supportsTeams: Bool = true
+    ) {
+        self.id = id
+        self.title = title
+        self.accentARGB = accentARGB
+        self.artworkKey = artworkKey
+        self.minPlayers = minPlayers
+        self.maxPlayers = maxPlayers
+        self.supportsTeams = supportsTeams
+    }
+
+    func supports(players: Int, teams: Bool) -> Bool {
+        (minPlayers...maxPlayers).contains(players) && (!teams || supportsTeams)
+    }
 }
 
 struct MiniGameCatalog: Equatable {
@@ -22,7 +47,7 @@ struct MiniGameCatalog: Equatable {
 
     static let android = MiniGameCatalog(games: [
         MiniGameDefinition(id: "memorama", title: "Memorama", accentARGB: 0xFF7A45A7, artworkKey: "minigame_memorama"),
-        MiniGameDefinition(id: "carrera-reacciones", title: "Carrera de Reacciones", accentARGB: 0xFF1B2DBA, artworkKey: "minigame_frena_tiempo")
+        MiniGameDefinition(id: "carrera-reacciones", title: "Carrera de Reacciones", accentARGB: 0xFF1B2DBA, artworkKey: "minigame_carrera_reacciones")
     ])!
 }
 

@@ -7,6 +7,7 @@ enum IllustratedMapPresentationState: String {
     case contentLoading = "CONTENT_LOADING"
     case contentReady = "CONTENT_READY"
     case contentReadyWithFallback = "CONTENT_READY_WITH_FALLBACK"
+    case contentUnavailable = "CONTENT_UNAVAILABLE"
 }
 
 @MainActor
@@ -31,7 +32,7 @@ final class IllustratedMapRendererModel: ObservableObject {
 
     init(
         initialAssetLoader: @escaping @Sendable () async throws -> IllustratedMapInitialAssets = {
-            try await IllustratedMapBundle.loadInitialAssetsOffMainThread()
+            try await IllustratedMapBundle.loadMapShellAssetsOffMainThread()
         },
         tileLoader: IllustratedMapTileRequestCoordinator<IllustratedMapTileKey, IllustratedMapDecodedTile>.Loader? = nil
     ) {
@@ -78,6 +79,8 @@ final class IllustratedMapRendererModel: ObservableObject {
                 onFailure: { [weak self] key in self?.didFail(key) }
             )
         } catch {
+            loadAttempted = false
+            presentationState = .contentUnavailable
             print("Illustrated map package unavailable: \(error.localizedDescription)")
         }
     }

@@ -201,7 +201,8 @@ struct IndividualPlacePopupView: View {
                         cardHeight: height * 0.1775,
                         titleSize: mainLevelSize,
                         difficultySize: difficultySize,
-                        prominent: true
+                        prominent: true,
+                        compact: false
                     )
                 }
                 Spacer().frame(height: height * 0.0275)
@@ -213,7 +214,8 @@ struct IndividualPlacePopupView: View {
                             cardHeight: height * 0.199,
                             titleSize: cardLevelSize,
                             difficultySize: difficultySize,
-                            prominent: false
+                            prominent: false,
+                            compact: compact
                         )
                     }
                 }
@@ -227,7 +229,8 @@ struct IndividualPlacePopupView: View {
                             cardHeight: height * 0.20375,
                             titleSize: cardLevelSize,
                             difficultySize: difficultySize,
-                            prominent: false
+                            prominent: false,
+                            compact: compact
                         )
                     }
                 }
@@ -244,7 +247,8 @@ struct IndividualPlacePopupView: View {
         cardHeight: CGFloat,
         titleSize: CGFloat,
         difficultySize: CGFloat,
-        prominent: Bool
+        prominent: Bool,
+        compact: Bool
     ) -> some View {
         let background = level.isSelectable
             ? Color.adoRed
@@ -267,6 +271,21 @@ struct IndividualPlacePopupView: View {
                         Spacer(minLength: 0)
                         popupLevelIcon(level.isSelectable, size: iconSize)
                     }
+                } else if compact {
+                    HStack(spacing: scaleHeight * 0.015) {
+                        popupLevelIcon(level.isSelectable, size: iconSize)
+                        VStack(alignment: .center, spacing: scaleHeight * 0.012) {
+                            levelTitle(level.level, size: titleSize, color: .adoPurpleDeep)
+                            difficultyBadge(
+                                for: level.level,
+                                scaleHeight: scaleHeight,
+                                fontSize: difficultySize,
+                                compact: true
+                            )
+                        }
+                    }
+                    .fixedSize(horizontal: true, vertical: false)
+                    .frame(maxWidth: .infinity, alignment: .center)
                 } else {
                     HStack(spacing: scaleHeight * 0.015) {
                         popupLevelIcon(level.isSelectable, size: iconSize)
@@ -316,7 +335,12 @@ struct IndividualPlacePopupView: View {
             .minimumScaleFactor(0.7)
     }
 
-    private func difficultyBadge(for level: Int, scaleHeight: CGFloat, fontSize: CGFloat) -> some View {
+    private func difficultyBadge(
+        for level: Int,
+        scaleHeight: CGFloat,
+        fontSize: CGFloat,
+        compact: Bool = false
+    ) -> some View {
         let background: Color
         let foreground: Color
         switch level {
@@ -331,11 +355,11 @@ struct IndividualPlacePopupView: View {
             foreground = .adoWhite
         }
         return Text(difficultyLabel(for: level))
-            .font(.android(size: fontSize, weight: .black))
+            .font(.android(size: compact ? clamped(scaleHeight * 0.027, lower: 10, upper: 14) : fontSize, weight: .black))
             .foregroundColor(foreground)
             .lineLimit(1)
-            .padding(.horizontal, clamped(scaleHeight * 0.028, lower: 8, upper: 16))
-            .padding(.vertical, clamped(scaleHeight * 0.009, lower: 3, upper: 6))
+            .padding(.horizontal, compact ? clamped(scaleHeight * 0.02, lower: 6, upper: 12) : clamped(scaleHeight * 0.028, lower: 8, upper: 16))
+            .padding(.vertical, compact ? clamped(scaleHeight * 0.007, lower: 2, upper: 4) : clamped(scaleHeight * 0.009, lower: 3, upper: 6))
             .background(background, in: Capsule())
     }
 

@@ -8,16 +8,20 @@ struct HomeScreen: View {
     var homeReentrySignal: Int = 0
     let onIndividual: () -> Void
     let onMultiplayer: () -> Void
+    let onStore: () -> Void
+    let onLogin: () -> Void
     let onInfo: () -> Void
     let onMusicToggle: () -> Void
 
     var body: some View {
         GeometryReader { geometry in
             ZStack {
+                let compact = AppWindowLayoutPolicy.sizeClass(for: geometry.size) == .compact
                 CornerQuarters(
                     isHomeVisible: isHomeVisible,
                     motionProfile: motionProfile,
-                    homeReentrySignal: homeReentrySignal
+                    homeReentrySignal: homeReentrySignal,
+                    compact: compact
                 )
                 landscapeHome(for: geometry.size)
             }
@@ -27,10 +31,13 @@ struct HomeScreen: View {
 
     private func landscapeHome(for size: CGSize) -> some View {
         let sizeClass = AppWindowLayoutPolicy.sizeClass(for: size)
-        let logoWidth = min(max(min(size.width * 0.90, size.height * 1.40), 340), 720)
+        let compact = sizeClass == .compact
+        let baseLogoWidth = min(max(min(size.width * 0.90, size.height * 1.40), 340), 720)
+        let logoWidth = baseLogoWidth * (compact ? 0.75 : 1)
         let cardHeight = size.height * 0.22
+        let cardCornerRadius = compact ? max(6, 24 * (cardHeight / 176)) : 24
         let cardGap: CGFloat = sizeClass == .compact ? 6 : 18
-        let logoLabelSize = min(max(size.height * 0.028, 18), 24)
+        let logoLabelSize = min(max(size.height * 0.028, 18), 24) * (compact ? 0.95 : 1)
         let modeIconSize = sizeClass == .compact
             ? min(max(size.height * 0.045, 34), 42)
             : min(max(size.height * 0.065, 52), 64)
@@ -52,6 +59,7 @@ struct HomeScreen: View {
                         backgroundAsset: "BgSingle",
                         color: .adoRed,
                         iconSize: modeIconSize,
+                        cornerRadius: cardCornerRadius,
                         labelSize: logoLabelSize,
                         motionProfile: motionProfile,
                         accessibilityHint: "Abre el mapa para elegir un lugar y nivel.",
@@ -63,6 +71,7 @@ struct HomeScreen: View {
                         backgroundAsset: "BgGroup",
                         color: .adoPurple,
                         iconSize: modeIconSize,
+                        cornerRadius: cardCornerRadius,
                         labelSize: logoLabelSize,
                         motionProfile: motionProfile,
                         accessibilityHint: "Abre la configuración de una partida multijugador.",
@@ -104,7 +113,8 @@ struct HomeScreen: View {
                 .frame(width: utilityButtonSize, height: utilityButtonSize * 0.82)
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottom)
-            .padding(.bottom, size.height * 0.025)
+            .padding(.bottom, compact ? size.height * 0.025 : max(42, size.height * 0.025))
+
         }
     }
 }
@@ -115,6 +125,7 @@ struct ModeCard: View {
     let backgroundAsset: String
     let color: Color
     var iconSize: CGFloat = 72
+    var cornerRadius: CGFloat = 24
     var labelSize: CGFloat = 19
     var motionProfile: MotionProfile = .full
     var accessibilityHint: String = ""
@@ -150,13 +161,13 @@ struct ModeCard: View {
                 .onChanged { pressOrigin = $0.startLocation }
         )
         .buttonStyle(HomePressFeedbackStyle(
-            cornerRadius: 20,
+            cornerRadius: cornerRadius,
             motionProfile: motionProfile,
             pressOrigin: pressOrigin
         ))
         .background(.adoWhite)
-        .clipShape(RoundedRectangle(cornerRadius: 20))
-        .overlay(RoundedRectangle(cornerRadius: 20).stroke(.adoWhite, lineWidth: 2))
+        .clipShape(RoundedRectangle(cornerRadius: cornerRadius))
+        .overlay(RoundedRectangle(cornerRadius: cornerRadius).stroke(.adoWhite, lineWidth: 2))
         .accessibilityLabel(title.capitalized)
         .accessibilityHint(accessibilityHint)
     }

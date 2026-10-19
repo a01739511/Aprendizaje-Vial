@@ -16,8 +16,10 @@ mantiene el centro del mundo cuando cambia el tamaño de la superficie.
 El renderer conserva una instantánea completa mientras carga otra. Sólo publica
 un nuevo conjunto cuando todos sus tiles visibles están disponibles; una falla
 asentada conserva la instantánea anterior y el overview completo. Los estados
-accesibles son `SHELL`, `CONTENT_LOADING`, `CONTENT_READY` y
-`CONTENT_READY_WITH_FALLBACK`, con los rótulos Android correspondientes.
+accesibles son `SHELL`, `CONTENT_LOADING`, `CONTENT_READY`,
+`CONTENT_READY_WITH_FALLBACK` y `CONTENT_UNAVAILABLE`, con los rótulos Android
+correspondientes. Un fallo del paquete muestra una acción nativa para reintentar
+en vez de dejar la ruta vacía.
 
 El cache LRU limita exclusivamente los tiles decodificados a 24 MiB. El overview,
 frame, instantánea publicada y candidato pueden vivir fuera de ese cache; ese

@@ -1,12 +1,12 @@
 # iOS illustrated map resources
 
 `copy_illustrated_map_assets.py` copies the Android illustrated map without
-converting the source artwork. It reads
+converting the source artwork. The selected source for this port is
+`origin/main`; the script reads its `android/` assets:
 `android/app/src/main/assets/individual-map/tiles/illustrated/illustrated/`
 and `android/app/src/main/res/drawable-nodpi/individual_map_outer_frame.png`,
 then writes the exact file set under
 `ios/Aprendizaje Vial/Aprendizaje Vial/IndividualMapAssets/`.
-The current source is `android/mapa-unido-finales` at `9f924a2`.
 
 The script uses Python 3 and only the standard library; it was run with Python
 3.9.6. It validates the Android manifest, every expected LOD path, the source
@@ -20,8 +20,8 @@ include the source halo: 516×516 at LOD -4, 520×520 at -3, 528×528 at -2,
 Run from the repository root:
 
 ```sh
-python3 ios/tools/copy_illustrated_map_assets.py --android-root /path/to/android/mapa-unido-finales
-python3 ios/tools/copy_illustrated_map_assets.py --check --android-root /path/to/android/mapa-unido-finales
+python3 ios/tools/copy_illustrated_map_assets.py
+python3 ios/tools/copy_illustrated_map_assets.py --check
 ```
 
 The first command replaces only the generated `IndividualMapAssets` directory.
@@ -34,8 +34,8 @@ The inventory has 311 tile paths (LOD counts 2, 6, 15, 60, 228), one overview,
 the Android manifest, the frame, and three popup artworks
 `escuela_frontal.png`, `individual_place_front_pin.png`, and
 `escuela_manejo_pista.webp`: 317 artifacts in total. The tile bytes total
-36,925,320; the overview is 2,120,620 bytes; all illustrated WebP pixels total
-39,045,940 bytes. The source frame is
+37,860,056; the overview is 2,176,960 bytes; all illustrated WebP pixels total
+40,037,016 bytes. The source frame is
 3,024×2,080 with SHA-256
 `a788357855ecb868ed9d13eb30323c4903c9dd9c13272eebb2f9a3e6904daf29`.
 

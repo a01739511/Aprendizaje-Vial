@@ -18,6 +18,7 @@ struct CupGameLaunchContext: Equatable {
     let totalRounds: Int
     let seed: Int64
     let placeID: String?
+    let roundGameIDs: [String]
 
     var players: [MultiplayerActivePlayer] { activePlayers }
     var corners: [MultiplayerPlayerCorner] { activePlayers.map(\.corner) }
@@ -39,7 +40,8 @@ struct CupGameLaunchContext: Equatable {
         currentRound: Int,
         totalRounds: Int,
         seed: Int64,
-        placeID: String? = nil
+        placeID: String? = nil,
+        roundGameIDs: [String] = []
     ) {
         guard contractVersion > 0,
               !sessionID.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty,
@@ -57,6 +59,14 @@ struct CupGameLaunchContext: Equatable {
                   ($0.teamID == nil || !$0.teamID!.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
               }),
               placeID == nil || Self.isValidPlaceID(placeID!),
+              roundGameIDs.allSatisfy(Self.isValidGameID),
+              Set(roundGameIDs).count == roundGameIDs.count,
+              roundGameIDs.isEmpty || (
+                  flow == .multiplayer &&
+                  currentRound == 1 &&
+                  roundGameIDs.count == totalRounds &&
+                  roundGameIDs.first == gameID
+              ),
               flow == .multiplayer,
               let mode,
               activePlayers.count >= 2,
@@ -76,9 +86,10 @@ struct CupGameLaunchContext: Equatable {
         self.totalRounds = totalRounds
         self.seed = seed
         self.placeID = placeID
+        self.roundGameIDs = roundGameIDs
     }
 
-    private static func isValidGameID(_ value: String) -> Bool {
+    nonisolated static func isValidGameID(_ value: String) -> Bool {
         value.range(of: "^[a-z0-9]+(?:-[a-z0-9]+)*$", options: .regularExpression) != nil
     }
 
@@ -104,24 +115,68 @@ enum CupGameResultStatus: Equatable {
     case error
 }
 
+struct CupPodiumEntry: Equatable {
+    let recipientID: String
+    let displayName: String
+    let points: Int
+    let rank: Int
+    let isTeam: Bool
+    let memberIDs: [String]
+    let memberNames: [String]
+
+    init?(
+        recipientID: String,
+        displayName: String,
+        points: Int,
+        rank: Int,
+        isTeam: Bool,
+        memberIDs: [String] = [],
+        memberNames: [String] = []
+    ) {
+        guard !recipientID.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty,
+              !displayName.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty,
+              points >= 0,
+              rank > 0,
+              memberIDs.allSatisfy({ !$0.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty }),
+              memberNames.allSatisfy({ !$0.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty }),
+              memberIDs.count == memberNames.count else { return nil }
+        self.recipientID = recipientID
+        self.displayName = displayName
+        self.points = points
+        self.rank = rank
+        self.isTeam = isTeam
+        self.memberIDs = memberIDs
+        self.memberNames = memberNames
+    }
+}
+
 struct CupGameResult: Equatable {
     let sessionID: String
     let gameID: String
     let status: CupGameResultStatus
     let points: [String: Int]
     let errorMessage: String?
+    let completedGameIDs: [String]
+    let podium: [CupPodiumEntry]
 
     init?(
         sessionID: String,
         gameID: String,
         status: CupGameResultStatus,
         points: [String: Int] = [:],
-        errorMessage: String? = nil
+        errorMessage: String? = nil,
+        completedGameIDs: [String] = [],
+        podium: [CupPodiumEntry] = []
     ) {
         guard !sessionID.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty,
               gameID.range(of: "^[a-z0-9]+(?:-[a-z0-9]+)*$", options: .regularExpression) != nil,
               points.keys.allSatisfy({ !$0.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty }),
-              status != .cancelled || points.isEmpty,
+              points.values.allSatisfy({ $0 >= 0 }),
+              completedGameIDs.allSatisfy(CupGameLaunchContext.isValidGameID),
+              Set(completedGameIDs).count == completedGameIDs.count,
+              status != .cancelled || (points.isEmpty && completedGameIDs.isEmpty && podium.isEmpty),
+              status == .completed || (completedGameIDs.isEmpty && podium.isEmpty),
+              Set(podium.map(\.recipientID)).count == podium.count,
               status != .error || !(errorMessage ?? "").trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else {
             return nil
         }
@@ -131,14 +186,25 @@ struct CupGameResult: Equatable {
         self.status = status
         self.points = points
         self.errorMessage = errorMessage
+        self.completedGameIDs = completedGameIDs
+        self.podium = podium
     }
 
     static func completed(
         sessionID: String,
         gameID: String,
-        points: [String: Int] = [:]
+        points: [String: Int] = [:],
+        completedGameIDs: [String] = [],
+        podium: [CupPodiumEntry] = []
     ) -> CupGameResult? {
-        CupGameResult(sessionID: sessionID, gameID: gameID, status: .completed, points: points)
+        CupGameResult(
+            sessionID: sessionID,
+            gameID: gameID,
+            status: .completed,
+            points: points,
+            completedGameIDs: completedGameIDs,
+            podium: podium
+        )
     }
 
     static func cancelled(sessionID: String, gameID: String) -> CupGameResult? {
@@ -214,7 +280,8 @@ struct CupFlowController: Equatable {
             activePlayers: configuration.players,
             currentRound: currentRound,
             totalRounds: totalRounds,
-            seed: CupSessionSeed.androidCompatible(for: sessionID)
+            seed: CupSessionSeed.androidCompatible(for: sessionID),
+            roundGameIDs: completedRounds == 0 ? roundGameIDs : []
         )
     }
 
@@ -229,7 +296,12 @@ struct CupFlowController: Equatable {
         switch result.status {
         case .completed:
             guard result.points.keys.allSatisfy(scoringTargetIDs.contains) else { return false }
-            completedRounds += 1
+            if result.completedGameIDs.isEmpty {
+                completedRounds += 1
+            } else {
+                guard completedRounds == 0, result.completedGameIDs == roundGameIDs else { return false }
+                completedRounds = totalRounds
+            }
             if completedRounds == totalRounds {
                 phase = .complete
             }

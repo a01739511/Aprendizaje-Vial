@@ -12,10 +12,37 @@ enum MultiplayerTeam: String, CaseIterable, Equatable {
     case right
 }
 
+enum MultiplayerPlayerNamePolicy {
+    static let maximumLength = 18
+    static let defaultNames = (1...4).map { "Jugador \($0)" }
+
+    static func normalized(_ name: String?, playerIndex: Int) -> String {
+        let trimmed = (name ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
+        let limited = String(trimmed.prefix(maximumLength))
+        guard !limited.isEmpty else {
+            return defaultNames[min(max(playerIndex, 0), defaultNames.count - 1)]
+        }
+        return limited
+    }
+}
+
 struct MultiplayerActivePlayer: Equatable {
     let id: String
     let corner: MultiplayerPlayerCorner
     let teamID: String?
+    let displayName: String?
+
+    init(
+        id: String,
+        corner: MultiplayerPlayerCorner,
+        teamID: String?,
+        displayName: String? = nil
+    ) {
+        self.id = id
+        self.corner = corner
+        self.teamID = teamID
+        self.displayName = displayName
+    }
 }
 
 struct MultiplayerSetupCatalog: Equatable {
@@ -72,20 +99,28 @@ struct MultiplayerPlayerAssignment: Equatable {
         }
     }
 
-    static func make(playerCount: Int, mode: TeamMode) -> MultiplayerPlayerAssignment? {
+    static func make(
+        playerCount: Int,
+        mode: TeamMode,
+        playerNames: [String] = []
+    ) -> MultiplayerPlayerAssignment? {
         let fixedPlayers: [(id: String, corner: MultiplayerPlayerCorner, team: MultiplayerTeam)] = [
             ("P1", .bottomRight, .right),
             ("P2", .topLeft, .left),
             ("P3", .topRight, .right),
             ("P4", .bottomLeft, .left)
         ]
-        guard (2...fixedPlayers.count).contains(playerCount) else { return nil }
+        guard (2...fixedPlayers.count).contains(playerCount),
+              playerNames.isEmpty || playerNames.count == playerCount else { return nil }
 
-        let players = fixedPlayers.prefix(playerCount).map { fixed in
+        let players = fixedPlayers.prefix(playerCount).enumerated().map { index, fixed in
             MultiplayerActivePlayer(
                 id: fixed.id,
                 corner: fixed.corner,
-                teamID: mode == .teams ? fixed.team.rawValue : nil
+                teamID: mode == .teams ? fixed.team.rawValue : nil,
+                displayName: playerNames.isEmpty
+                    ? nil
+                    : MultiplayerPlayerNamePolicy.normalized(playerNames[index], playerIndex: index)
             )
         }
         return MultiplayerPlayerAssignment(
@@ -103,11 +138,17 @@ struct MultiplayerSetupConfiguration: Equatable {
     var players: [MultiplayerActivePlayer] { assignment.players }
     var playerCount: Int { players.count }
 
-    init?(playerCount: Int, mode: TeamMode, totalRounds: Int) {
+    init?(
+        playerCount: Int,
+        mode: TeamMode,
+        totalRounds: Int,
+        playerNames: [String] = []
+    ) {
         guard totalRounds > 0,
               let assignment = MultiplayerPlayerAssignment.make(
                 playerCount: playerCount,
-                mode: mode
+                  mode: mode,
+                  playerNames: playerNames
               ) else { return nil }
         self.assignment = assignment
         self.totalRounds = totalRounds

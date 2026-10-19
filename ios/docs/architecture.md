@@ -14,7 +14,8 @@
 | Políticas y modelos | `MultiplayerSetupDomain`, `MiniGameSelectionDomain`, `CupGameplayDomain`, `IndividualPlaceProgression` | Validación determinista fuera de SwiftUI. |
 | Presentación | `ContentView`, `HomeScreen`, vistas de mapa y popup | Interacción, accesibilidad y layout adaptable. |
 | Recursos de mapa | `IllustratedMapRendererModel`, stores y coordinador | Decode fuera del hilo principal, selección/carga de tiles y publicación de snapshots. |
-| Límites externos | `SessionAudioOutput`, `GameplayHosting`, `CupGameplayHosting`, `AppDependencies` | Audio, URLs y hosts reemplazables. |
+| Runtime de juego | `GodotGameplayHost`, `GodotEmbeddedViewController`, `GodotProtocolBridge.gd` | Runtime persistente, PCK, mailbox versionado y hosts de resultados individuales/de copa. |
+| Límites externos | `SessionAudioOutput`, `GameplayHosting`, `CupGameplayHosting`, `AppDependencies` | Audio, URLs y hosts reemplazables; UI tests usan fakes y no inicializan Godot. |
 
 ```mermaid
 flowchart TD
@@ -23,6 +24,9 @@ flowchart TD
     C --> D[Dominios: lugares, setup, selección, copa]
     C --> A[AudioSessionController]
     C --> H[GameplayHosting / CupGameplayHosting]
+    H --> G[Instancia Godot persistente]
+    G --> P[PCK Android + autoload iOS]
+    G <--> B[Mailbox JSON del sandbox]
     V[ContentView y features SwiftUI] --> C
     V --> M[Renderer del mapa]
     M --> P[Paquete de recursos versionado]
@@ -33,6 +37,6 @@ flowchart TD
 - Cambiar una regla pura en su dominio y su XCTest, no en una vista.
 - Cambiar navegación en `AppComposition` y conservar la matriz de destinos probados.
 - Cambiar datos de mapa mediante el [pipeline de assets](asset-pipeline.md), no editando tiles manualmente.
-- No reemplazar los hosts placeholder por un motor o contenido no incluido en el contrato de este checkpoint. Ver [límite Godot](godot-boundary.md).
+- Mantener una sola vista y un solo runtime Godot por proceso; conservar navegación, progresión y validación de resultados bajo los contratos Swift. Ver [integración Godot](godot-boundary.md).
 
 Fuentes locales: [AppComposition.swift](<../Aprendizaje Vial/Aprendizaje Vial/AppComposition.swift>), [AppDependencies.swift](<../Aprendizaje Vial/Aprendizaje Vial/AppDependencies.swift>), [entrada de app](<../Aprendizaje Vial/Aprendizaje Vial/Aprendizaje_VialApp.swift>) y [pruebas de composición](<../Aprendizaje Vial Tests/ExecutionCompositionTests.swift>).
