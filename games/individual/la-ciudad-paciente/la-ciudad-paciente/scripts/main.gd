@@ -7,7 +7,7 @@ extends Node2D
 #'delta' is the elapsed time since the previous frame. 
 func _process(delta: float) -> void: 
 	# Obtiene velocidad actual de jugador
-	var speed = $Player.speed * 0.7
+	var speed = $Player.speed * 0.5
 	
 	for laneLine in $PerspectiveMarkings.get_children():
 		# Las marcas se acercan más rápido visualmente al llegar al primer plano.
@@ -21,7 +21,7 @@ func _process(delta: float) -> void:
 
 	# Los árboles se repiten a los lados y crecen al acercarse al primer plano.
 	for tree in roadside_trees:
-		tree.position.y += speed * 0.7 * delta
+		tree.position.y += speed * 0.5 * delta
 		if tree.position.y > 730.0:
 			tree.position.y -= 360.0
 		var tree_depth = clamp((tree.position.y - 370.0) / 350.0, 0.0, 1.0)
@@ -38,7 +38,7 @@ func _process(delta: float) -> void:
 
 	# Los edificios repiten el mismo recorrido en profundidad y lateral que los árboles.
 	for building in roadside_buildings:
-		building.position.y += speed * 0.7 * delta
+		building.position.y += speed * 0.5 * delta
 		if building.position.y > 730.0:
 			building.position.y -= 360.0
 		var building_depth = clamp((building.position.y - 370.0) / 350.0, 0.0, 1.0)
