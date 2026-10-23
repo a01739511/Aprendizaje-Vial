@@ -23,8 +23,10 @@ signal timer_expired
 signal development_notification_requested(message: String, duration_seconds: float)
 signal shared_component_visibility_requested(component: int, visible: bool)
 signal home_edge_change_requested(edge: int)
+signal audio_toggle_edge_change_requested(edge: int)
 signal status_hud_edge_change_requested(edge: int)
 signal home_edge_changed(edge: int)
+signal audio_toggle_edge_changed(edge: int)
 signal status_hud_edge_changed(edge: int)
 signal game_region_changed(region: Rect2)
 signal corner_action_pressed(player_id: String)
@@ -80,6 +82,10 @@ func get_player_display_name(player_id: String) -> String:
 func get_home_edge() -> int:
 	return MinigameDefinitionType.HomeEdge.TOP if _round_context == null else _round_context.home_edge
 
+## Returns the shared speaker button's current edge.
+func get_audio_toggle_edge() -> int:
+	return MinigameDefinitionType.HomeEdge.RIGHT if _round_context == null else _round_context.audio_toggle_edge
+
 ## Returns the current lives/timer HUD edge.
 func get_status_hud_edge() -> int:
 	return MinigameDefinitionType.StatusHudEdge.BOTTOM if _round_context == null else _round_context.status_hud_edge
@@ -101,6 +107,18 @@ func request_home_edge(edge: int) -> bool:
 	home_edge_change_requested.emit(edge)
 	return _round_context.home_edge == edge
 
+## Requests moving the shared speaker button during this round.
+func request_audio_toggle_edge(edge: int) -> bool:
+	if not _can_request_runtime_action() or edge not in [
+		MinigameDefinitionType.HomeEdge.TOP,
+		MinigameDefinitionType.HomeEdge.RIGHT,
+		MinigameDefinitionType.HomeEdge.BOTTOM,
+		MinigameDefinitionType.HomeEdge.LEFT,
+	]:
+		return false
+	audio_toggle_edge_change_requested.emit(edge)
+	return _round_context.audio_toggle_edge == edge
+
 ## Requests moving the shared lives/timer HUD to the top or bottom edge.
 func request_status_hud_edge(edge: int) -> bool:
 	if not _can_request_runtime_action() or not is_shared_component_selected(MinigameDefinitionType.SharedComponent.STATUS_HUD) or edge not in [
@@ -117,6 +135,13 @@ func _publish_home_edge(edge: int) -> void:
 		return
 	_round_context.home_edge = edge
 	home_edge_changed.emit(edge)
+
+## Host-only state publication after an accepted speaker-button layout change.
+func _publish_audio_toggle_edge(edge: int) -> void:
+	if not _can_request_runtime_action():
+		return
+	_round_context.audio_toggle_edge = edge
+	audio_toggle_edge_changed.emit(edge)
 
 ## Host-only state publication after an accepted HUD layout change.
 func _publish_status_hud_edge(edge: int) -> void:

@@ -8,6 +8,7 @@ const Layout2DType = preload("res://addons/vial_minigame_framework/layout/MiniGa
 const PlayerCardType = preload("res://addons/vial_minigame_framework/ui/player_card.gd")
 const CornerActionButtonType = preload("res://addons/vial_minigame_framework/ui/corner_action_button.gd")
 const ActivityStatusHudType = preload("res://addons/vial_minigame_framework/ui/activity_status_hud.gd")
+const AudioMuteControlType = preload("res://addons/vial_minigame_framework/ui/audio_mute_control.gd")
 const RewardCharacterEffectType = preload("res://addons/vial_minigame_framework/ui/reward_character_effect.gd")
 const PLAYER_CARD_SCENE = preload("res://addons/vial_minigame_framework/ui/player_card.tscn")
 const REWARD_CHARACTER_EFFECT_SCENE = preload("res://addons/vial_minigame_framework/ui/reward_character_effect.tscn")
@@ -59,6 +60,7 @@ const SHARED_COMPONENTS := [
 
 var _host: ActivityHostType
 var _home_control: Control
+var _audio_toggle_control: AudioMuteControlType
 var _cards: Dictionary = {}
 var _reward_effects: Dictionary = {}
 var _corner_buttons: Dictionary = {}
@@ -69,8 +71,11 @@ var _screen_transition_tween: Tween
 var _result_home_bottom_override := false
 var _screen_transition_active := false
 var _home_mouse_filter_before_transition := Control.MOUSE_FILTER_STOP
+var _audio_mouse_filter_before_transition := Control.MOUSE_FILTER_STOP
 var _home_z_index_before_result_screen := 100
 var _home_z_as_relative_before_result_screen := true
+var _audio_z_index_before_result_screen := 100
+var _audio_z_as_relative_before_result_screen := true
 var _result_home_priority_active := false
 var _component_visibility: Dictionary = {}
 var _component_tweens: Dictionary = {}
@@ -79,9 +84,12 @@ var _player_card_tween_targets: Dictionary = {}
 var _edge_layout_tween: Tween
 var _edge_layout_fades_home := false
 var _edge_layout_fades_status_hud := false
+var _edge_layout_fades_audio_toggle := false
 var _edge_layout_moves_home := false
 var _edge_layout_moves_status_hud := false
+var _edge_layout_moves_audio_toggle := false
 var _home_mouse_filter_before_edge_motion := Control.MOUSE_FILTER_STOP
+var _audio_mouse_filter_before_edge_motion := Control.MOUSE_FILTER_STOP
 var _player_order: Array[String] = []
 var _active_game_region: Rect2
 var _last_emitted_game_region: Rect2
@@ -117,6 +125,7 @@ func bind_to_host(host: ActivityHostType) -> void:
 	_host = host
 	_result_home_bottom_override = false
 	_home_control = _host.get_home_hold_control() if _host != null else null
+	_ensure_audio_toggle_control()
 	_component_visibility.clear()
 	if _host != null:
 		for component in SHARED_COMPONENTS:
@@ -192,6 +201,19 @@ func get_player_card_ids() -> Array[String]:
 func get_corner_action_button(seat: int) -> CornerActionButtonType:
 	return _corner_buttons.get(seat) as CornerActionButtonType
 
+func get_audio_toggle_control() -> AudioMuteControlType:
+	return _audio_toggle_control
+
+func _ensure_audio_toggle_control() -> void:
+	if is_instance_valid(_audio_toggle_control):
+		return
+	_audio_toggle_control = AudioMuteControlType.new()
+	_audio_toggle_control.name = "AudioMuteControl"
+	_audio_toggle_control.custom_minimum_size = Vector2(72.0, 72.0)
+	_audio_toggle_control.size = _audio_toggle_control.custom_minimum_size
+	_audio_toggle_control.z_index = 101
+	add_child(_audio_toggle_control)
+
 ## Consumers can disable corners that are not relevant to the current round.
 func set_corner_action_button_enabled(seat: int, enabled: bool) -> void:
 	var button := get_corner_action_button(seat)
@@ -209,22 +231,30 @@ func animate_edge_reposition(
 		duration_seconds: float = -1.0,
 		fade_home: bool = true,
 		fade_status_hud: bool = true,
+		fade_audio_toggle: bool = true,
 		move_home: bool = false,
-		move_status_hud: bool = false
+		move_status_hud: bool = false,
+		move_audio_toggle: bool = false
 ) -> void:
 	if _edge_layout_tween != null and _edge_layout_tween.is_running():
 		fade_home = fade_home or _edge_layout_fades_home
 		fade_status_hud = fade_status_hud or _edge_layout_fades_status_hud
+		fade_audio_toggle = fade_audio_toggle or _edge_layout_fades_audio_toggle
 		move_home = move_home or _edge_layout_moves_home
 		move_status_hud = move_status_hud or _edge_layout_moves_status_hud
+		move_audio_toggle = move_audio_toggle or _edge_layout_moves_audio_toggle
 		_edge_layout_tween.kill()
 		if is_instance_valid(_home_control):
 			_home_control.modulate.a = 1.0
 			_home_control.mouse_filter = _home_mouse_filter_before_edge_motion
+		if is_instance_valid(_audio_toggle_control):
+			_audio_toggle_control.modulate.a = 1.0
+			_audio_toggle_control.mouse_filter = _audio_mouse_filter_before_edge_motion
 		if is_instance_valid(_status_hud) and _status_hud.visible:
 			_status_hud.modulate.a = 1.0
 	var home_start_position := _home_control.position if is_instance_valid(_home_control) else Vector2.ZERO
 	var status_start_position := _status_hud.position if is_instance_valid(_status_hud) else Vector2.ZERO
+	var audio_start_position := _audio_toggle_control.position if is_instance_valid(_audio_toggle_control) else Vector2.ZERO
 	var duration := duration_seconds
 	if duration < 0.0:
 		duration = _host.get_shared_component_transition_duration() if _host != null else 0.3
@@ -233,6 +263,8 @@ func animate_edge_reposition(
 		fading_nodes.append(_home_control)
 	if fade_status_hud and is_instance_valid(_status_hud) and _status_hud.visible:
 		fading_nodes.append(_status_hud)
+	if fade_audio_toggle and is_instance_valid(_audio_toggle_control) and _audio_toggle_control.visible:
+		fading_nodes.append(_audio_toggle_control)
 	if duration <= 0.0 or not is_inside_tree():
 		_apply_layout_to_children()
 		_finish_edge_reposition()
@@ -240,22 +272,29 @@ func animate_edge_reposition(
 	if fade_home and is_instance_valid(_home_control) and _home_control.visible:
 		_home_mouse_filter_before_edge_motion = _home_control.mouse_filter
 		_home_control.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	if fade_audio_toggle and is_instance_valid(_audio_toggle_control) and _audio_toggle_control.visible:
+		_audio_mouse_filter_before_edge_motion = _audio_toggle_control.mouse_filter
+		_audio_toggle_control.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var restore_alpha: Dictionary = {}
 	for node in fading_nodes:
 		restore_alpha[node.get_instance_id()] = node.modulate.a
 	var half_duration := duration * 0.5
 	_edge_layout_fades_home = fade_home
 	_edge_layout_fades_status_hud = fade_status_hud
+	_edge_layout_fades_audio_toggle = fade_audio_toggle
 	_edge_layout_moves_home = move_home
 	_edge_layout_moves_status_hud = move_status_hud
+	_edge_layout_moves_audio_toggle = move_audio_toggle
 	if fading_nodes.is_empty():
 		_apply_layout_to_children()
 		_start_edge_reposition_in(
 			restore_alpha,
 			home_start_position,
 			status_start_position,
+			audio_start_position,
 			move_home,
 			move_status_hud,
+			move_audio_toggle,
 			duration,
 			true
 		)
@@ -272,8 +311,10 @@ func animate_edge_reposition(
 			restore_alpha,
 			home_start_position,
 			status_start_position,
+			audio_start_position,
 			move_home,
 			move_status_hud,
+			move_audio_toggle,
 			half_duration,
 			false
 		)
@@ -283,8 +324,10 @@ func _start_edge_reposition_in(
 		restore_alpha: Dictionary,
 		home_start_position: Vector2,
 		status_start_position: Vector2,
+		audio_start_position: Vector2,
 		move_home: bool,
 		move_status_hud: bool,
+		move_audio_toggle: bool,
 		duration: float,
 		layout_already_applied: bool
 ) -> void:
@@ -301,11 +344,16 @@ func _start_edge_reposition_in(
 		if status_start_position.distance_squared_to(status_target_position) > 0.25:
 			_status_hud.position = status_start_position
 			moving_controls.append({"control": _status_hud, "target": status_target_position})
+	if move_audio_toggle and not _edge_layout_fades_audio_toggle and is_instance_valid(_audio_toggle_control) and _audio_toggle_control.visible:
+		var audio_target_position := _audio_toggle_control.position
+		if audio_start_position.distance_squared_to(audio_target_position) > 0.25:
+			_audio_toggle_control.position = audio_start_position
+			moving_controls.append({"control": _audio_toggle_control, "target": audio_target_position})
 	var tween := create_tween()
 	tween.set_trans(Tween.TRANS_CUBIC)
 	tween.set_ease(Tween.EASE_IN_OUT)
 	tween.set_parallel(true)
-	for node in [_home_control, _status_hud]:
+	for node in [_home_control, _status_hud, _audio_toggle_control]:
 		if not is_instance_valid(node) or not restore_alpha.has(node.get_instance_id()):
 			continue
 		tween.tween_property(
@@ -324,10 +372,14 @@ func _start_edge_reposition_in(
 func _finish_edge_reposition() -> void:
 	if is_instance_valid(_home_control):
 		_home_control.mouse_filter = _home_mouse_filter_before_edge_motion
+	if is_instance_valid(_audio_toggle_control):
+		_audio_toggle_control.mouse_filter = _audio_mouse_filter_before_edge_motion
 	_edge_layout_fades_home = false
 	_edge_layout_fades_status_hud = false
+	_edge_layout_fades_audio_toggle = false
 	_edge_layout_moves_home = false
 	_edge_layout_moves_status_hud = false
+	_edge_layout_moves_audio_toggle = false
 
 func get_safe_rect() -> Rect2:
 	if _layout_frame == null:
@@ -345,7 +397,7 @@ func transition_out_of_minigame() -> void:
 	var duration := _host.get_shared_component_transition_duration() if _host != null else 0.3
 	var maximum_duration := duration
 	for child in get_children():
-		if child == _screen_transition_curtain or child == _home_control:
+		if child == _screen_transition_curtain or child == _home_control or child == _audio_toggle_control:
 			continue
 		if child.has_method("dismiss_for_screen_transition"):
 			maximum_duration = maxf(
@@ -365,11 +417,20 @@ func transition_out_of_minigame() -> void:
 		_home_control.visible = true
 		var home_tween := create_tween()
 		home_tween.tween_property(_home_control, "modulate:a", 0.0, duration)
+	if is_instance_valid(_audio_toggle_control):
+		_audio_mouse_filter_before_transition = _audio_toggle_control.mouse_filter
+		_audio_toggle_control.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		_audio_toggle_control.visible = true
+		var audio_tween := create_tween()
+		audio_tween.tween_property(_audio_toggle_control, "modulate:a", 0.0, duration)
 	if maximum_duration > 0.0 and is_inside_tree():
 		await get_tree().create_timer(maximum_duration).timeout
 	if is_instance_valid(_home_control):
 		_home_control.visible = false
 		_home_control.modulate.a = 0.0
+	if is_instance_valid(_audio_toggle_control):
+		_audio_toggle_control.visible = false
+		_audio_toggle_control.modulate.a = 0.0
 	await _animate_screen_transition_curtain(1.0, SCREEN_TRANSITION_DURATION)
 
 ## Reveals a recap or podium with only the home action, centered on the bottom edge.
@@ -384,6 +445,13 @@ func reveal_result_screen() -> void:
 		_home_control.modulate.a = 0.0
 		_home_control.visible = true
 		_home_control.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var audio_target := Vector2.ZERO
+	if is_instance_valid(_audio_toggle_control):
+		audio_target = _audio_toggle_control.position
+		_audio_toggle_control.position = audio_target + Vector2(0.0, _audio_toggle_control.size.y + 8.0)
+		_audio_toggle_control.modulate.a = 0.0
+		_audio_toggle_control.visible = true
+		_audio_toggle_control.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var tween := create_tween()
 	tween.set_parallel(true)
 	if is_instance_valid(_screen_transition_curtain):
@@ -397,15 +465,22 @@ func reveal_result_screen() -> void:
 	if is_instance_valid(_home_control):
 		tween.tween_property(_home_control, "position", home_target, RESULT_HOME_ENTRANCE_DURATION)
 		tween.tween_property(_home_control, "modulate:a", 1.0, RESULT_HOME_ENTRANCE_DURATION)
+	if is_instance_valid(_audio_toggle_control):
+		tween.tween_property(_audio_toggle_control, "position", audio_target, RESULT_HOME_ENTRANCE_DURATION)
+		tween.tween_property(_audio_toggle_control, "modulate:a", 1.0, RESULT_HOME_ENTRANCE_DURATION)
 	await tween.finished
 	_finish_screen_transition()
 	if is_instance_valid(_home_control):
 		_home_control.mouse_filter = Control.MOUSE_FILTER_STOP
+	if is_instance_valid(_audio_toggle_control):
+		_audio_toggle_control.mouse_filter = Control.MOUSE_FILTER_STOP
 
 ## Covers the current result view before loading the next minigame scene.
 func cover_result_screen_transition() -> void:
 	if is_instance_valid(_home_control) and _home_control.visible:
 		_home_control.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	if is_instance_valid(_audio_toggle_control) and _audio_toggle_control.visible:
+		_audio_toggle_control.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var tween := create_tween()
 	tween.set_parallel(true)
 	if is_instance_valid(_screen_transition_curtain):
@@ -424,10 +499,21 @@ func cover_result_screen_transition() -> void:
 			_home_control.position.y + _home_control.size.y + 8.0,
 			SCREEN_TRANSITION_DURATION
 		)
+	if is_instance_valid(_audio_toggle_control) and _audio_toggle_control.visible:
+		tween.tween_property(_audio_toggle_control, "modulate:a", 0.0, SCREEN_TRANSITION_DURATION)
+		tween.tween_property(
+			_audio_toggle_control,
+			"position:y",
+			_audio_toggle_control.position.y + _audio_toggle_control.size.y + 8.0,
+			SCREEN_TRANSITION_DURATION
+		)
 	await tween.finished
 	if is_instance_valid(_home_control):
 		_home_control.visible = false
 		_home_control.modulate.a = 0.0
+	if is_instance_valid(_audio_toggle_control):
+		_audio_toggle_control.visible = false
+		_audio_toggle_control.modulate.a = 0.0
 
 ## Restores gameplay controls after the next round has been bound under the fade.
 func reveal_gameplay_transition() -> void:
@@ -438,6 +524,10 @@ func reveal_gameplay_transition() -> void:
 		_home_control.modulate.a = 0.0
 		_home_control.visible = true
 		_home_control.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	if is_instance_valid(_audio_toggle_control):
+		_audio_toggle_control.modulate.a = 0.0
+		_audio_toggle_control.visible = true
+		_audio_toggle_control.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var tween := create_tween()
 	tween.set_parallel(true)
 	if is_instance_valid(_screen_transition_curtain):
@@ -450,10 +540,14 @@ func reveal_gameplay_transition() -> void:
 		)
 	if is_instance_valid(_home_control):
 		tween.tween_property(_home_control, "modulate:a", 1.0, SCREEN_TRANSITION_DURATION)
+	if is_instance_valid(_audio_toggle_control):
+		tween.tween_property(_audio_toggle_control, "modulate:a", 1.0, SCREEN_TRANSITION_DURATION)
 	await tween.finished
 	_finish_screen_transition()
 	if is_instance_valid(_home_control):
 		_home_control.mouse_filter = _home_mouse_filter_before_transition
+	if is_instance_valid(_audio_toggle_control):
+		_audio_toggle_control.mouse_filter = _audio_mouse_filter_before_transition
 
 func _create_screen_transition_curtain() -> void:
 	_screen_transition_curtain = ColorRect.new()
@@ -869,72 +963,123 @@ func _emit_game_region_if_changed() -> void:
 	game_region_changed.emit(region)
 
 func _update_activity_status_layout() -> void:
-	if _result_home_bottom_override:
-		_layout_home_control()
-		if is_instance_valid(_status_hud):
-			_status_hud.visible = false
-			_status_hud.modulate.a = 0.0
-		return
-	if not is_instance_valid(_status_hud):
-		_layout_home_control()
-		return
 	var safe_rect: Rect2 = (
 		_layout_frame.safe_rect
 		if _layout_frame != null
 		else Rect2(Vector2.ZERO, size)
 	)
 	_layout_home_control()
-	var preferred_hud_width := _status_hud.get_preferred_width()
-	var hud_height := _status_hud.get_hud_height()
+	_layout_audio_toggle_control()
+	if _result_home_bottom_override and is_instance_valid(_status_hud):
+		_status_hud.visible = false
+		_status_hud.modulate.a = 0.0
+	var groups: Dictionary = {
+		MinigameDefinitionType.HomeEdge.TOP: [],
+		MinigameDefinitionType.HomeEdge.RIGHT: [],
+		MinigameDefinitionType.HomeEdge.BOTTOM: [],
+		MinigameDefinitionType.HomeEdge.LEFT: [],
+	}
+	var home_edge := (
+		MinigameDefinitionType.HomeEdge.BOTTOM
+		if _result_home_bottom_override
+		else (_host.get_home_edge() if _host != null else MinigameDefinitionType.HomeEdge.TOP)
+	)
+	var audio_edge := (
+		MinigameDefinitionType.HomeEdge.BOTTOM
+		if _result_home_bottom_override
+		else (_host.get_audio_toggle_edge() if _host != null else MinigameDefinitionType.HomeEdge.RIGHT)
+	)
+	_add_edge_control(groups, home_edge, _home_control)
+	_add_edge_control(groups, audio_edge, _audio_toggle_control)
 	var status_edge := MinigameDefinitionType.StatusHudEdge.BOTTOM
 	if _host != null:
 		status_edge = _host.get_status_hud_edge()
-	var is_top := status_edge == MinigameDefinitionType.StatusHudEdge.TOP
-	var home: Control
-	if _host != null:
-		home = _host.get_home_hold_control()
-		_home_control = home
-	var home_size := home.size if home != null and home.get_parent() == self else Vector2.ZERO
-	var home_edge := _host.get_home_edge() if _host != null else MinigameDefinitionType.HomeEdge.TOP
-	var shares_horizontal_edge := (
-		is_top and home_edge == MinigameDefinitionType.HomeEdge.TOP
-	) or (
-		not is_top and home_edge == MinigameDefinitionType.HomeEdge.BOTTOM
+	var status_visible := (
+		not _result_home_bottom_override
+		and is_instance_valid(_status_hud)
+		and _status_hud_has_content()
+		and bool(_component_visibility.get(MinigameDefinitionType.SharedComponent.STATUS_HUD, true))
 	)
-	var side_margin := STATUS_EDGE_MARGIN
-	var maximum_hud_width := maxf(safe_rect.size.x - side_margin * 2.0, 1.0)
-	if shares_horizontal_edge:
-		maximum_hud_width = maxf(
-			safe_rect.size.x - side_margin * 2.0 - home_size.x - STATUS_HOME_GAP,
-			1.0
+	if status_visible:
+		_status_hud.pivot_offset = Vector2.ZERO
+		_status_hud.scale = Vector2.ONE
+		_status_hud.size = Vector2(_status_hud.get_preferred_width(), _status_hud.get_hud_height())
+		var hud_home_edge := (
+			MinigameDefinitionType.HomeEdge.TOP
+			if status_edge == MinigameDefinitionType.StatusHudEdge.TOP
+			else MinigameDefinitionType.HomeEdge.BOTTOM
 		)
-	var hud_scale := minf(1.0, maximum_hud_width / maxf(preferred_hud_width, 1.0))
-	var viewport_density_scale := clampf(safe_rect.size.y / 800.0, 0.88, 1.0)
-	hud_scale = minf(hud_scale, viewport_density_scale)
-	_status_hud.pivot_offset = Vector2.ZERO
-	_status_hud.scale = Vector2.ONE * hud_scale
-	_status_hud.size = Vector2(preferred_hud_width, hud_height)
-	var visual_hud_size := _status_hud.size * _status_hud.scale
-	if shares_horizontal_edge and home != null and home.get_parent() == self:
-		var row_height := maxf(home_size.y, visual_hud_size.y)
-		var combined_width := home_size.x + STATUS_HOME_GAP + visual_hud_size.x
-		var group_left := safe_rect.position.x + (safe_rect.size.x - combined_width) * 0.5
-		var row_top := (
-			safe_rect.position.y + HOME_EDGE_MARGIN
-			if is_top
-			else safe_rect.end.y - row_height - HOME_EDGE_MARGIN
-		)
-		home.position = Vector2(group_left, row_top + (row_height - home_size.y) * 0.5)
-		_status_hud.position = Vector2(
-			group_left + home_size.x + STATUS_HOME_GAP,
-			row_top + (row_height - visual_hud_size.y) * 0.5
-		)
+		_add_edge_control(groups, hud_home_edge, _status_hud)
+	for edge in [
+		MinigameDefinitionType.HomeEdge.TOP,
+		MinigameDefinitionType.HomeEdge.RIGHT,
+		MinigameDefinitionType.HomeEdge.BOTTOM,
+		MinigameDefinitionType.HomeEdge.LEFT,
+	]:
+		_layout_edge_group(safe_rect, edge, groups[edge])
+
+func _add_edge_control(groups: Dictionary, edge: int, control: Control) -> void:
+	if not is_instance_valid(control) or not groups.has(edge):
 		return
-	var edge_y := safe_rect.position.y + side_margin if is_top else safe_rect.end.y - visual_hud_size.y - side_margin
-	_status_hud.position = Vector2(
-		safe_rect.position.x + (safe_rect.size.x - visual_hud_size.x) * 0.5,
-		edge_y
+	control.set_anchors_preset(Control.PRESET_TOP_LEFT)
+	groups[edge].append(control)
+
+func _layout_edge_group(safe_rect: Rect2, edge: int, controls: Array) -> void:
+	if controls.is_empty():
+		return
+	var horizontal := edge == MinigameDefinitionType.HomeEdge.TOP or edge == MinigameDefinitionType.HomeEdge.BOTTOM
+	var gap := STATUS_HOME_GAP
+	var margin := RESULT_HOME_BOTTOM_INSET if _result_home_bottom_override and edge == MinigameDefinitionType.HomeEdge.BOTTOM else HOME_EDGE_MARGIN
+	var hud_index := controls.find(_status_hud)
+	if horizontal and hud_index >= 0:
+		var button_width := 0.0
+		for index in controls.size():
+			if index == hud_index:
+				continue
+			button_width += (controls[index] as Control).size.x
+		var total_gaps := gap * maxf(float(controls.size() - 1), 0.0)
+		var maximum_hud_width := maxf(safe_rect.size.x - margin * 2.0 - button_width - total_gaps, 1.0)
+		var scale_by_width := maximum_hud_width / maxf(_status_hud.size.x, 1.0)
+		var scale_by_density := clampf(safe_rect.size.y / 800.0, 0.88, 1.0)
+		_status_hud.scale = Vector2.ONE * minf(1.0, minf(scale_by_width, scale_by_density))
+	var visual_sizes: Array[Vector2] = []
+	var total_axis := 0.0
+	var cross_axis := 0.0
+	for control_value in controls:
+		var control := control_value as Control
+		control.pivot_offset = Vector2.ZERO
+		var visual_size := control.size * control.scale
+		visual_sizes.append(visual_size)
+		total_axis += visual_size.x if horizontal else visual_size.y
+		cross_axis = maxf(cross_axis, visual_size.y if horizontal else visual_size.x)
+	if controls.size() > 1:
+		total_axis += gap * float(controls.size() - 1)
+	var axis_limit := safe_rect.size.x if horizontal else safe_rect.size.y
+	if total_axis > axis_limit - margin * 2.0:
+		var shrink := maxf((axis_limit - margin * 2.0) / total_axis, 0.5)
+		for index in controls.size():
+			if controls[index] == _status_hud:
+				_status_hud.scale *= shrink
+				visual_sizes[index] = _status_hud.size * _status_hud.scale
+		total_axis = gap * float(maxi(controls.size() - 1, 0))
+		for visual_size in visual_sizes:
+			total_axis += visual_size.x if horizontal else visual_size.y
+	var cursor := (
+		safe_rect.position.x + (safe_rect.size.x - total_axis) * 0.5
+		if horizontal
+		else safe_rect.position.y + (safe_rect.size.y - total_axis) * 0.5
 	)
+	for index in controls.size():
+		var control := controls[index] as Control
+		var visual_size := visual_sizes[index]
+		if horizontal:
+			var row_top := safe_rect.position.y + margin if edge == MinigameDefinitionType.HomeEdge.TOP else safe_rect.end.y - cross_axis - margin
+			control.position = Vector2(cursor, row_top + (cross_axis - visual_size.y) * 0.5)
+			cursor += visual_size.x + gap
+		else:
+			var edge_x := safe_rect.position.x + margin if edge == MinigameDefinitionType.HomeEdge.LEFT else safe_rect.end.x - visual_size.x - margin
+			control.position = Vector2(edge_x, cursor)
+			cursor += visual_size.y + gap
 
 func _layout_home_control() -> void:
 	if _host == null or _layout_frame == null:
@@ -980,15 +1125,62 @@ func _layout_home_control() -> void:
 				safe_rect.position.y + HOME_EDGE_MARGIN
 			)
 
-func _activate_result_home_priority() -> void:
-	if not is_instance_valid(_home_control):
+func _layout_audio_toggle_control() -> void:
+	if _host == null or _layout_frame == null or not is_instance_valid(_audio_toggle_control):
 		return
+	var safe_rect: Rect2 = _layout_frame.safe_rect
+	var control_size := _home_control.size if is_instance_valid(_home_control) else Vector2.ONE * 72.0
+	_audio_toggle_control.custom_minimum_size = control_size
+	_audio_toggle_control.size = control_size
+	_audio_toggle_control.pivot_offset = Vector2.ZERO
+	if _result_home_priority_active:
+		_audio_toggle_control.z_as_relative = false
+		_audio_toggle_control.z_index = 4096
+	else:
+		_audio_toggle_control.z_index = 101
+	var audio_edge := (
+		MinigameDefinitionType.HomeEdge.BOTTOM
+		if _result_home_bottom_override
+		else _host.get_audio_toggle_edge()
+	)
+	match audio_edge:
+		MinigameDefinitionType.HomeEdge.RIGHT:
+			_audio_toggle_control.position = Vector2(
+				safe_rect.end.x - control_size.x - HOME_EDGE_MARGIN,
+				safe_rect.position.y + (safe_rect.size.y - control_size.y) * 0.5
+			)
+		MinigameDefinitionType.HomeEdge.BOTTOM:
+			var result_inset := RESULT_HOME_BOTTOM_INSET if _result_home_bottom_override else HOME_EDGE_MARGIN
+			_audio_toggle_control.position = Vector2(
+				safe_rect.position.x + (safe_rect.size.x - control_size.x) * 0.5,
+				safe_rect.end.y - control_size.y - result_inset
+			)
+		MinigameDefinitionType.HomeEdge.LEFT:
+			_audio_toggle_control.position = Vector2(
+				safe_rect.position.x + HOME_EDGE_MARGIN,
+				safe_rect.position.y + (safe_rect.size.y - control_size.y) * 0.5
+			)
+		_:
+			_audio_toggle_control.position = Vector2(
+				safe_rect.position.x + (safe_rect.size.x - control_size.x) * 0.5,
+				safe_rect.position.y + HOME_EDGE_MARGIN
+			)
+
+func _activate_result_home_priority() -> void:
 	if not _result_home_priority_active:
-		_home_z_index_before_result_screen = _home_control.z_index
-		_home_z_as_relative_before_result_screen = _home_control.z_as_relative
+		if is_instance_valid(_home_control):
+			_home_z_index_before_result_screen = _home_control.z_index
+			_home_z_as_relative_before_result_screen = _home_control.z_as_relative
+		if is_instance_valid(_audio_toggle_control):
+			_audio_z_index_before_result_screen = _audio_toggle_control.z_index
+			_audio_z_as_relative_before_result_screen = _audio_toggle_control.z_as_relative
 	_result_home_priority_active = true
-	_home_control.z_as_relative = false
-	_home_control.z_index = 4096
+	if is_instance_valid(_home_control):
+		_home_control.z_as_relative = false
+		_home_control.z_index = 4096
+	if is_instance_valid(_audio_toggle_control):
+		_audio_toggle_control.z_as_relative = false
+		_audio_toggle_control.z_index = 4096
 
 func _restore_result_home_priority() -> void:
 	if not _result_home_priority_active:
@@ -996,6 +1188,9 @@ func _restore_result_home_priority() -> void:
 	if is_instance_valid(_home_control):
 		_home_control.z_index = _home_z_index_before_result_screen
 		_home_control.z_as_relative = _home_z_as_relative_before_result_screen
+	if is_instance_valid(_audio_toggle_control):
+		_audio_toggle_control.z_index = _audio_z_index_before_result_screen
+		_audio_toggle_control.z_as_relative = _audio_z_as_relative_before_result_screen
 	_result_home_priority_active = false
 
 func _responsive_card_size(safe_size: Vector2) -> Vector2:

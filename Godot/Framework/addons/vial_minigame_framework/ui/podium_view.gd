@@ -153,13 +153,17 @@ func get_podium() -> PodiumResultType:
 
 ## Lets the higher-z shared home control receive pointer and touch input.
 func _has_point(point: Vector2) -> bool:
-	if _host != null and _host.has_method("get_home_hold_control"):
-		var home = _host.call("get_home_hold_control") as Control
-		if is_instance_valid(home) and home.visible and home.is_inside_tree():
-			var view_global_rect := get_global_rect()
-			var home_global_rect := home.get_global_rect()
-			var home_rect := Rect2(home_global_rect.position - view_global_rect.position, home_global_rect.size)
-			if home_rect.has_point(point):
+	if _host != null:
+		var view_global_rect := get_global_rect()
+		for getter_name in ["get_home_hold_control", "get_audio_toggle_control"]:
+			if not _host.has_method(getter_name):
+				continue
+			var action_control := _host.call(getter_name) as Control
+			if not is_instance_valid(action_control) or not action_control.visible or not action_control.is_inside_tree():
+				continue
+			var action_global_rect := action_control.get_global_rect()
+			var action_rect := Rect2(action_global_rect.position - view_global_rect.position, action_global_rect.size)
+			if action_rect.has_point(point):
 				return false
 	return true
 

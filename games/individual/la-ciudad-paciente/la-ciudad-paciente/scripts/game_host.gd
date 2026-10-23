@@ -133,6 +133,7 @@ func _build_activity_config(start_message: Dictionary) -> ActivityConfigType:
 		definition.scene = scene
 		definition.uses_turns = bool(registration.get("uses_turns", false))
 		definition.home_edge = int(registration.get("home_edge", MinigameDefinitionType.HomeEdge.TOP))
+		definition.audio_toggle_edge = int(registration.get("audio_toggle_edge", MinigameDefinitionType.HomeEdge.RIGHT))
 		definition.selected_shared_components = int(registration.get("selected_shared_components", 0))
 		definition.uses_development_notifications = bool(registration.get("uses_development_notifications", false))
 		definition.uses_lives = bool(registration.get("uses_lives", false))
@@ -602,6 +603,7 @@ func _load_game_scene_registry() -> Dictionary:
 			"individual_enabled": individual_enabled,
 			"uses_turns": bool(entry_value.get("uses_turns", false)),
 			"home_edge": _home_edge_value(entry_value.get("home_edge", "TOP"), game_id),
+			"audio_toggle_edge": _home_edge_value(entry_value.get("audio_toggle_edge", "RIGHT"), game_id),
 			"selected_shared_components": _shared_component_mask(entry_value.get("shared_components", []), game_id),
 			"uses_development_notifications": bool(entry_value.get("uses_development_notifications", false)),
 			"uses_lives": bool(entry_value.get("uses_lives", false)),

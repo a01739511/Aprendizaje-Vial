@@ -52,8 +52,10 @@ El importador valida e instala la escena y los assets en el proyecto Godot,
 actualiza el catálogo compartido que consumen Godot y Android, y copia la
 portada al asset catalog de Android. La lista de selección y el registro de
 escenas se obtienen de ese catálogo. El manifest declara los flujos, el rango de
-jugadores y si el juego acepta equipos; Android ajusta el selector a esas
-capacidades y ambos hosts rechazan configuraciones no compatibles. Los
+jugadores, si el juego acepta equipos y el borde del control compartido de
+silencio (`audio_toggle_edge`: `TOP`, `RIGHT`, `BOTTOM` o `LEFT`). Android ajusta
+el selector a las capacidades del juego y ambos hosts rechazan configuraciones
+no compatibles. Los
 desarrolladores no editan Kotlin ni `scripts/game_host.gd` al incorporar cada
 minijuego.
 
@@ -106,8 +108,11 @@ para cargar las escenas y texturas en ejecución.
 
 La integración permite únicamente escenas 2D y 2.5D ligera: Node2D,
 CanvasItem, capas/parallax y shaders 2D pequeños. No se permiten Node3D,
-Camera3D, físicas 3D, modelos, iluminación 3D, partículas masivas, audio o
-texturas pesadas sin una decisión explícita posterior.
+Camera3D, físicas 3D, modelos, iluminación 3D, partículas masivas ni texturas
+pesadas sin una decisión explícita posterior. Cada minijuego es propietario de
+su música y efectos de sonido: crea y detiene sus reproductores y recursos al
+terminar o salir de la ronda. El marco no reproduce contenido de audio; su único
+control de audio compartido silencia y reactiva el bus `Master`.
 
 ## Auditoría final PS-10
 
@@ -117,11 +122,12 @@ de copa → `GAMEPLAY` → recapitulaciones Godot → podio → `HOME`. Android 
 la selección y el destino. El `ActivityHost` compartido decide el avance entre
 las escenas Godot y Android recibe un único resultado terminal.
 
-La política de audio y el fade son nativos: el controlador de sesión gobierna
-playlist/SFX y lifecycle; `AppScreenHost` aplica un único fade-in de 220 ms al
-contenido del destino, dejando `AppBackgroundLayer`, warmup, cachés y
-scheduler fuera de la animación. El popup informativo usa el enlace canónico,
-fallback visible y controles redondeados centralizados.
+El controlador nativo de sesión gobierna la playlist/SFX de la interfaz Android
+y su lifecycle; `AppScreenHost` aplica un único fade-in de 220 ms al contenido
+del destino, dejando `AppBackgroundLayer`, warmup, cachés y scheduler fuera de
+la animación. Dentro del juego, cada minijuego controla su propio audio; el
+marco solo ofrece el mute compartido. El popup informativo usa el enlace
+canónico, fallback visible y controles redondeados centralizados.
 
 La verificación final usa exactamente Godot
 `4.7.2.stable.official.ed1daf0bf`, Standard Windows x86_64, GDScript, renderer

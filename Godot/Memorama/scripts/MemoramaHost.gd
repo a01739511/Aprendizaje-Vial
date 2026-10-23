@@ -36,6 +36,7 @@ func start_game(
 	definition.scene = MAIN_SCENE
 	definition.uses_turns = true
 	definition.home_edge = MinigameDefinitionType.HomeEdge.LEFT
+	definition.audio_toggle_edge = MinigameDefinitionType.HomeEdge.LEFT
 	definition.selected_shared_components = (
 		MinigameDefinitionType.SharedComponent.PLAYER_CARDS
 		| MinigameDefinitionType.SharedComponent.REWARD_CHARACTERS

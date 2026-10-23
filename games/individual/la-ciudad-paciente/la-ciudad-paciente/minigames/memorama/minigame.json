@@ -10,6 +10,7 @@
   "individual_enabled": false,
   "uses_turns": true,
   "home_edge": "LEFT",
+  "audio_toggle_edge": "LEFT",
   "shared_components": [
     "player_cards",
     "reward_characters"

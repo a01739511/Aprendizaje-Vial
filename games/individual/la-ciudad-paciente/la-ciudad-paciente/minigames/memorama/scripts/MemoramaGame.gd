@@ -49,6 +49,7 @@ var _background_music_player: AudioStreamPlayer
 var _card_flip_players: Array[AudioStreamPlayer] = []
 var _match_correct_player: AudioStreamPlayer
 var _match_incorrect_player: AudioStreamPlayer
+var _created_audio_bus := false
 
 
 func _ready() -> void:
@@ -59,6 +60,9 @@ func _ready() -> void:
 	if _connector != null:
 		_connector.round_context_received.connect(_on_round_context_received)
 	call_deferred("_layout_interface")
+
+func _exit_tree() -> void:
+	_stop_audio()
 
 
 func _on_round_context_received(context: RoundContextType) -> void:
@@ -153,6 +157,7 @@ func _configure_audio_bus() -> void:
 		bus_index = AudioServer.bus_count - 1
 		AudioServer.set_bus_name(bus_index, MEMORAMA_AUDIO_BUS)
 		AudioServer.set_bus_send(bus_index, "Master")
+		_created_audio_bus = true
 
 	var limiter_index := -1
 	for effect_index in range(AudioServer.get_bus_effect_count(bus_index)):
@@ -199,6 +204,21 @@ func _play_card_flip() -> void:
 		_card_flip_players[0].stop()
 		_card_flip_players[0].play()
 
+func _stop_audio() -> void:
+	if is_instance_valid(_background_music_player):
+		_background_music_player.stop()
+	for player in _card_flip_players:
+		if is_instance_valid(player):
+			player.stop()
+	for player in [_match_correct_player, _match_incorrect_player]:
+		if is_instance_valid(player):
+			player.stop()
+	if _created_audio_bus:
+		var bus_index := AudioServer.get_bus_index(MEMORAMA_AUDIO_BUS)
+		if bus_index > 0:
+			AudioServer.remove_bus(bus_index)
+		_created_audio_bus = false
+
 
 func _standalone_player_count() -> int:
 	var player_count := 4
@@ -238,7 +258,6 @@ func _build_deck() -> void:
 			var card := deck[index]
 			deck[index] = deck[swap_index]
 			deck[swap_index] = card
-
 	for card_index in range(deck.size()):
 		var card: MemoryCard = MemoryCardScript.new()
 		card.configure(card_index, deck[card_index]["definition"], str(deck[card_index]["kind"]))
@@ -406,6 +425,13 @@ func _resolve_turn() -> void:
 func _complete_game() -> void:
 	_resolving_turn = false
 	_is_completed = true
+	if is_instance_valid(_background_music_player):
+		_background_music_player.stop()
+	if is_instance_valid(_match_correct_player) and _match_correct_player.playing:
+		await _match_correct_player.finished
+	if not is_inside_tree():
+		return
+	_stop_audio()
 	_submit_result()
 
 func _record_point(player_index: int) -> void:

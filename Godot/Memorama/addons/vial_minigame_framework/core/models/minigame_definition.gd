@@ -37,6 +37,7 @@ const ALL_SHARED_COMPONENTS := 15
 @export var scene: PackedScene
 @export var uses_turns: bool = false
 @export var home_edge: HomeEdge = HomeEdge.TOP
+@export var audio_toggle_edge: HomeEdge = HomeEdge.RIGHT
 @export var status_hud_edge: StatusHudEdge = StatusHudEdge.BOTTOM
 @export_group("Componentes compartidos")
 @export_flags("Tarjetas de jugador:1", "Botones de esquina:2", "Festejo de puntos:4", "HUD de vidas y tiempo:8") var selected_shared_components: int = 0

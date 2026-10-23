@@ -18,6 +18,7 @@ const IndividualLevelResult = preload("res://addons/vial_minigame_framework/core
 var _active_config: ActivityConfig
 var _active_definition: MinigameDefinition
 var _active_home_edge := MinigameDefinition.HomeEdge.TOP
+var _active_audio_toggle_edge := MinigameDefinition.HomeEdge.RIGHT
 var _active_status_hud_edge := MinigameDefinition.StatusHudEdge.BOTTOM
 var _active_scoreboard: ActivityScoreboard
 var _current_round_scores: ActivityScoreboard
@@ -46,6 +47,9 @@ var round_index: int:
 var home_edge: int:
 	get:
 		return _active_home_edge
+var audio_toggle_edge: int:
+	get:
+		return _active_audio_toggle_edge
 var status_hud_edge: int:
 	get:
 		return _active_status_hud_edge
@@ -68,6 +72,7 @@ func start_activity(activity_config: ActivityConfig) -> ActivityStartResult:
 func _begin_round() -> void:
 	_active_definition = _active_config.get_round_definition(_current_round_index)
 	_active_home_edge = _active_definition.home_edge
+	_active_audio_toggle_edge = _active_definition.audio_toggle_edge
 	_active_status_hud_edge = _active_definition.status_hud_edge
 	_current_round_scores = _create_initial_scoreboard(_active_config)
 	_last_round_recap = null
@@ -151,6 +156,9 @@ func submit_individual_result(result: IndividualLevelResult) -> SubmissionReceip
 
 func set_home_edge(edge: int) -> void:
 	_active_home_edge = edge
+
+func set_audio_toggle_edge(edge: int) -> void:
+	_active_audio_toggle_edge = edge
 
 func set_status_hud_edge(edge: int) -> void:
 	_active_status_hud_edge = edge

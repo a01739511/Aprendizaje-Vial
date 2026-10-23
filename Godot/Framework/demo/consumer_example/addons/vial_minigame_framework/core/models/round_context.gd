@@ -12,6 +12,7 @@ const MinigameDefinitionType = preload("res://addons/vial_minigame_framework/cor
 @export var total_rounds: int = 0
 @export var uses_turns: bool = false
 @export var home_edge: int = MinigameDefinitionType.HomeEdge.TOP
+@export var audio_toggle_edge: int = MinigameDefinitionType.HomeEdge.RIGHT
 @export var status_hud_edge: int = MinigameDefinitionType.StatusHudEdge.BOTTOM
 ## Full safe viewport; shared framework controls may overlay it.
 @export var game_region_rect: Rect2 = Rect2()

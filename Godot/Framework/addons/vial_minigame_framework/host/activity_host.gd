@@ -94,6 +94,13 @@ func get_home_edge() -> int:
 			return _session.home_edge
 	return MinigameDefinition.HomeEdge.TOP
 
+## Returns the edge selected for the shared speaker mute control.
+func get_audio_toggle_edge() -> int:
+	match _session.audio_toggle_edge:
+		MinigameDefinition.HomeEdge.TOP, MinigameDefinition.HomeEdge.RIGHT, MinigameDefinition.HomeEdge.BOTTOM, MinigameDefinition.HomeEdge.LEFT:
+			return _session.audio_toggle_edge
+	return MinigameDefinition.HomeEdge.RIGHT
+
 ## Returns the edge selected for the shared lives/timer HUD.
 func get_status_hud_edge() -> int:
 	match _session.status_hud_edge:
@@ -131,6 +138,12 @@ func get_home_hold_control() -> Control:
 	add_child(_home_hold_control)
 	_home_hold_control.call("bind_to_host", self)
 	return _home_hold_control
+
+## Returns the shared speaker control created by the presentation shell.
+func get_audio_toggle_control() -> Control:
+	if is_instance_valid(_shared_shell) and _shared_shell.has_method("get_audio_toggle_control"):
+		return _shared_shell.call("get_audio_toggle_control") as Control
+	return null
 
 ## Registers the one shared visual shell owned by the consuming project.
 func set_shared_shell(shell: Control) -> void:
@@ -342,7 +355,51 @@ func _on_home_edge_change_requested(edge: int) -> void:
 		_status_hud_shares_home_edge(_session.status_hud_edge, previous_home_edge)
 		or _status_hud_shares_home_edge(_session.status_hud_edge, edge)
 	)
-	_animate_shared_edge_layout(true, false, false, status_moves_with_home)
+	var audio_moves_with_home := (
+		_session.audio_toggle_edge == previous_home_edge
+		or _session.audio_toggle_edge == edge
+		or (
+			_status_hud_shares_home_edge(_session.status_hud_edge, _session.audio_toggle_edge)
+			and status_moves_with_home
+		)
+	)
+	_animate_shared_edge_layout(
+		true,
+		status_moves_with_home,
+		audio_moves_with_home,
+		false,
+		status_moves_with_home,
+		audio_moves_with_home
+	)
+
+## Validates and applies a minigame request to move the shared speaker control.
+func _on_audio_toggle_edge_change_requested(edge: int) -> void:
+	if not _can_change_round_layout() or edge not in [
+		MinigameDefinition.HomeEdge.TOP,
+		MinigameDefinition.HomeEdge.RIGHT,
+		MinigameDefinition.HomeEdge.BOTTOM,
+		MinigameDefinition.HomeEdge.LEFT,
+	]:
+		return
+	var previous_edge := _session.audio_toggle_edge
+	if previous_edge == edge:
+		return
+	_session.set_audio_toggle_edge(edge)
+	if _active_connector.get_round_context() != null:
+		_active_connector._publish_audio_toggle_edge(edge)
+	var home_moves_with_audio := _session.home_edge == previous_edge or _session.home_edge == edge
+	var status_moves_with_audio := (
+		_status_hud_shares_home_edge(_session.status_hud_edge, previous_edge)
+		or _status_hud_shares_home_edge(_session.status_hud_edge, edge)
+	)
+	_animate_shared_edge_layout(
+		home_moves_with_audio,
+		status_moves_with_audio,
+		true,
+		home_moves_with_audio,
+		status_moves_with_audio,
+		true
+	)
 
 ## Validates and applies a minigame request to move the shared lives/timer HUD.
 func _on_status_hud_edge_change_requested(edge: int) -> void:
@@ -361,7 +418,18 @@ func _on_status_hud_edge_change_requested(edge: int) -> void:
 		_status_hud_shares_home_edge(previous_status_edge, _session.home_edge)
 		or _status_hud_shares_home_edge(edge, _session.home_edge)
 	)
-	_animate_shared_edge_layout(false, true, home_moves_with_status, false)
+	var audio_moves_with_status := (
+		_status_hud_shares_home_edge(previous_status_edge, _session.audio_toggle_edge)
+		or _status_hud_shares_home_edge(edge, _session.audio_toggle_edge)
+	)
+	_animate_shared_edge_layout(
+		home_moves_with_status,
+		true,
+		audio_moves_with_status,
+		home_moves_with_status,
+		false,
+		audio_moves_with_status
+	)
 
 func _status_hud_shares_home_edge(status_edge: int, home_edge: int) -> bool:
 	return (
@@ -386,8 +454,10 @@ func _can_change_round_layout() -> bool:
 func _animate_shared_edge_layout(
 		fade_home: bool,
 		fade_status_hud: bool,
+		fade_audio_toggle: bool,
 		move_home: bool,
-		move_status_hud: bool
+		move_status_hud: bool,
+		move_audio_toggle: bool
 ) -> void:
 	if is_instance_valid(_shared_shell) and _shared_shell.has_method("animate_edge_reposition"):
 		_shared_shell.call(
@@ -395,8 +465,10 @@ func _animate_shared_edge_layout(
 			get_shared_component_transition_duration() * EDGE_REPOSITION_DURATION_SCALE,
 			fade_home,
 			fade_status_hud,
+			fade_audio_toggle,
 			move_home,
-			move_status_hud
+			move_status_hud,
+			move_audio_toggle
 		)
 	elif is_instance_valid(_shared_shell) and _shared_shell.has_method("refresh_layout"):
 		_shared_shell.call("refresh_layout", _shared_shell.size)
@@ -474,6 +546,7 @@ func _deliver_round_context(connector: MinigameConnector) -> void:
 	context.total_rounds = _session.config.get_round_count()
 	context.uses_turns = _session.definition.uses_turns and not _session.is_individual_activity()
 	context.home_edge = get_home_edge()
+	context.audio_toggle_edge = get_audio_toggle_edge()
 	context.status_hud_edge = get_status_hud_edge()
 	if is_instance_valid(_shared_shell) and _shared_shell.has_method("get_game_region_rect"):
 		context.game_region_rect = _shared_shell.call("get_game_region_rect")
@@ -720,6 +793,7 @@ func _bind_active_connector(connector: MinigameConnector) -> void:
 	connector.development_notification_requested.connect(_on_development_notification_requested)
 	connector.shared_component_visibility_requested.connect(_on_shared_component_visibility_requested)
 	connector.home_edge_change_requested.connect(_on_home_edge_change_requested)
+	connector.audio_toggle_edge_change_requested.connect(_on_audio_toggle_edge_change_requested)
 	connector.status_hud_edge_change_requested.connect(_on_status_hud_edge_change_requested)
 	connector._bind_round_resources(_ensure_round_resources())
 
