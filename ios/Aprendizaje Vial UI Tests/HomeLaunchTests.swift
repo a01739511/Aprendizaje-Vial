@@ -1,6 +1,15 @@
 import XCTest
+import UIKit
 
 final class HomeLaunchTests: XCTestCase {
+    func testGodotKeepsLandscapeAndFollowsHalfTurnFromLandscapeLeft() {
+        assertProductionGodotOrientation(initialDeviceOrientation: .landscapeLeft, halfTurnDeviceOrientation: .landscapeRight)
+    }
+
+    func testGodotKeepsLandscapeAndFollowsHalfTurnFromLandscapeRight() {
+        assertProductionGodotOrientation(initialDeviceOrientation: .landscapeRight, halfTurnDeviceOrientation: .landscapeLeft)
+    }
+
     func testStartingSelectedMultiplayerGamesPresentsTheCupGameplayPlaceholder() {
         XCUIDevice.shared.orientation = .landscapeLeft
         let app = XCUIApplication()
@@ -833,5 +842,160 @@ final class HomeLaunchTests: XCTestCase {
             object: popup
         )
         XCTAssertEqual(XCTWaiter.wait(for: [expectation], timeout: 2), .completed, message, file: file, line: line)
+    }
+
+    private func assertProductionGodotOrientation(
+        initialDeviceOrientation: UIDeviceOrientation,
+        halfTurnDeviceOrientation: UIDeviceOrientation
+    ) {
+        XCUIDevice.shared.orientation = initialDeviceOrientation
+
+        let app = XCUIApplication()
+        defer {
+            XCUIDevice.shared.orientation = .landscapeLeft
+            app.terminate()
+        }
+        app.launchArguments = ["--capture-interface-orientation"]
+        app.launch()
+
+        let interfaceOrientation = orientationProbe("ios.orientation.interface", in: app)
+        let rootPolicy = orientationProbe("ios.orientation.rootPolicy", in: app)
+        XCTAssertTrue(interfaceOrientation.waitForExistence(timeout: 10))
+        XCTAssertTrue(rootPolicy.waitForExistence(timeout: 10))
+        XCTAssertTrue(app.buttons["Individual"].waitForExistence(timeout: 20))
+
+        let initialDeviceLabel = deviceOrientationName(initialDeviceOrientation)
+        let halfTurnDeviceLabel = deviceOrientationName(halfTurnDeviceOrientation)
+        let initialInterfaceLabel = interfaceOrientationName(for: initialDeviceOrientation)
+        let halfTurnInterfaceLabel = interfaceOrientationName(for: halfTurnDeviceOrientation)
+
+        waitForLabel(rootPolicy, containing: "auto=true left=true right=true", timeout: 10)
+        waitForLabel(rootPolicy, containing: "device=\(initialDeviceLabel)", timeout: 10)
+        waitForLabel(interfaceOrientation, toEqual: initialInterfaceLabel, timeout: 10)
+
+        // Check that the native app shell follows a 180-degree turn before Godot is mounted.
+        XCUIDevice.shared.orientation = halfTurnDeviceOrientation
+        waitForLabel(rootPolicy, containing: "device=\(halfTurnDeviceLabel)", timeout: 10)
+        waitForLabel(interfaceOrientation, toEqual: halfTurnInterfaceLabel, timeout: 15)
+
+        XCUIDevice.shared.orientation = initialDeviceOrientation
+        waitForLabel(rootPolicy, containing: "device=\(initialDeviceLabel)", timeout: 10)
+        waitForLabel(interfaceOrientation, toEqual: initialInterfaceLabel, timeout: 15)
+        let orientationBeforeGodot = interfaceOrientation.label
+
+        app.buttons["Multijugador"].tap()
+        let next = app.buttons["multiplayer.setup.next"]
+        XCTAssertTrue(next.waitForExistence(timeout: 10))
+        next.tap()
+        let memorama = app.buttons["minigame.option.memorama"]
+        let carrera = app.buttons["minigame.option.carrera-reacciones"]
+        XCTAssertTrue(memorama.waitForExistence(timeout: 10))
+        XCTAssertTrue(carrera.waitForExistence(timeout: 10))
+        memorama.tap()
+        carrera.tap()
+
+        let play = app.buttons["minigame.play"]
+        XCTAssertTrue(play.waitForExistence(timeout: 10))
+        XCTAssertTrue(play.isEnabled)
+        play.tap()
+
+        let godotCup = app.descendants(matching: .any)
+            .matching(identifier: "gameplay.godot.cup")
+            .firstMatch
+        XCTAssertTrue(godotCup.waitForExistence(timeout: 20), "The production route must mount embedded Godot.")
+        waitForLabel(rootPolicy, containing: "mounted=true", timeout: 10)
+        let playDismissed = XCTNSPredicateExpectation(
+            predicate: NSPredicate(format: "exists == false"),
+            object: play
+        )
+        XCTAssertEqual(XCTWaiter.wait(for: [playDismissed], timeout: 20), .completed)
+
+        let godotStatus = app.staticTexts["gameplay.godot.status"]
+        if godotStatus.waitForExistence(timeout: 5) {
+            let ready = XCTNSPredicateExpectation(
+                predicate: NSPredicate(format: "exists == false"),
+                object: godotStatus
+            )
+            XCTAssertEqual(XCTWaiter.wait(for: [ready], timeout: 40), .completed)
+        }
+        XCTAssertFalse(app.staticTexts["No se pudo iniciar Godot."].exists)
+        XCTAssertTrue(app.wait(for: .runningForeground, timeout: 5))
+
+        waitForLabel(rootPolicy, containing: "auto=true left=true right=true", timeout: 10)
+        XCTAssertEqual(
+            interfaceOrientation.label,
+            orientationBeforeGodot,
+            "Mounting Godot must keep the same landscape direction while the device stays still."
+        )
+        XCTAssertGreaterThan(app.windows.firstMatch.frame.width, app.windows.firstMatch.frame.height)
+
+        XCUIDevice.shared.orientation = halfTurnDeviceOrientation
+        waitForLabel(rootPolicy, containing: "device=\(halfTurnDeviceLabel)", timeout: 10)
+        waitForLabel(interfaceOrientation, toEqual: halfTurnInterfaceLabel, timeout: 15)
+        XCTAssertGreaterThan(app.windows.firstMatch.frame.width, app.windows.firstMatch.frame.height)
+
+        XCUIDevice.shared.orientation = .portrait
+        waitForLabel(rootPolicy, containing: "device=portrait", timeout: 10)
+        waitForLabel(interfaceOrientation, toEqual: halfTurnInterfaceLabel, timeout: 15)
+        XCTAssertGreaterThan(app.windows.firstMatch.frame.width, app.windows.firstMatch.frame.height)
+    }
+
+    private func orientationProbe(_ identifier: String, in app: XCUIApplication) -> XCUIElement {
+        app.descendants(matching: .any)
+            .matching(identifier: identifier)
+            .firstMatch
+    }
+
+    private func deviceOrientationName(_ orientation: UIDeviceOrientation) -> String {
+        switch orientation {
+        case .landscapeLeft: return "landscapeLeft"
+        case .landscapeRight: return "landscapeRight"
+        case .portrait: return "portrait"
+        case .portraitUpsideDown: return "portraitUpsideDown"
+        case .faceUp: return "faceUp"
+        case .faceDown: return "faceDown"
+        case .unknown: return "unknown"
+        @unknown default: return "unknown"
+        }
+    }
+
+    private func interfaceOrientationName(for deviceOrientation: UIDeviceOrientation) -> String {
+        switch deviceOrientation {
+        case .landscapeLeft: return "landscapeRight"
+        case .landscapeRight: return "landscapeLeft"
+        default: return "unknown"
+        }
+    }
+
+    private func waitForLabel(
+        _ element: XCUIElement,
+        toEqual expected: String,
+        timeout: TimeInterval
+    ) {
+        let expectation = XCTNSPredicateExpectation(
+            predicate: NSPredicate(format: "label == %@", expected),
+            object: element
+        )
+        XCTAssertEqual(
+            XCTWaiter.wait(for: [expectation], timeout: timeout),
+            .completed,
+            "Expected orientation \(expected); observed \(element.label)."
+        )
+    }
+
+    private func waitForLabel(
+        _ element: XCUIElement,
+        containing value: String,
+        timeout: TimeInterval
+    ) {
+        let expectation = XCTNSPredicateExpectation(
+            predicate: NSPredicate(format: "label CONTAINS %@", value),
+            object: element
+        )
+        XCTAssertEqual(
+            XCTWaiter.wait(for: [expectation], timeout: timeout),
+            .completed,
+            "Expected orientation diagnostics containing \(value); observed \(element.label)."
+        )
     }
 }

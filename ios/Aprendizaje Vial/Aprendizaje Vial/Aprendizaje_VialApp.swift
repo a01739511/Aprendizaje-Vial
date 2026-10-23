@@ -6,17 +6,67 @@
 //
 
 import SwiftUI
+import UIKit
 
 final class AprendizajeVialApplicationDelegate: GDTApplicationDelegate {
+    private var orientationObserver: NSObjectProtocol?
+
     override func application(
         _ application: UIApplication,
         didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]? = nil
     ) -> Bool {
+        observeLandscapeDeviceOrientation()
         let arguments = ProcessInfo.processInfo.arguments
         if arguments.contains("--use-test-dependencies") || arguments.contains("--hold-intro-for-tests") {
             return true
         }
         return super.application(application, didFinishLaunchingWithOptions: launchOptions)
+    }
+
+    override func application(
+        _ application: UIApplication,
+        supportedInterfaceOrientationsFor window: UIWindow?
+    ) -> UIInterfaceOrientationMask {
+        .landscape
+    }
+
+    private func observeLandscapeDeviceOrientation() {
+        guard orientationObserver == nil else { return }
+        UIDevice.current.beginGeneratingDeviceOrientationNotifications()
+        orientationObserver = NotificationCenter.default.addObserver(
+            forName: UIDevice.orientationDidChangeNotification,
+            object: UIDevice.current,
+            queue: .main
+        ) { [weak self] _ in
+            self?.applyCurrentLandscapeDeviceOrientation()
+        }
+    }
+
+    private func applyCurrentLandscapeDeviceOrientation() {
+        let interfaceOrientation: UIInterfaceOrientation
+        let supportedOrientations: UIInterfaceOrientationMask
+        switch UIDevice.current.orientation {
+        case .landscapeLeft:
+            interfaceOrientation = .landscapeRight
+            supportedOrientations = .landscapeRight
+        case .landscapeRight:
+            interfaceOrientation = .landscapeLeft
+            supportedOrientations = .landscapeLeft
+        default:
+            return
+        }
+
+        guard let scene = UIApplication.shared.connectedScenes
+            .compactMap({ $0 as? UIWindowScene })
+            .first(where: { $0.activationState == .foregroundActive }),
+              scene.interfaceOrientation != interfaceOrientation else {
+            return
+        }
+
+        if #available(iOS 16.0, *) {
+            scene.windows.first(where: \.isKeyWindow)?.rootViewController?.setNeedsUpdateOfSupportedInterfaceOrientations()
+            scene.requestGeometryUpdate(.iOS(interfaceOrientations: supportedOrientations)) { _ in }
+        }
     }
 }
 

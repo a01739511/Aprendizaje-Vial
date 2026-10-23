@@ -15,6 +15,70 @@ import UIKit
 
 private let miniGames = MiniGameCatalog.android.games
 
+#if DEBUG
+private struct IOSInterfaceOrientationProbe: View {
+    var body: some View {
+        TimelineView(.periodic(from: .now, by: 0.25)) { _ in
+            HStack(spacing: 0) {
+                probeValue(interfaceOrientationName, identifier: "ios.orientation.interface")
+                probeValue(rootOrientationPolicyName, identifier: "ios.orientation.rootPolicy")
+            }
+        }
+        .allowsHitTesting(false)
+        .accessibilityHidden(false)
+    }
+
+    private func probeValue(_ value: String, identifier: String) -> some View {
+        Text(" ")
+            .foregroundColor(.clear)
+            .frame(width: 1, height: 1)
+            .accessibilityIdentifier(identifier)
+            .accessibilityLabel(value)
+    }
+
+    private var activeScene: UIWindowScene? {
+        UIApplication.shared.connectedScenes
+            .compactMap { $0 as? UIWindowScene }
+            .first { $0.activationState == .foregroundActive }
+    }
+
+    private var interfaceOrientationName: String {
+        guard let orientation = activeScene?.interfaceOrientation else { return "unknown" }
+        switch orientation {
+        case .portrait: return "portrait"
+        case .portraitUpsideDown: return "portraitUpsideDown"
+        case .landscapeLeft: return "landscapeLeft"
+        case .landscapeRight: return "landscapeRight"
+        case .unknown: return "unknown"
+        @unknown default: return "unknown"
+        }
+    }
+
+    private var rootOrientationPolicyName: String {
+        guard let rootViewController = activeScene?.windows.first(where: \.isKeyWindow)?.rootViewController else {
+            return "unknown"
+        }
+        let orientations = rootViewController.supportedInterfaceOrientations
+        return "mounted=\(GDTAppDelegateService.viewController != nil) auto=\(rootViewController.shouldAutorotate) " +
+            "left=\(orientations.contains(.landscapeLeft)) right=\(orientations.contains(.landscapeRight)) " +
+            "device=\(deviceOrientationName)"
+    }
+
+    private var deviceOrientationName: String {
+        switch UIDevice.current.orientation {
+        case .portrait: return "portrait"
+        case .portraitUpsideDown: return "portraitUpsideDown"
+        case .landscapeLeft: return "landscapeLeft"
+        case .landscapeRight: return "landscapeRight"
+        case .faceUp: return "faceUp"
+        case .faceDown: return "faceDown"
+        case .unknown: return "unknown"
+        @unknown default: return "unknown"
+        }
+    }
+}
+#endif
+
 private struct PendingPlatformRouteTransition {
     let destination: AppRoute
     let commit: () -> Void
@@ -244,6 +308,15 @@ struct ContentView: View {
                     .accessibilityHidden(true)
                     .zIndex(4)
             }
+
+#if DEBUG
+            if ProcessInfo.processInfo.arguments.contains("--capture-interface-orientation") {
+                IOSInterfaceOrientationProbe()
+                    .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+                    .allowsHitTesting(false)
+                    .zIndex(10)
+            }
+#endif
         }
         .preferredColorScheme(.dark)
         .onReceive(NotificationCenter.default.publisher(for: .NSProcessInfoPowerStateDidChange)) { _ in
