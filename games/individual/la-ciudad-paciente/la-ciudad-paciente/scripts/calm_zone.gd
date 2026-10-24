@@ -5,6 +5,8 @@ signal event_finished
 
 @onready var player = get_tree().current_scene.get_node("Player")
 @onready var game_manager = get_tree().current_scene.get_node("GameManager")
+@onready var school_sign: Sprite2D = $ZonaEscolarSign
+@onready var speed_sign: Sprite2D = $LimiteVelocidadSign
 
 var zone_duration := 10.0
 var braking_grace_period := 3.0
@@ -53,6 +55,8 @@ func start_zone():
 	zone_detected = true
 	grace_time = 0.0
 	speed_limit_respected = true
+	school_sign.visible = true
+	speed_sign.visible = true
 
 	player.enter_calm_zone()
 
@@ -93,6 +97,8 @@ func complete_zone():
 	zone_active = false
 
 	player.exit_calm_zone()
+	school_sign.visible = false
+	speed_sign.visible = false
 
 	if challenge_completed and speed_limit_respected:
 		game_manager.register_calm_zone()

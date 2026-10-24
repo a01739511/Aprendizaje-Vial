@@ -1,6 +1,8 @@
 [gd_scene format=3 uid="uid://dbepn4phdc77q"]
 
 [ext_resource type="Script" uid="uid://c427qlj34wv7q" path="res://scripts/calm_zone.gd" id="1_swfao"]
+[ext_resource type="Texture2D" uid="uid://d3l1a452sxqel" path="res://assets/ZonaEscolar.svg" id="2_school"]
+[ext_resource type="Texture2D" uid="uid://def1ystvcs3so" path="res://assets/LimiteVelocidad.svg" id="3_speed"]
 
 [node name="CalmZone" type="ColorRect" unique_id=1093598548]
 offset_top = -2000.0
@@ -8,3 +10,17 @@ offset_right = 1280.0
 offset_bottom = 1200.0
 color = Color(0.77848464, 0.76737565, 1, 0.393)
 script = ExtResource("1_swfao")
+
+[node name="ZonaEscolarSign" type="Sprite2D" parent="." unique_id=1231758601]
+top_level = true
+z_index = 4
+position = Vector2(629, 235)
+scale = Vector2(0.23020834, 0.2)
+texture = ExtResource("2_school")
+
+[node name="LimiteVelocidadSign" type="Sprite2D" parent="." unique_id=1497131837]
+top_level = true
+z_index = 4
+position = Vector2(1030, 535)
+scale = Vector2(0.2, 0.2)
+texture = ExtResource("3_speed")

@@ -1,11 +1,49 @@
-[gd_scene format=3 uid="uid://h41qejgs1eak"]
+[gd_scene load_steps=4 format=3 uid="uid://h41qejgs1eak"]
 
 [ext_resource type="Script" uid="uid://dbdkdcfdlikkb" path="res://scripts/distraction.gd" id="1_rqyey"]
+[ext_resource type="Texture2D" path="res://assets/Distraccion1.svg" id="2_left"]
+[ext_resource type="Texture2D" path="res://assets/Distraccion2.svg" id="3_right"]
 
 [node name="Distraction" type="Node2D" unique_id=1341180089]
+z_index = 5
 script = ExtResource("1_rqyey")
 
-[node name="ColorRect" type="ColorRect" parent="." unique_id=2014487014]
-offset_right = 180.0
-offset_bottom = 100.0
-color = Color(1, 0.2784093, 0.21802102, 1)
+[node name="Distraccion1" type="Sprite2D" parent="." unique_id=2014487014]
+position = Vector2(90, 50)
+scale = Vector2(0.15, 0.15)
+texture = ExtResource("2_left")
+
+[node name="Distraccion2" type="Sprite2D" parent="."]
+visible = false
+position = Vector2(90, 50)
+scale = Vector2(0.15, 0.15)
+texture = ExtResource("3_right")
+
+[node name="HintLeft" type="Label" parent="."]
+layout_mode = 0
+offset_left = -20.0
+offset_top = 112.0
+offset_right = 200.0
+offset_bottom = 150.0
+theme_override_colors/font_color = Color(1, 1, 1, 1)
+theme_override_colors/font_outline_color = Color(0.16, 0.1, 0.22, 1)
+theme_override_font_sizes/font_size = 24
+theme_override_constants/outline_size = 4
+text = "← ¡DESLIZA!"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="HintRight" type="Label" parent="."]
+visible = false
+layout_mode = 0
+offset_left = -20.0
+offset_top = 112.0
+offset_right = 200.0
+offset_bottom = 150.0
+theme_override_colors/font_color = Color(1, 1, 1, 1)
+theme_override_colors/font_outline_color = Color(0.16, 0.1, 0.22, 1)
+theme_override_font_sizes/font_size = 24
+theme_override_constants/outline_size = 4
+text = "¡DESLIZA! →"
+horizontal_alignment = 1
+vertical_alignment = 1

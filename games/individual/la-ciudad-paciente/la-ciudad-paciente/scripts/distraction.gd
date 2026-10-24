@@ -9,6 +9,10 @@ enum DistractionSide {
 
 @export var side =  DistractionSide.LEFT
 @onready var game_manager = get_tree().current_scene.get_node("GameManager")
+@onready var left_visual: Sprite2D = $Distraccion1
+@onready var right_visual: Sprite2D = $Distraccion2
+@onready var left_hint: Label = $HintLeft
+@onready var right_hint: Label = $HintRight
 
 var is_active = false
 
@@ -29,6 +33,10 @@ var max_time := 7.0
 
 func _ready():
 	initial_x = position.x
+	left_visual.visible = side == DistractionSide.LEFT
+	right_visual.visible = side == DistractionSide.RIGHT
+	left_hint.visible = side == DistractionSide.LEFT
+	right_hint.visible = side == DistractionSide.RIGHT
 
 func _process(delta):
 	movement_time += delta

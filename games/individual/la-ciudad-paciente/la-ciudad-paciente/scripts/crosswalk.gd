@@ -97,7 +97,8 @@ func check_player():
 		if not warning_active:
 			warning_active = true
 			player.enter_crosswalk()
-			get_tree().current_scene.get_node("CrosswalkWarning").visible = true
+			get_tree().current_scene.get_node("CrosswalkHint").visible = true
+			get_tree().current_scene.get_node("CrosswalkHint/CrosswalkWarning").visible = true
 		
 		# Registrar el primer momento que comienza a frenar
 		if player.is_braking and not braking_started:
@@ -107,7 +108,8 @@ func check_player():
 	# El cruce ya pasó al jugador
 	if (position.y > player.position.y): #|| (player.is_braking == true):
 		if warning_active:
-			get_tree().current_scene.get_node("CrosswalkWarning").visible = false
+			get_tree().current_scene.get_node("CrosswalkHint/CrosswalkWarning").visible = false
+			get_tree().current_scene.get_node("CrosswalkHint").visible = false
 			player.exit_crosswalk()
 			
 		evaluate_braking()
