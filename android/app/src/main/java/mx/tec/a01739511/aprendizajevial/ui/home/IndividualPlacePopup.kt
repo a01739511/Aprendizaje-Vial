@@ -436,7 +436,8 @@ private fun IndividualPlaceLevelButton(
                     IndividualPlaceDifficultyBadge(
                         level = level.level,
                         fontSize = difficultyFontSize,
-                        scaleHeight = scaleHeight
+                        scaleHeight = scaleHeight,
+                        selectable = level.isSelectable
                     )
                     Spacer(Modifier.weight(1f))
                     Image(
@@ -482,7 +483,7 @@ private fun IndividualPlaceLevelButton(
                         ) {
                             Text(
                                 text = "Nivel ${level.level}",
-                                color = AdoPurpleDeep,
+                                color = labelColor,
                                 fontWeight = FontWeight.ExtraBold,
                                 fontSize = levelFontSize,
                                 maxLines = 1
@@ -492,7 +493,8 @@ private fun IndividualPlaceLevelButton(
                                 level = level.level,
                                 fontSize = difficultyFontSize,
                                 scaleHeight = scaleHeight,
-                                compact = true
+                                compact = true,
+                                selectable = level.isSelectable
                             )
                         }
                     }
@@ -543,15 +545,20 @@ private fun IndividualPlaceDifficultyBadge(
     level: Int,
     fontSize: androidx.compose.ui.unit.TextUnit,
     scaleHeight: androidx.compose.ui.unit.Dp,
-    compact: Boolean = false
+    compact: Boolean = false,
+    selectable: Boolean = false
 ) {
     val label = difficultyLabel(level)
-    val background = when (level) {
-        1 -> AdoWhite.copy(alpha = .28f)
-        2, 3 -> Color(0xFFD56BDD)
-        else -> AdoPurple
+    val background = if (selectable) {
+        AdoWhite.copy(alpha = .28f)
+    } else {
+        when (level) {
+            1 -> AdoWhite.copy(alpha = .28f)
+            2, 3 -> Color(0xFFD56BDD)
+            else -> AdoPurple
+        }
     }
-    val foreground = if (level == 2 || level == 3) AdoPurpleDeep else AdoWhite
+    val foreground = if (!selectable && (level == 2 || level == 3)) AdoPurpleDeep else AdoWhite
     Box(
         modifier = Modifier
             .background(background, CircleShape)

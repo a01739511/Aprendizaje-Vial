@@ -55,6 +55,8 @@ var _created_audio_bus := false
 func _ready() -> void:
 	_create_interface()
 	_setup_audio()
+	if not bool(get_meta("vial_startup_warmup", false)):
+		_start_background_music()
 	get_viewport().size_changed.connect(_layout_interface)
 	_connector = get_node_or_null("Connector") as MinigameConnectorType
 	if _connector != null:
@@ -138,7 +140,6 @@ func _setup_audio() -> void:
 	if music_stream != null:
 		music_stream.loop = true
 		_background_music_player.volume_db = BACKGROUND_MUSIC_VOLUME_DB + MEMORAMA_MIX_GAIN_DB
-		_background_music_player.play()
 
 	for player_index in range(2):
 		var card_flip_player := _create_audio_player("CardFlipPlayer%d" % (player_index + 1), CARD_FLIP_SFX_PATH)
@@ -148,6 +149,12 @@ func _setup_audio() -> void:
 	_match_correct_player.volume_db = MEMORAMA_MIX_GAIN_DB
 	_match_incorrect_player = _create_audio_player("MatchIncorrectPlayer", MATCH_INCORRECT_SFX_PATH)
 	_match_incorrect_player.volume_db = MEMORAMA_MIX_GAIN_DB
+
+
+func _start_background_music() -> void:
+	if not is_instance_valid(_background_music_player) or _background_music_player.stream == null:
+		return
+	_background_music_player.play()
 
 
 func _configure_audio_bus() -> void:

@@ -1,0 +1,22 @@
+{
+  "schema_version": 1,
+  "id": "puntos-calma",
+  "title": "La Ciudad Paciente",
+  "accent_argb": "FF2A8F85",
+  "artwork_key": "minigame_puntos_calma",
+  "cover_art": "cover_art.png",
+  "scene": "scenes/Main.tscn",
+  "cup_enabled": false,
+  "individual_enabled": true,
+  "uses_turns": false,
+  "home_edge": "RIGHT",
+  "audio_toggle_edge": "RIGHT",
+  "shared_components": ["status_hud"],
+  "uses_development_notifications": false,
+  "uses_lives": false,
+  "uses_timer": true,
+  "timer_duration_seconds": 60,
+  "min_players": 1,
+  "max_players": 1,
+  "team_mode_enabled": false
+}

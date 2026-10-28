@@ -253,7 +253,7 @@ struct IndividualPlacePopupView: View {
         let background = level.isSelectable
             ? Color.adoRed
             : Color(red: 232 / 255, green: 231 / 255, blue: 238 / 255)
-        let titleColor = prominent && level.isSelectable ? Color.adoWhite : Color.adoPurpleDeep
+        let titleColor = level.isSelectable ? Color.adoWhite : Color.adoPurpleDeep
         let horizontalInset = clamped(scaleHeight * (prominent ? 0.06 : 0.033), lower: 10, upper: 24)
         let iconSize = clamped(cardHeight * (prominent ? 0.56 : 0.42), lower: prominent ? 30 : 26, upper: prominent ? 76 : 66)
         return Button {
@@ -267,7 +267,12 @@ struct IndividualPlacePopupView: View {
                 if prominent {
                     HStack(spacing: scaleHeight * 0.018) {
                         levelTitle(level.level, size: titleSize, color: titleColor)
-                        difficultyBadge(for: level.level, scaleHeight: scaleHeight, fontSize: difficultySize)
+                        difficultyBadge(
+                            for: level.level,
+                            scaleHeight: scaleHeight,
+                            fontSize: difficultySize,
+                            selectable: level.isSelectable
+                        )
                         Spacer(minLength: 0)
                         popupLevelIcon(level.isSelectable, size: iconSize)
                     }
@@ -275,12 +280,13 @@ struct IndividualPlacePopupView: View {
                     HStack(spacing: scaleHeight * 0.015) {
                         popupLevelIcon(level.isSelectable, size: iconSize)
                         VStack(alignment: .center, spacing: scaleHeight * 0.012) {
-                            levelTitle(level.level, size: titleSize, color: .adoPurpleDeep)
+                            levelTitle(level.level, size: titleSize, color: titleColor)
                             difficultyBadge(
                                 for: level.level,
                                 scaleHeight: scaleHeight,
                                 fontSize: difficultySize,
-                                compact: true
+                                compact: true,
+                                selectable: level.isSelectable
                             )
                         }
                     }
@@ -290,8 +296,13 @@ struct IndividualPlacePopupView: View {
                     HStack(spacing: scaleHeight * 0.015) {
                         popupLevelIcon(level.isSelectable, size: iconSize)
                         VStack(alignment: .center, spacing: scaleHeight * 0.012) {
-                            levelTitle(level.level, size: titleSize, color: .adoPurpleDeep)
-                            difficultyBadge(for: level.level, scaleHeight: scaleHeight, fontSize: difficultySize)
+                            levelTitle(level.level, size: titleSize, color: titleColor)
+                            difficultyBadge(
+                                for: level.level,
+                                scaleHeight: scaleHeight,
+                                fontSize: difficultySize,
+                                selectable: level.isSelectable
+                            )
                         }
                         .frame(maxWidth: .infinity)
                     }
@@ -339,20 +350,26 @@ struct IndividualPlacePopupView: View {
         for level: Int,
         scaleHeight: CGFloat,
         fontSize: CGFloat,
-        compact: Bool = false
+        compact: Bool = false,
+        selectable: Bool = false
     ) -> some View {
         let background: Color
         let foreground: Color
-        switch level {
-        case 1:
+        if selectable {
             background = .adoWhite.opacity(0.28)
             foreground = .adoWhite
-        case 2, 3:
-            background = Color(red: 213 / 255, green: 107 / 255, blue: 221 / 255)
-            foreground = .adoPurpleDeep
-        default:
-            background = .adoPurple
-            foreground = .adoWhite
+        } else {
+            switch level {
+            case 1:
+                background = .adoWhite.opacity(0.28)
+                foreground = .adoWhite
+            case 2, 3:
+                background = Color(red: 213 / 255, green: 107 / 255, blue: 221 / 255)
+                foreground = .adoPurpleDeep
+            default:
+                background = .adoPurple
+                foreground = .adoWhite
+            }
         }
         return Text(difficultyLabel(for: level))
             .font(.android(size: compact ? clamped(scaleHeight * 0.027, lower: 10, upper: 14) : fontSize, weight: .black))

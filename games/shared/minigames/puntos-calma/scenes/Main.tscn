@@ -1,0 +1,438 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" uid="uid://djr63x5uyi7ku" path="res://minigames/puntos-calma/scripts/main.gd" id="1_elqb8"]
+[ext_resource type="Script" uid="uid://cch2h3u7ntani" path="res://minigames/puntos-calma/scripts/player.gd" id="2_rvslj"]
+[ext_resource type="Script" uid="uid://potll43ovl8u" path="res://minigames/puntos-calma/scripts/game_manager.gd" id="4_rarhs"]
+[ext_resource type="Script" uid="uid://d3m0jete47lef" path="res://minigames/puntos-calma/scripts/road_events.gd" id="5_c01mt"]
+[ext_resource type="Script" uid="uid://bjoftb704d1sk" path="res://minigames/puntos-calma/scripts/hud.gd" id="5_vcsgt"]
+[ext_resource type="Texture2D" uid="uid://bnwwykt03wq6i" path="res://minigames/puntos-calma/assets/building_01.svg" id="7_building"]
+[ext_resource type="Texture2D" uid="uid://dewppnksyapqv" path="res://minigames/puntos-calma/assets/car.svg" id="8_car"]
+[ext_resource type="Texture2D" uid="uid://cdta4o1ngiv8j" path="res://minigames/puntos-calma/assets/road_perspective.svg" id="9_road"]
+[ext_resource type="Texture2D" uid="uid://cfr5oe6bxjs2n" path="res://minigames/puntos-calma/assets/tree_01.svg" id="10_tree"]
+[ext_resource type="Texture2D" uid="uid://birhawb7ervuw" path="res://minigames/puntos-calma/assets/fondo_edificios.svg" id="11_horizon"]
+[ext_resource type="Script" path="res://addons/vial_minigame_framework/connector/minigame_connector.gd" id="12_connector"]
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_brake_hint"]
+bg_color = Color(0.78431374, 0.7294118, 0.8509804, 1)
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 2
+border_color = Color(0.24313726, 0.10980392, 0.4, 1)
+corner_radius_top_left = 12
+corner_radius_top_right = 12
+corner_radius_bottom_right = 12
+corner_radius_bottom_left = 12
+shadow_color = Color(0, 0, 0, 0.16)
+shadow_size = 3
+shadow_offset = Vector2(2, 2)
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_bbgru"]
+bg_color = Color(0.9455202, 0.96004456, 0.95566386, 1)
+border_width_left = 4
+border_width_top = 4
+border_width_right = 4
+border_width_bottom = 4
+border_color = Color(0.358365, 0.75056857, 0.47675508, 1)
+corner_radius_top_left = 24
+corner_radius_top_right = 24
+corner_radius_bottom_right = 24
+corner_radius_bottom_left = 24
+shadow_color = Color(0, 0, 0, 0.16800001)
+shadow_size = 3
+shadow_offset = Vector2(2, 2)
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_reb8r"]
+bg_color = Color(0.9478552, 0.9436525, 0.94430035, 1)
+border_color = Color(0.52068925, 0.8690617, 0.8855088, 1)
+corner_radius_top_left = 50
+corner_radius_top_right = 50
+corner_radius_bottom_right = 50
+corner_radius_bottom_left = 50
+shadow_color = Color(0, 0, 0, 0.16862746)
+shadow_size = 3
+shadow_offset = Vector2(2, 2)
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_pdtm0"]
+bg_color = Color(0.94633955, 0.93973637, 0.9627673, 1)
+border_width_left = 4
+border_width_top = 4
+border_width_right = 4
+border_width_bottom = 4
+border_color = Color(0.79832965, 0.604649, 0.9280188, 1)
+corner_radius_top_left = 24
+corner_radius_top_right = 24
+corner_radius_bottom_right = 24
+corner_radius_bottom_left = 24
+shadow_color = Color(0, 0, 0, 0.16862746)
+shadow_size = 3
+shadow_offset = Vector2(2, 2)
+
+[node name="Main" type="Node2D" unique_id=366282197]
+script = ExtResource("1_elqb8")
+
+[node name="Layout" type="ColorRect" parent="." unique_id=565701678]
+custom_minimum_size = Vector2(1280, 720)
+offset_right = 40.0
+offset_bottom = 40.0
+color = Color(0.55, 0.76, 0.96, 1)
+
+[node name="HorizonBuildings" type="Sprite2D" parent="." unique_id=674394756]
+position = Vector2(326, 231)
+scale = Vector2(0.3390625, 0.4729074)
+texture = ExtResource("11_horizon")
+
+[node name="HorizonBuildings2" type="Sprite2D" parent="." unique_id=1745120209]
+position = Vector2(974, 233)
+scale = Vector2(0.3390625, 0.4479074)
+texture = ExtResource("11_horizon")
+
+[node name="Ground" type="ColorRect" parent="." unique_id=1128775536]
+offset_top = 365.0
+offset_right = 1280.0
+offset_bottom = 720.0
+color = Color(0.49, 0.69, 0.38, 1)
+
+[node name="Ground2" type="ColorRect" parent="." unique_id=748489221]
+offset_top = 637.0
+offset_right = 1280.0
+offset_bottom = 720.0
+color = Color(0.2509804, 0.2509804, 0.28235295, 1)
+
+[node name="SidewalkLeft" type="Polygon2D" parent="." unique_id=351053149]
+z_index = 1
+position = Vector2(1, -1)
+color = Color(0.84, 0.78, 0.7, 1)
+polygon = PackedVector2Array(552, 366, -2, 657, -1, 627, 542, 366)
+
+[node name="SidewalkRight" type="Polygon2D" parent="." unique_id=1102527773]
+z_index = 1
+color = Color(0.84, 0.78, 0.7, 1)
+polygon = PackedVector2Array(729, 365, 1279, 650, 1281, 621, 738, 365)
+
+[node name="BuildingLeft" type="Sprite2D" parent="." unique_id=591147512]
+z_index = 2
+position = Vector2(62, 440)
+scale = Vector2(0.2, 0.3)
+texture = ExtResource("7_building")
+
+[node name="BuildingRight" type="Sprite2D" parent="." unique_id=138195411]
+z_index = 2
+position = Vector2(1215, 440)
+scale = Vector2(0.2, 0.3)
+texture = ExtResource("7_building")
+flip_h = true
+
+[node name="BuildingLeft2" type="Sprite2D" parent="." unique_id=1180980498]
+z_index = 2
+position = Vector2(62, 680)
+scale = Vector2(0.2, 0.3)
+texture = ExtResource("7_building")
+
+[node name="BuildingRight2" type="Sprite2D" parent="." unique_id=929197820]
+z_index = 2
+position = Vector2(1215, 680)
+scale = Vector2(0.2, 0.3)
+texture = ExtResource("7_building")
+flip_h = true
+
+[node name="BuildingLeft3" type="Sprite2D" parent="." unique_id=1951241238]
+z_index = 2
+position = Vector2(62, 560)
+scale = Vector2(0.2, 0.3)
+texture = ExtResource("7_building")
+
+[node name="BuildingRight3" type="Sprite2D" parent="." unique_id=1270027946]
+z_index = 2
+position = Vector2(1215, 560)
+scale = Vector2(0.2, 0.3)
+texture = ExtResource("7_building")
+flip_h = true
+
+[node name="TreeLeft" type="Sprite2D" parent="." unique_id=1993002554]
+top_level = true
+z_index = 2
+position = Vector2(412, 400)
+scale = Vector2(0.18, 0.18)
+texture = ExtResource("10_tree")
+
+[node name="TreeRight" type="Sprite2D" parent="." unique_id=1132018660]
+z_index = 2
+position = Vector2(980, 400)
+scale = Vector2(0.18, 0.18)
+texture = ExtResource("10_tree")
+
+[node name="TreeLeft2" type="Sprite2D" parent="." unique_id=1929250031]
+z_index = 2
+position = Vector2(300, 640)
+scale = Vector2(0.18, 0.18)
+texture = ExtResource("10_tree")
+
+[node name="TreeRight2" type="Sprite2D" parent="." unique_id=1184033589]
+z_index = 2
+position = Vector2(980, 640)
+scale = Vector2(0.18, 0.18)
+texture = ExtResource("10_tree")
+
+[node name="TreeLeft3" type="Sprite2D" parent="." unique_id=1438009883]
+z_index = 2
+position = Vector2(300, 520)
+scale = Vector2(0.18, 0.18)
+texture = ExtResource("10_tree")
+
+[node name="TreeRight3" type="Sprite2D" parent="." unique_id=1120216977]
+z_index = 2
+position = Vector2(980, 520)
+scale = Vector2(0.18, 0.18)
+texture = ExtResource("10_tree")
+
+[node name="Road" type="ColorRect" parent="." unique_id=951969974]
+visible = false
+custom_minimum_size = Vector2(700, 720)
+offset_left = 290.0
+offset_right = 990.0
+offset_bottom = 720.0
+color = Color(0.68351704, 0.6546029, 0.58947283, 1)
+
+[node name="LaneLine1" type="ColorRect" parent="Road" unique_id=946612692]
+custom_minimum_size = Vector2(20, 100)
+layout_mode = 0
+offset_left = 310.0
+offset_right = 350.0
+offset_bottom = 100.0
+
+[node name="LaneLine2" type="ColorRect" parent="Road" unique_id=946336720]
+custom_minimum_size = Vector2(20, 100)
+layout_mode = 0
+offset_left = 310.0
+offset_top = 120.0
+offset_right = 350.0
+offset_bottom = 220.0
+
+[node name="LaneLine3" type="ColorRect" parent="Road" unique_id=1889246989]
+custom_minimum_size = Vector2(20, 100)
+layout_mode = 0
+offset_left = 310.0
+offset_top = 240.0
+offset_right = 350.0
+offset_bottom = 340.0
+
+[node name="LaneLine4" type="ColorRect" parent="Road" unique_id=1147818591]
+custom_minimum_size = Vector2(20, 100)
+layout_mode = 0
+offset_left = 310.0
+offset_top = 365.0
+offset_right = 350.0
+offset_bottom = 465.0
+
+[node name="LaneLine5" type="ColorRect" parent="Road" unique_id=386611362]
+custom_minimum_size = Vector2(20, 100)
+layout_mode = 0
+offset_left = 310.0
+offset_top = 494.0
+offset_right = 350.0
+offset_bottom = 594.0
+
+[node name="LaneLine6" type="ColorRect" parent="Road" unique_id=1327017786]
+custom_minimum_size = Vector2(20, 100)
+layout_mode = 0
+offset_left = 310.0
+offset_top = 621.0
+offset_right = 350.0
+offset_bottom = 721.0
+
+[node name="PerspectiveRoad" type="Sprite2D" parent="." unique_id=1496200265]
+position = Vector2(640, 427.66)
+scale = Vector2(0.7, 0.725)
+texture = ExtResource("9_road")
+
+[node name="PerspectiveMarkings" type="Node2D" parent="." unique_id=1546466982]
+
+[node name="Dash1" type="Polygon2D" parent="PerspectiveMarkings" unique_id=127858965]
+position = Vector2(640, 385)
+color = Color(0.99215686, 0.9647059, 0.94509804, 1)
+polygon = PackedVector2Array(-11, -20, 11, -20, 11, 20, -11, 20)
+
+[node name="Dash2" type="Polygon2D" parent="PerspectiveMarkings" unique_id=647458176]
+position = Vector2(640, 445)
+color = Color(0.99215686, 0.9647059, 0.94509804, 1)
+polygon = PackedVector2Array(-11, -20, 11, -20, 11, 20, -11, 20)
+
+[node name="Dash3" type="Polygon2D" parent="PerspectiveMarkings" unique_id=1454862330]
+position = Vector2(640, 505)
+color = Color(0.99215686, 0.9647059, 0.94509804, 1)
+polygon = PackedVector2Array(-11, -20, 11, -20, 11, 20, -11, 20)
+
+[node name="Dash4" type="Polygon2D" parent="PerspectiveMarkings" unique_id=649293585]
+position = Vector2(640, 565)
+color = Color(0.99215686, 0.9647059, 0.94509804, 1)
+polygon = PackedVector2Array(-11, -20, 11, -20, 11, 20, -11, 20)
+
+[node name="Dash5" type="Polygon2D" parent="PerspectiveMarkings" unique_id=189154553]
+position = Vector2(640, 625)
+color = Color(0.99215686, 0.9647059, 0.94509804, 1)
+polygon = PackedVector2Array(-11, -20, 11, -20, 11, 20, -11, 20)
+
+[node name="Dash6" type="Polygon2D" parent="PerspectiveMarkings" unique_id=1474506995]
+position = Vector2(640, 685)
+color = Color(0.99215686, 0.9647059, 0.94509804, 1)
+polygon = PackedVector2Array(-11, -20, 11, -20, 11, 20, -11, 20)
+
+[node name="Player" type="ColorRect" parent="." unique_id=84416949]
+offset_left = 572.0
+offset_top = 570.0
+offset_right = 672.0
+offset_bottom = 710.0
+color = Color(1, 1, 1, 0)
+script = ExtResource("2_rvslj")
+
+[node name="PlayerShadow" type="Polygon2D" parent="." unique_id=274366868]
+z_index = 1
+position = Vector2(631, 675)
+scale = Vector2(1.5, 1.5)
+color = Color(0.08, 0.07, 0.1, 0.26)
+offset = Vector2(0, 20)
+polygon = PackedVector2Array(85, 0, 83.37, 2.73, 78.53, 5.36, 70.67, 7.78, 60.1, 9.9, 47.22, 11.64, 32.53, 12.93, 16.58, 13.73, 0, 14, -16.58, 13.73, -32.53, 12.93, -47.22, 11.64, -60.1, 9.9, -70.67, 7.78, -78.53, 5.36, -83.37, 2.73, -85, 0, -83.37, -2.73, -78.53, -5.36, -70.67, -7.78, -60.1, -9.9, -47.22, -11.64, -32.53, -12.93, -16.58, -13.73, 0, -14, 16.58, -13.73, 32.53, -12.93, 47.22, -11.64, 60.1, -9.9, 70.67, -7.78, 78.53, -5.36, 83.37, -2.73)
+
+[node name="PlayerVisual" type="Sprite2D" parent="." unique_id=1392511040]
+z_index = 1
+position = Vector2(631, 621)
+scale = Vector2(0.23138024, 0.23105468)
+texture = ExtResource("8_car")
+
+[node name="CrosswalkHint" type="Panel" parent="." unique_id=1274255553]
+visible = false
+offset_left = 452.0
+offset_top = 174.0
+offset_right = 851.0
+offset_bottom = 241.0
+theme_override_styles/panel = SubResource("StyleBoxFlat_brake_hint")
+
+[node name="CrosswalkWarning" type="Label" parent="CrosswalkHint" unique_id=657343131]
+visible = false
+layout_mode = 0
+offset_left = 8.0
+offset_top = 7.0
+offset_right = 408.0
+offset_bottom = 67.0
+theme_override_colors/font_color = Color(0.29803923, 0.17254902, 0.44705883, 1)
+theme_override_font_sizes/font_size = 34
+text = "⚠️ CRUCE ADELANTE ⚠️ "
+
+[node name="GameManager" type="Node" parent="." unique_id=627417122]
+script = ExtResource("4_rarhs")
+
+[node name="HUD" type="CanvasLayer" parent="." unique_id=2133396662]
+script = ExtResource("5_vcsgt")
+
+[node name="ScorePanel" type="Panel" parent="HUD" unique_id=587896747]
+offset_left = 20.0
+offset_top = 20.0
+offset_right = 220.0
+offset_bottom = 120.0
+theme_override_styles/panel = SubResource("StyleBoxFlat_bbgru")
+
+[node name="Title" type="Label" parent="HUD/ScorePanel" unique_id=583879484]
+layout_mode = 0
+offset_top = 15.0
+offset_right = 200.0
+offset_bottom = 40.0
+theme_override_colors/font_color = Color(0.07092486, 0.4855372, 0.10079319, 1)
+theme_override_font_sizes/font_size = 18
+text = "PUNTOS DE CALMA"
+horizontal_alignment = 1
+vertical_alignment = 2
+
+[node name="Score" type="Label" parent="HUD/ScorePanel" unique_id=1122198365]
+layout_mode = 0
+offset_top = 41.0
+offset_right = 200.0
+offset_bottom = 92.0
+theme_override_colors/font_color = Color(0.26006752, 0.51480377, 0.2784093, 1)
+theme_override_font_sizes/font_size = 30
+text = "  ☻ 0"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="SpeedPanel" type="Panel" parent="HUD" unique_id=2138659286]
+offset_left = 520.0
+offset_top = 28.0
+offset_right = 720.0
+offset_bottom = 111.0
+theme_override_styles/panel = SubResource("StyleBoxFlat_reb8r")
+
+[node name="Speed" type="Label" parent="HUD/SpeedPanel" unique_id=1142498216]
+layout_mode = 0
+offset_top = -5.0
+offset_right = 200.0
+offset_bottom = 59.0
+theme_override_colors/font_color = Color(0.14044744, 0.14044744, 0.14044744, 1)
+theme_override_font_sizes/font_size = 46
+text = "30"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="Unit" type="Label" parent="HUD/SpeedPanel" unique_id=789687942]
+layout_mode = 0
+offset_top = 50.0
+offset_right = 200.0
+offset_bottom = 80.0
+theme_override_colors/font_color = Color(0.14117648, 0.14117648, 0.14117648, 1)
+theme_override_font_sizes/font_size = 20
+text = "KM / H"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="MultiplierPanel" type="Panel" parent="HUD" unique_id=625528288]
+offset_left = 1000.0
+offset_top = 20.0
+offset_right = 1200.0
+offset_bottom = 120.0
+theme_override_styles/panel = SubResource("StyleBoxFlat_pdtm0")
+
+[node name="Title" type="Label" parent="HUD/MultiplierPanel" unique_id=800785976]
+layout_mode = 0
+offset_top = 12.0
+offset_right = 200.0
+offset_bottom = 37.0
+theme_override_colors/font_color = Color(0.2827793, 0, 0.7055968, 1)
+theme_override_font_sizes/font_size = 18
+text = "MULTIPLICADOR"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="Multiplier" type="Label" parent="HUD/MultiplierPanel" unique_id=2087542187]
+layout_mode = 0
+offset_top = 38.0
+offset_right = 200.0
+offset_bottom = 89.0
+theme_override_colors/font_color = Color(0.28235295, 0, 0.7058824, 1)
+theme_override_font_sizes/font_size = 37
+text = "x 1.0"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="BrakeHint" type="Panel" parent="HUD" unique_id=371070748]
+offset_left = 8.0
+offset_top = 644.0
+offset_right = 328.0
+offset_bottom = 709.0
+theme_override_styles/panel = SubResource("StyleBoxFlat_brake_hint")
+
+[node name="BrakeInstruction" type="Label" parent="HUD/BrakeHint" unique_id=1078655394]
+layout_mode = 0
+offset_left = 10.0
+offset_top = 6.0
+offset_right = 310.0
+offset_bottom = 59.0
+theme_override_colors/font_color = Color(0.24313726, 0.10980392, 0.4, 1)
+theme_override_font_sizes/font_size = 16
+text = "PRESIONA LA PANTALLA PARA FRENAR"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="RoadEvents" type="Node2D" parent="." unique_id=1927961349]
+script = ExtResource("5_c01mt")
+
+[node name="Connector" type="Node" parent="."]
+script = ExtResource("12_connector")

@@ -53,7 +53,9 @@ actualiza el catálogo compartido que consumen Godot y Android, y copia la
 portada al asset catalog de Android. La lista de selección y el registro de
 escenas se obtienen de ese catálogo. El manifest declara los flujos, el rango de
 jugadores, si el juego acepta equipos y el borde del control compartido de
-silencio (`audio_toggle_edge`: `TOP`, `RIGHT`, `BOTTOM` o `LEFT`). Android ajusta
+silencio (`audio_toggle_edge`: `TOP`, `RIGHT`, `BOTTOM` o `LEFT`). También puede
+declarar vidas y timer (`uses_lives`, `starting_lives`, `uses_timer` y
+`timer_duration_seconds`), recursos que el Host comparte con la escena. Android ajusta
 el selector a las capacidades del juego y ambos hosts rechazan configuraciones
 no compatibles. Los
 desarrolladores no editan Kotlin ni `scripts/game_host.gd` al incorporar cada
@@ -65,9 +67,9 @@ ID existente usa `-UpdateExisting`.
 
 ## Juegos en el paquete actual
 
-`memorama` carga su escena desde el paquete importado. `carrera-reacciones` y
-las rutas individuales de lugares conservan `Tracer.tscn` hasta que sus
-paquetes estén listos.
+`memorama` carga su escena desde el paquete importado. `puntos-calma` carga La
+Ciudad Paciente en la Escuela de Manejo y sus cinco niveles comparten la misma
+escena; `carrera-reacciones` y `cruza-calle` conservan `Tracer.tscn`.
 
 ## Trazador
 

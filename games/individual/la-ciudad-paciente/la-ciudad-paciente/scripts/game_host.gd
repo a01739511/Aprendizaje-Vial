@@ -474,6 +474,8 @@ func _warm_catalog_scene(scene_path: String, packed_scene: PackedScene) -> void:
 		_active_warmup_surface = null
 		return
 	instance.name = "StartupWarmup_" + scene_path.get_file().get_basename()
+	# Minigames use this to skip side effects such as music during off-screen warmup.
+	instance.set_meta("vial_startup_warmup", true)
 	viewport.add_child(instance)
 	if instance.has_method("warmup"):
 		instance.call("warmup")

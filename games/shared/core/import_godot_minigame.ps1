@@ -70,6 +70,25 @@ foreach ($component in $sharedComponents) {
         throw "Unknown shared component '$component'."
     }
 }
+$usesLives = if ($null -ne $manifest.uses_lives) { [bool]$manifest.uses_lives } else { $false }
+$startingLives = if ($null -ne $manifest.starting_lives) { [int]$manifest.starting_lives } else { 3 }
+if ($usesLives -and ($startingLives -lt 1 -or $startingLives -gt 99)) {
+    throw "starting_lives must be within 1..99 when uses_lives is enabled."
+}
+$usesTimer = if ($null -ne $manifest.uses_timer) { [bool]$manifest.uses_timer } else { $false }
+$timerDurationSeconds = if ($null -ne $manifest.timer_duration_seconds) {
+    [double]$manifest.timer_duration_seconds
+} else {
+    60.0
+}
+if ($usesTimer -and (
+        [double]::IsNaN($timerDurationSeconds) -or
+        [double]::IsInfinity($timerDurationSeconds) -or
+        $timerDurationSeconds -lt 1.0 -or
+        $timerDurationSeconds -gt 3600.0
+    )) {
+    throw "timer_duration_seconds must be within 1..3600 when uses_timer is enabled."
+}
 
 function Resolve-PackageFile([string]$RelativePath, [string]$FieldName) {
     if ([string]::IsNullOrWhiteSpace($RelativePath) -or
@@ -140,8 +159,12 @@ $entry = [ordered]@{
     uses_turns = [bool]$manifest.uses_turns
     home_edge = $homeEdge
     audio_toggle_edge = $audioToggleEdge
-    shared_components = $sharedComponents
+    shared_components = [object[]]$sharedComponents
     uses_development_notifications = if ($null -ne $manifest.uses_development_notifications) { [bool]$manifest.uses_development_notifications } else { $false }
+    uses_lives = $usesLives
+    starting_lives = $startingLives
+    uses_timer = $usesTimer
+    timer_duration_seconds = $timerDurationSeconds
     min_players = $minimumPlayers
     max_players = $maximumPlayers
     team_mode_enabled = if ($null -ne $manifest.team_mode_enabled) { [bool]$manifest.team_mode_enabled } else { $true }
