@@ -28,45 +28,42 @@ shadow_size = 3
 shadow_offset = Vector2(2, 2)
 
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_bbgru"]
-bg_color = Color(0.5308289, 0.61309105, 0.58821416, 1)
-border_width_left = 2
-border_width_top = 2
-border_width_right = 2
-border_width_bottom = 2
-border_color = Color(0.41318613, 0.7456673, 0.37251723, 1)
-corner_radius_top_left = 20
-corner_radius_top_right = 20
-corner_radius_bottom_right = 20
-corner_radius_bottom_left = 20
+bg_color = Color(0.9455202, 0.96004456, 0.95566386, 1)
+border_width_left = 4
+border_width_top = 4
+border_width_right = 4
+border_width_bottom = 4
+border_color = Color(0.358365, 0.75056857, 0.47675508, 1)
+corner_radius_top_left = 24
+corner_radius_top_right = 24
+corner_radius_bottom_right = 24
+corner_radius_bottom_left = 24
 shadow_color = Color(0, 0, 0, 0.16800001)
 shadow_size = 3
 shadow_offset = Vector2(2, 2)
 
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_reb8r"]
-border_width_left = 2
-border_width_top = 2
-border_width_right = 2
-border_width_bottom = 2
+bg_color = Color(0.9478552, 0.9436525, 0.94430035, 1)
 border_color = Color(0.52068925, 0.8690617, 0.8855088, 1)
-corner_radius_top_left = 20
-corner_radius_top_right = 20
-corner_radius_bottom_right = 20
-corner_radius_bottom_left = 20
+corner_radius_top_left = 50
+corner_radius_top_right = 50
+corner_radius_bottom_right = 50
+corner_radius_bottom_left = 50
 shadow_color = Color(0, 0, 0, 0.16862746)
 shadow_size = 3
 shadow_offset = Vector2(2, 2)
 
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_pdtm0"]
-bg_color = Color(0.6704779, 0.5602962, 0.6558666, 1)
-border_width_left = 2
-border_width_top = 2
-border_width_right = 2
-border_width_bottom = 2
-border_color = Color(0.89522684, 0.35253903, 0.8792635, 1)
-corner_radius_top_left = 20
-corner_radius_top_right = 20
-corner_radius_bottom_right = 20
-corner_radius_bottom_left = 20
+bg_color = Color(0.94633955, 0.93973637, 0.9627673, 1)
+border_width_left = 4
+border_width_top = 4
+border_width_right = 4
+border_width_bottom = 4
+border_color = Color(0.79832965, 0.604649, 0.9280188, 1)
+corner_radius_top_left = 24
+corner_radius_top_right = 24
+corner_radius_bottom_right = 24
+corner_radius_bottom_left = 24
 shadow_color = Color(0, 0, 0, 0.16862746)
 shadow_size = 3
 shadow_offset = Vector2(2, 2)
@@ -340,6 +337,7 @@ layout_mode = 0
 offset_top = 15.0
 offset_right = 200.0
 offset_bottom = 40.0
+theme_override_colors/font_color = Color(0.07092486, 0.4855372, 0.10079319, 1)
 theme_override_font_sizes/font_size = 18
 text = "PUNTOS DE CALMA"
 horizontal_alignment = 1
@@ -347,37 +345,40 @@ vertical_alignment = 2
 
 [node name="Score" type="Label" parent="HUD/ScorePanel" unique_id=1122198365]
 layout_mode = 0
-offset_top = 50.0
+offset_top = 41.0
 offset_right = 200.0
-offset_bottom = 100.0
-theme_override_font_sizes/font_size = 34
-text = "✩ 0"
+offset_bottom = 92.0
+theme_override_colors/font_color = Color(0.26006752, 0.51480377, 0.2784093, 1)
+theme_override_font_sizes/font_size = 37
+text = "  ☻ 0"
 horizontal_alignment = 1
 vertical_alignment = 1
 
 [node name="SpeedPanel" type="Panel" parent="HUD" unique_id=2138659286]
 offset_left = 520.0
-offset_top = 20.0
+offset_top = 28.0
 offset_right = 720.0
-offset_bottom = 120.0
+offset_bottom = 111.0
 theme_override_styles/panel = SubResource("StyleBoxFlat_reb8r")
 
 [node name="Speed" type="Label" parent="HUD/SpeedPanel" unique_id=1142498216]
 layout_mode = 0
-offset_top = 8.0
+offset_top = -5.0
 offset_right = 200.0
-offset_bottom = 63.0
-theme_override_font_sizes/font_size = 43
+offset_bottom = 59.0
+theme_override_colors/font_color = Color(0.14044744, 0.14044744, 0.14044744, 1)
+theme_override_font_sizes/font_size = 46
 text = "30"
 horizontal_alignment = 1
 vertical_alignment = 1
 
 [node name="Unit" type="Label" parent="HUD/SpeedPanel" unique_id=789687942]
 layout_mode = 0
-offset_top = 70.0
+offset_top = 50.0
 offset_right = 200.0
-offset_bottom = 100.0
-theme_override_font_sizes/font_size = 18
+offset_bottom = 80.0
+theme_override_colors/font_color = Color(0.14117648, 0.14117648, 0.14117648, 1)
+theme_override_font_sizes/font_size = 20
 text = "KM / H"
 horizontal_alignment = 1
 vertical_alignment = 1
@@ -394,6 +395,7 @@ layout_mode = 0
 offset_top = 12.0
 offset_right = 200.0
 offset_bottom = 37.0
+theme_override_colors/font_color = Color(0.2827793, 0, 0.7055968, 1)
 theme_override_font_sizes/font_size = 18
 text = "MULTIPLICADOR"
 horizontal_alignment = 1
@@ -401,10 +403,11 @@ vertical_alignment = 1
 
 [node name="Multiplier" type="Label" parent="HUD/MultiplierPanel" unique_id=2087542187]
 layout_mode = 0
-offset_top = 48.0
+offset_top = 38.0
 offset_right = 200.0
-offset_bottom = 98.0
-theme_override_font_sizes/font_size = 32
+offset_bottom = 89.0
+theme_override_colors/font_color = Color(0.28235295, 0, 0.7058824, 1)
+theme_override_font_sizes/font_size = 37
 text = "x 1.0"
 horizontal_alignment = 1
 vertical_alignment = 1

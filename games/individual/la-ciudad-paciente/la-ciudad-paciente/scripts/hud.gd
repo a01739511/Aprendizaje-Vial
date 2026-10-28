@@ -18,7 +18,7 @@ func _process(_delta):
 	update_speed()
 
 func update_score(new_score):
-	score_label.text = "✩ " + str(new_score)
+	score_label.text = "☻ " + str(new_score)
 
 func update_speed():
 	var speed_kmh = round(player.speed / 10.0)
