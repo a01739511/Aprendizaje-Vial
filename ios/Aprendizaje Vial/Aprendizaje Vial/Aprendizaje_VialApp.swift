@@ -11,16 +11,65 @@ import UIKit
 final class AprendizajeVialApplicationDelegate: GDTApplicationDelegate {
     private var orientationObserver: NSObjectProtocol?
 
+    private var skipsGodotLifecycleForTests: Bool {
+        let arguments = ProcessInfo.processInfo.arguments
+        return arguments.contains("--use-test-dependencies") || arguments.contains("--hold-intro-for-tests")
+    }
+
     override func application(
         _ application: UIApplication,
         didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]? = nil
     ) -> Bool {
         observeLandscapeDeviceOrientation()
-        let arguments = ProcessInfo.processInfo.arguments
-        if arguments.contains("--use-test-dependencies") || arguments.contains("--hold-intro-for-tests") {
+        if skipsGodotLifecycleForTests {
             return true
         }
         return super.application(application, didFinishLaunchingWithOptions: launchOptions)
+    }
+
+    override func sceneDidDisconnect(_ scene: UIScene) {
+        guard !skipsGodotLifecycleForTests else { return }
+        super.sceneDidDisconnect(scene)
+    }
+
+    override func sceneWillResignActive(_ scene: UIScene) {
+        guard !skipsGodotLifecycleForTests else { return }
+        super.sceneWillResignActive(scene)
+    }
+
+    override func sceneDidBecomeActive(_ scene: UIScene) {
+        guard !skipsGodotLifecycleForTests else { return }
+        super.sceneDidBecomeActive(scene)
+    }
+
+    override func sceneDidEnterBackground(_ scene: UIScene) {
+        guard !skipsGodotLifecycleForTests else { return }
+        super.sceneDidEnterBackground(scene)
+    }
+
+    override func sceneWillEnterForeground(_ scene: UIScene) {
+        guard !skipsGodotLifecycleForTests else { return }
+        super.sceneWillEnterForeground(scene)
+    }
+
+    override func applicationWillResignActive(_ application: UIApplication) {
+        guard !skipsGodotLifecycleForTests else { return }
+        super.applicationWillResignActive(application)
+    }
+
+    override func applicationDidBecomeActive(_ application: UIApplication) {
+        guard !skipsGodotLifecycleForTests else { return }
+        super.applicationDidBecomeActive(application)
+    }
+
+    override func applicationDidEnterBackground(_ application: UIApplication) {
+        guard !skipsGodotLifecycleForTests else { return }
+        super.applicationDidEnterBackground(application)
+    }
+
+    override func applicationWillEnterForeground(_ application: UIApplication) {
+        guard !skipsGodotLifecycleForTests else { return }
+        super.applicationWillEnterForeground(application)
     }
 
     override func application(
@@ -28,6 +77,19 @@ final class AprendizajeVialApplicationDelegate: GDTApplicationDelegate {
         supportedInterfaceOrientationsFor window: UIWindow?
     ) -> UIInterfaceOrientationMask {
         .landscape
+    }
+
+    override func application(
+        _ application: UIApplication,
+        configurationForConnecting connectingSceneSession: UISceneSession,
+        options: UIScene.ConnectionOptions
+    ) -> UISceneConfiguration {
+        let configuration = UISceneConfiguration(
+            name: "Default Configuration",
+            sessionRole: connectingSceneSession.role
+        )
+        configuration.delegateClass = AprendizajeVialApplicationDelegate.self
+        return configuration
     }
 
     private func observeLandscapeDeviceOrientation() {

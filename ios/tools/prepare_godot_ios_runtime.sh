@@ -44,7 +44,7 @@ case "${PLATFORM_NAME:-iphonesimulator}" in
 			printf '%s\n' "Run ios/tools/build_godot_ios_simulator_arm64.sh once before building the iOS Simulator target." >&2
 			exit 1
 		fi
-		if ! lipo -verify_arch arm64 "$simulator_arm64_library" >/dev/null 2>&1; then
+		if ! lipo "$simulator_arm64_library" -verify_arch arm64 >/dev/null 2>&1; then
 			printf '%s\n' "The additional Godot Simulator library does not contain arm64." >&2
 			exit 1
 		fi
@@ -191,13 +191,13 @@ python3 "${repo_root}/ios/tools/patch_godot_ios_pack.py" \
 	"$runtime_dir/data.pck"
 
 if [ "${PLATFORM_NAME:-iphonesimulator}" = "iphonesimulator" ]; then
-	if ! lipo -verify_arch arm64 "$runtime_dir/libgodot.a" >/dev/null 2>&1 ||
-		! lipo -verify_arch x86_64 "$runtime_dir/libgodot.a" >/dev/null 2>&1; then
+	if ! lipo "$runtime_dir/libgodot.a" -verify_arch arm64 >/dev/null 2>&1 ||
+		! lipo "$runtime_dir/libgodot.a" -verify_arch x86_64 >/dev/null 2>&1; then
 		printf '%s\n' "The combined Godot simulator library must contain arm64 and x86_64." >&2
 		exit 1
 	fi
 else
-	if ! lipo -verify_arch arm64 "$runtime_dir/libgodot.a" >/dev/null 2>&1; then
+	if ! lipo "$runtime_dir/libgodot.a" -verify_arch arm64 >/dev/null 2>&1; then
 		printf '%s\n' "The Godot iOS device library does not contain the required arm64 slice." >&2
 		exit 1
 	fi

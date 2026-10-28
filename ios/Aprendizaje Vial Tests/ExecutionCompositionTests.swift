@@ -5,6 +5,19 @@ import XCTest
 
 @MainActor
 final class ExecutionCompositionTests: XCTestCase {
+    private func makeExpectedSettings(
+        musicEnabled: Bool = true,
+        playerCount: Int = 2,
+        teamMode: TeamMode = .noTeams,
+        roundCount: Int = 2
+    ) -> RunSettings {
+        var settings = RunSettings(musicEnabled: musicEnabled)
+        settings.playerCount = playerCount
+        settings.teamMode = teamMode
+        settings.roundCount = roundCount
+        return settings
+    }
+
     func testMiniGameCatalogMatchesAndroidEntriesAndRejectsDuplicateIDs() {
         let expected = [
             MiniGameDefinition(id: "memorama", title: "Memorama", accentARGB: 0xFF7A45A7, artworkKey: "minigame_memorama"),
@@ -1253,6 +1266,20 @@ final class ExecutionCompositionTests: XCTestCase {
     }
 
     func testOnlyHomeAmbientBackgroundStopsInOffWhileIntroAndFadeStayFixed() {
+        XCTAssertEqual(MotionAnimationPolicy.godotEntryIntroDurationMilliseconds, 720)
+        XCTAssertEqual(
+            MotionAnimationPolicy.godotEntryIntroPlaybackSpeed,
+            Double(MotionAnimationPolicy.fundacionAdoIntroDurationMilliseconds) / 720,
+            accuracy: 0.0001
+        )
+        XCTAssertEqual(
+            MotionAnimationPolicy.godotEntryIntroPlaybackSpeed *
+                Double(MotionAnimationPolicy.godotEntryIntroDurationMilliseconds) / 1_000,
+            MotionAnimationPolicy.introDuration,
+            accuracy: 0.0001,
+            "The faster Godot-entry intro should still play the entire logo animation."
+        )
+
         for profile in [MotionProfile.full, .reduced, .off] {
             XCTAssertEqual(MotionAnimationPolicy.introDuration, 1.68, accuracy: 0.0001)
             XCTAssertEqual(MotionAnimationPolicy.introHomeFadeDuration, 0.42, accuracy: 0.0001)
@@ -1370,7 +1397,7 @@ final class ExecutionCompositionTests: XCTestCase {
 
         XCTAssertEqual(
             composition.settings,
-            RunSettings(musicEnabled: true, playerCount: 2, teamMode: .noTeams, roundCount: 2)
+            makeExpectedSettings(musicEnabled: true)
         )
         XCTAssertTrue(composition.audioSession.musicEnabled)
     }
@@ -1388,7 +1415,7 @@ final class ExecutionCompositionTests: XCTestCase {
         XCTAssertEqual(composition.route, .multiplayerSetup)
         XCTAssertEqual(
             composition.settings,
-            RunSettings(musicEnabled: false, playerCount: 2, teamMode: .noTeams, roundCount: 2),
+            makeExpectedSettings(musicEnabled: false),
             "Starting multiplayer from HOME resets the setup draft but preserves the independent music toggle."
         )
         XCTAssertEqual(composition.selectionStore.selectedIDs, [])
@@ -1516,7 +1543,7 @@ final class ExecutionCompositionTests: XCTestCase {
         XCTAssertEqual(composition.handleBack(), .navigated(.multiplayerSetup))
         XCTAssertEqual(
             composition.settings,
-            RunSettings(musicEnabled: true, playerCount: 4, teamMode: .teams, roundCount: 5)
+            makeExpectedSettings(musicEnabled: true, playerCount: 4, teamMode: .teams, roundCount: 5)
         )
         XCTAssertEqual(composition.selectionStore.selectedIDs, ["memorama"])
         XCTAssertEqual(composition.multiplayerConfiguration?.playerCount, 4)
@@ -1548,7 +1575,7 @@ final class ExecutionCompositionTests: XCTestCase {
 
         XCTAssertEqual(
             activeComposition.settings,
-            RunSettings(musicEnabled: false, playerCount: 4, teamMode: .teams, roundCount: 5)
+            makeExpectedSettings(musicEnabled: false, playerCount: 4, teamMode: .teams, roundCount: 5)
         )
         XCTAssertEqual(activeComposition.progressStore.records, ["progress-entry"])
         XCTAssertEqual(activeComposition.cupStore.entries, ["cup-entry"])

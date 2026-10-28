@@ -253,6 +253,25 @@ final class HomeLaunchTests: XCTestCase {
         XCTAssertTrue(popup.waitForExistence(timeout: 3), "Tapping the unlocked place marker should open its place popup.")
     }
 
+    func testTappingG9MarkerOpensItsPlacePopup() {
+        XCUIDevice.shared.orientation = .landscapeLeft
+        let app = XCUIApplication()
+        app.launchArguments = ["--use-test-dependencies"]
+        app.launch()
+
+        let individual = app.buttons["Individual"]
+        XCTAssertTrue(individual.waitForExistence(timeout: 5))
+        individual.tap()
+        let marker = app.buttons["individual.place.G9"]
+        XCTAssertTrue(marker.waitForExistence(timeout: 5))
+        XCTAssertTrue(marker.isHittable)
+        marker.tap()
+
+        let popup = app.descendants(matching: .any)["individual.place.popup"]
+        XCTAssertTrue(popup.waitForExistence(timeout: 3), "Tapping unlocked place G9 should open its place popup.")
+        XCTAssertTrue(app.staticTexts["Escuela de manejo"].exists)
+    }
+
     func testG2PopupExposesSchoolFacadeAccessibilityDescription() {
         XCUIDevice.shared.orientation = .landscapeLeft
         let app = XCUIApplication()
@@ -408,8 +427,8 @@ final class HomeLaunchTests: XCTestCase {
         XCTAssertTrue(marker.waitForExistence(timeout: 5))
 
         viewport.pinch(withScale: 2, velocity: 1)
-        let panStart = viewport.coordinate(withNormalizedOffset: CGVector(dx: 0.50, dy: 0.45))
-        let panEnd = viewport.coordinate(withNormalizedOffset: CGVector(dx: 0.50, dy: 0.75))
+        let panStart = viewport.coordinate(withNormalizedOffset: CGVector(dx: 0.20, dy: 0.75))
+        let panEnd = viewport.coordinate(withNormalizedOffset: CGVector(dx: 0.45, dy: 0.45))
         panStart.press(forDuration: 0.05, thenDragTo: panEnd)
         XCTAssertTrue(marker.isHittable)
 

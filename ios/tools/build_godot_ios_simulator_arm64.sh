@@ -56,7 +56,7 @@ jobs="${GODOT_BUILD_JOBS:-4}"
 )
 
 built_library="${source_dir}/bin/libgodot.ios.template_release.arm64.simulator.a"
-if [ ! -s "$built_library" ] || ! lipo -verify_arch arm64 "$built_library" >/dev/null 2>&1; then
+if [ ! -s "$built_library" ] || ! lipo "$built_library" -verify_arch arm64 >/dev/null 2>&1; then
 	printf '%s\n' "Godot SCons did not produce an arm64 iOS Simulator library at ${built_library}." >&2
 	exit 1
 fi

@@ -131,6 +131,12 @@ struct ContentView: View {
         return homeReentrySignal + (isReturningHome ? 1 : 0)
     }
 
+    private var platformTransitionIntroDurationMilliseconds: Int {
+        dependencies.usesPlaceholderGameplayHost
+            ? 0
+            : MotionAnimationPolicy.godotEntryIntroDurationMilliseconds
+    }
+
     private var routeViewIdentity: AppRoute {
         switch composition.route {
         case .multiplayerSetup, .miniGames:
@@ -283,6 +289,9 @@ struct ContentView: View {
             if composition.introVisible || preparingGodotEntry {
                 AdoIntroView(
                     completionDelay: dependencies.introCompletionDelay,
+                    playbackSpeed: preparingGodotEntry
+                        ? MotionAnimationPolicy.godotEntryIntroPlaybackSpeed
+                        : 1,
                     holdsForUITests: dependencies.holdsIntroForUITests,
                     holdFinalArtwork: preparingGodotEntry
                 ) {
@@ -398,7 +407,7 @@ struct ContentView: View {
         }
 
         let isEnteringGodot = request.destination == .individualGameplay || request.destination == .cupGameplay
-        let entryIntroMilliseconds = MotionAnimationPolicy.fundacionAdoIntroDurationMilliseconds
+        let entryIntroMilliseconds = isEnteringGodot ? platformTransitionIntroDurationMilliseconds : 0
         let fadeInMilliseconds = plan.fadeInMilliseconds
         let fadeOutMilliseconds = isEnteringGodot
             ? Int((Double(plan.fadeOutMilliseconds) * 1.5).rounded())

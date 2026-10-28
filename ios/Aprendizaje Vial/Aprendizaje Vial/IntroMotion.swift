@@ -67,6 +67,9 @@ enum AndroidMotionContract {
 
 enum MotionAnimationPolicy {
     static let fundacionAdoIntroDurationMilliseconds = 1_680
+    static let godotEntryIntroDurationMilliseconds = 720
+    static let godotEntryIntroPlaybackSpeed =
+        Double(fundacionAdoIntroDurationMilliseconds) / Double(godotEntryIntroDurationMilliseconds)
     static let introDuration: TimeInterval = Double(fundacionAdoIntroDurationMilliseconds) / 1_000
     static let introHomeFadeDuration: TimeInterval = 0.42
 
