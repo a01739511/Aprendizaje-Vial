@@ -11,6 +11,7 @@ const MUTE_LINE_WIDTH_RATIO := 0.105
 const MINIMUM_VOLUME_LINEAR := 0.0001
 
 signal mute_state_changed(muted: bool)
+signal mute_toggle_requested(muted: bool)
 
 var _muted := false
 var _progress := 0.0
@@ -124,6 +125,7 @@ func _draw() -> void:
 
 func _toggle_mute() -> void:
 	set_muted(not _muted)
+	mute_toggle_requested.emit(_muted)
 
 func _apply_master_volume() -> void:
 	if not _master_state_captured:

@@ -233,11 +233,22 @@ func request_home() -> ActivityStartResult:
 	if _session.is_activity_cancelled():
 		return _failure(ActivityStartResult.Code.INVALID_CONFIG, "The activity is already cancelled.")
 	if _session.is_activity_complete():
+		if _session.is_individual_activity():
+			return _failure(ActivityStartResult.Code.INVALID_CONFIG, "Use the individual result action to leave this activity.")
 		var result := _session.request_home()
 		if result.success:
 			home_requested.emit()
 		return result
 	return cancel_activity()
+
+## Leaves a completed individual level only after the result popup action is pressed.
+func request_individual_result_home() -> ActivityStartResult:
+	if not _session.is_individual_activity() or not _session.is_activity_complete():
+		return _failure(ActivityStartResult.Code.INVALID_CONFIG, "There is no completed individual result to leave.")
+	var result := _session.request_home()
+	if result.success:
+		home_requested.emit()
+	return result
 
 ## Marks the activity cancelled and discards its score and progression state.
 func cancel_activity() -> ActivityStartResult:
@@ -736,6 +747,8 @@ func _submit_individual_result(result: IndividualLevelResult, source: MinigameCo
 	var receipt := _session.submit_individual_result(result)
 	if not receipt.accepted:
 		return receipt
+	if is_instance_valid(_active_scene):
+		_active_scene.process_mode = Node.PROCESS_MODE_DISABLED
 	_close_round_connection()
 	if _round_resources != null:
 		_round_resources.finish_round()
@@ -743,11 +756,10 @@ func _submit_individual_result(result: IndividualLevelResult, source: MinigameCo
 	return receipt
 
 func _finish_individual_round() -> void:
-	await _transition_shared_shell("transition_out_of_minigame")
+	if is_instance_valid(_shared_shell) and _shared_shell.has_method("transition_to_individual_result"):
+		_shared_shell.call("transition_to_individual_result")
 	individual_result_received.emit(_session.get_individual_result())
 	individual_level_completed.emit(_session.get_individual_result())
-	await get_tree().process_frame
-	await _transition_shared_shell("reveal_result_screen")
 
 func _success(message: String) -> ActivityStartResult:
 	var result := ActivityStartResult.new()

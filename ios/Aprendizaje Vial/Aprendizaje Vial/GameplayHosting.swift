@@ -11,6 +11,11 @@ protocol GameplayHosting: AnyObject {
     func releaseActiveSession()
 }
 
+protocol GodotAudioSynchronizing: AnyObject {
+    func setAudioEnabled(_ enabled: Bool)
+    func setAudioEnabledRequestHandler(_ handler: ((Bool) -> Void)?)
+}
+
 final class PlaceholderGameplayHostCoordinator: GameplayHosting {
     private(set) var activeContext: IndividualGameLaunchContext?
     private var onResult: ((IndividualGameResult) -> Void)?

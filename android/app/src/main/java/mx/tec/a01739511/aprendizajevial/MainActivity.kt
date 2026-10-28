@@ -218,6 +218,15 @@ class MainActivity : ComponentActivity() {
             )
         }
         val audioController = checkNotNull(audioSessionController)
+        godotGameHost.setAudioEnabledRequestListener { enabled ->
+            val resolvedEnabled = audioController.setMusicEnabled(enabled)
+            val saved = audioPreferences.edit()
+                .putBoolean(MUSIC_ENABLED_KEY, resolvedEnabled)
+                .commit()
+            if (!saved) {
+                Log.e("AudioPreferences", "Could not persist music enabled state.")
+            }
+        }
         enableEdgeToEdge()
         WindowCompat.setDecorFitsSystemWindows(window, false)
         configureSystemBars()
@@ -249,6 +258,7 @@ class MainActivity : ComponentActivity() {
                     val musicEnabled by audioController.musicEnabledState.collectAsState()
                     val musicTransitionActive by audioController.musicTransitionActive.collectAsState()
                     val musicTransitionRequest by audioController.musicTransitionRequest.collectAsState()
+                    SideEffect { godotGameHost.setAudioEnabled(musicEnabled) }
                     LaunchedEffect(
                         audioController,
                         musicTransitionActive,

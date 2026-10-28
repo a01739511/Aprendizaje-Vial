@@ -130,9 +130,12 @@ class AudioSessionController(
         pauseLocked()
     }
 
-    fun toggleMusic(): Boolean = synchronized(lock) {
+    fun toggleMusic(): Boolean = setMusicEnabled(!isMusicEnabled)
+
+    fun setMusicEnabled(enabled: Boolean): Boolean = synchronized(lock) {
         if (closed) return musicEnabled
-        musicEnabled = !musicEnabled
+        if (musicEnabled == enabled) return musicEnabled
+        musicEnabled = enabled
         _musicEnabled.value = musicEnabled
         musicTransition.setTarget(animationProfile, musicEnabled)
         publishMusicTransitionRequestLocked()

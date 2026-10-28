@@ -108,5 +108,9 @@ func _update_layout() -> void:
 	position = Vector2(horizontal_offset, vertical_offset)
 	layout_background.position = -position
 	layout_background.size = viewport_size
+	ground.offset_left = -horizontal_offset
+	ground.offset_right = viewport_size.x - horizontal_offset
+	lower_ground.offset_left = -horizontal_offset
+	lower_ground.offset_right = viewport_size.x - horizontal_offset
 	ground.offset_bottom = viewport_size.y - vertical_offset
 	lower_ground.offset_bottom = viewport_size.y - vertical_offset

@@ -582,6 +582,14 @@ final class AppComposition: ObservableObject {
         if !musicEnabled {
             resolvedAudioSession.setMusicEnabled(false, animationProfile: .off)
         }
+        let handleGodotAudioRequest: (Bool) -> Void = { [weak self] enabled in
+            DispatchQueue.main.async {
+                self?.setMusicEnabled(enabled)
+            }
+        }
+        (gameplayHost as? GodotAudioSynchronizing)?.setAudioEnabledRequestHandler(handleGodotAudioRequest)
+        (cupGameplayHost as? GodotAudioSynchronizing)?.setAudioEnabledRequestHandler(handleGodotAudioRequest)
+        synchronizeGodotAudio(enabled: musicEnabled)
     }
 
     deinit {
@@ -891,6 +899,7 @@ final class AppComposition: ObservableObject {
         }
         settings.musicEnabled = enabled
         audioSession.setMusicEnabled(enabled, animationProfile: animationProfile)
+        synchronizeGodotAudio(enabled: enabled)
     }
 
     func toggleMusic(animationProfile: MotionProfile) {
@@ -913,6 +922,11 @@ final class AppComposition: ObservableObject {
         case .store: destination = .store
         }
         audioSession.setDestination(destination)
+    }
+
+    private func synchronizeGodotAudio(enabled: Bool) {
+        (gameplayHost as? GodotAudioSynchronizing)?.setAudioEnabled(enabled)
+        (cupGameplayHost as? GodotAudioSynchronizing)?.setAudioEnabled(enabled)
     }
 
     private func handleIndividualGameplayResult(

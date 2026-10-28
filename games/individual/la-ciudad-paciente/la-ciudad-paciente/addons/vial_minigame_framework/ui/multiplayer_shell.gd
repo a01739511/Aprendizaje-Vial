@@ -34,6 +34,7 @@ const CORNER_BUTTON_TINTS := {
 
 signal corner_button_pressed(seat: int, player_id: String)
 signal game_region_changed(region: Rect2)
+signal audio_enabled_requested(enabled: bool)
 
 const STATUS_HOME_GAP := 12.0
 const STATUS_EDGE_MARGIN := 12.0
@@ -70,6 +71,7 @@ var _screen_transition_curtain: ColorRect
 var _screen_transition_tween: Tween
 var _result_home_bottom_override := false
 var _screen_transition_active := false
+var _individual_result_transition_active := false
 var _home_mouse_filter_before_transition := Control.MOUSE_FILTER_STOP
 var _audio_mouse_filter_before_transition := Control.MOUSE_FILTER_STOP
 var _home_z_index_before_result_screen := 100
@@ -204,6 +206,11 @@ func get_corner_action_button(seat: int) -> CornerActionButtonType:
 func get_audio_toggle_control() -> AudioMuteControlType:
 	return _audio_toggle_control
 
+func set_audio_enabled(enabled: bool) -> void:
+	_ensure_audio_toggle_control()
+	if is_instance_valid(_audio_toggle_control):
+		_audio_toggle_control.set_muted(not enabled, true)
+
 func _ensure_audio_toggle_control() -> void:
 	if is_instance_valid(_audio_toggle_control):
 		return
@@ -213,6 +220,10 @@ func _ensure_audio_toggle_control() -> void:
 	_audio_toggle_control.size = _audio_toggle_control.custom_minimum_size
 	_audio_toggle_control.z_index = 101
 	add_child(_audio_toggle_control)
+	_audio_toggle_control.mute_toggle_requested.connect(_on_audio_toggle_requested)
+
+func _on_audio_toggle_requested(muted: bool) -> void:
+	audio_enabled_requested.emit(not muted)
 
 ## Consumers can disable corners that are not relevant to the current round.
 func set_corner_action_button_enabled(seat: int, enabled: bool) -> void:
@@ -432,6 +443,55 @@ func transition_out_of_minigame() -> void:
 		_audio_toggle_control.visible = false
 		_audio_toggle_control.modulate.a = 0.0
 	await _animate_screen_transition_curtain(1.0, SCREEN_TRANSITION_DURATION)
+
+## Hides the framework chrome while keeping the completed minigame mounted underneath.
+func transition_to_individual_result() -> void:
+	if _individual_result_transition_active:
+		return
+	_individual_result_transition_active = true
+	var duration := _host.get_shared_component_transition_duration() if _host != null else 0.3
+	for component in SHARED_COMPONENTS:
+		set_shared_component_visible(component, false, duration)
+	for effect in _reward_effects.values():
+		if is_instance_valid(effect) and effect.has_method("stop_reward"):
+			effect.call("stop_reward")
+	_animate_individual_result_control_out(_home_control, duration)
+	_animate_individual_result_control_out(_audio_toggle_control, duration)
+	if duration <= 0.0 or not is_inside_tree():
+		_finish_individual_result_transition()
+		return
+	var finish_tween := create_tween()
+	finish_tween.tween_interval(duration)
+	finish_tween.tween_callback(_finish_individual_result_transition)
+
+func _finish_individual_result_transition() -> void:
+	_finish_screen_transition()
+	_individual_result_transition_active = false
+
+func _animate_individual_result_control_out(control: Control, duration: float) -> void:
+	if not is_instance_valid(control):
+		return
+	if control.has_method("release_home"):
+		control.call("release_home")
+	control.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	control.visible = true
+	var start_position := control.position
+	if duration <= 0.0 or not is_inside_tree():
+		_finish_individual_result_control_out(control, start_position)
+		return
+	var tween := create_tween()
+	tween.set_parallel(true)
+	tween.tween_property(control, "modulate:a", 0.0, duration).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN)
+	tween.tween_property(control, "position:y", start_position.y - 12.0, duration).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN)
+	tween.set_parallel(false)
+	tween.tween_callback(_finish_individual_result_control_out.bind(control, start_position))
+
+func _finish_individual_result_control_out(control: Control, start_position: Vector2) -> void:
+	if not is_instance_valid(control):
+		return
+	control.visible = false
+	control.modulate.a = 0.0
+	control.position = start_position
 
 ## Reveals a recap or podium with only the home action, centered on the bottom edge.
 func reveal_result_screen() -> void:

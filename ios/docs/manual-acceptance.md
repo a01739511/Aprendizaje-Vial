@@ -16,6 +16,7 @@ Android, pruebas iOS, dueño de implementación y guía correspondiente.
 - [ ] Probar setup con 2/3/4 jugadores, equipos activados/desactivados, nombres personalizados, selección de rondas disponibles y orden/nombre del roster.
 - [ ] Iniciar niveles individuales de G2 y G9, y jugar Memorama y Carrera de Reacciones en copa; comprobar que Godot presenta el contenido seleccionado, que iOS no añade un botón nativo «Volver» y que conserva la casita propia del juego para salir.
 - [ ] Completar y cancelar partidas individuales: sólo un COMPLETED válido acredita nivel; un resultado fallido/cancelado no cambia el progreso.
+- [ ] Completar y reprobar un nivel individual: el minijuego debe quedarse congelado bajo el popup, sin parpadeo o fondo blanco; casita, bocina y HUD deben desaparecer con su transición. Cambiar la bocina en Godot y en la app, y confirmar que ambos estados y el audio coinciden.
 - [ ] Ejecutar una copa completa: contenido y controles Godot, recap de cada ronda, podio, botón de salida y datos terminales aceptados por iOS; confirmar regreso a HOME sin Tienda ni Guardar/Login.
 - [ ] Verificar música detenida en gameplay, pausa de app y recuperación de interrupción con el track/posición correctos.
 - [ ] Terminar la app desde el sistema y relanzarla: una composición nueva debe mostrar valores iniciales; no debe asumirse que el sistema fuerza callbacks de cleanup en force-quit.

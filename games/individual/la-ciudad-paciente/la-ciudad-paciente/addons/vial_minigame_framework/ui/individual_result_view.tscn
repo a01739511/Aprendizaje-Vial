@@ -19,7 +19,7 @@ anchor_right = 1.0
 anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
-color = Color(0.055, 0.043, 0.09, 0.84)
+color = Color(0.160784, 0.082353, 0.192157, 0.46)
 
 [node name="CenterContainer" type="CenterContainer" parent="."]
 layout_mode = 1
@@ -43,12 +43,17 @@ theme_override_constants/margin_bottom = 8
 
 [node name="Content" type="VBoxContainer" parent="CenterContainer/ResultPanel/MarginContainer"]
 layout_mode = 2
-theme_override_constants/separation = 18
+theme_override_constants/separation = 14
 alignment = 1
+
+[node name="EyebrowLabel" type="Label" parent="CenterContainer/ResultPanel/MarginContainer/Content"]
+layout_mode = 2
+text = "RESULTADO DEL NIVEL"
+horizontal_alignment = 1
 
 [node name="ResultLabel" type="Label" parent="CenterContainer/ResultPanel/MarginContainer/Content"]
 layout_mode = 2
-text = "Aprobado"
+text = "Nivel aprobado"
 horizontal_alignment = 1
 
 [node name="DescriptionLabel" type="Label" parent="CenterContainer/ResultPanel/MarginContainer/Content"]

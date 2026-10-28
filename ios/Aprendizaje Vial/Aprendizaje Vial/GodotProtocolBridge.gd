@@ -2,15 +2,19 @@ extends Node
 
 signal start_game(payload: Dictionary)
 signal cancel_game(session_id: String)
+signal audio_enabled_changed(enabled: bool)
 
 const SINGLETON_NAME := "AprendizajeVialProtocol"
 const CONTRACT_VERSION := 1
 const REQUEST_PATH := "user://aprendizaje_vial_request.json"
 const RESULT_PATH := "user://aprendizaje_vial_result.json"
 const READY_PATH := "user://aprendizaje_vial_ready.json"
+const AUDIO_STATE_PATH := "user://aprendizaje_vial_audio_state.json"
+const AUDIO_REQUEST_PATH := "user://aprendizaje_vial_audio_request.json"
 
 var _poll_timer: Timer
 var _did_report_ready := false
+var _audio_enabled := true
 
 
 func _enter_tree() -> void:
@@ -49,7 +53,21 @@ func publishResult(message: Dictionary) -> void:
 	_write_json(RESULT_PATH, message)
 
 
+func getAudioEnabled() -> bool:
+	_poll_audio_state()
+	return _audio_enabled
+
+
+func requestAudioEnabled(enabled: bool) -> void:
+	_write_json(AUDIO_REQUEST_PATH, {
+		"protocol_version": CONTRACT_VERSION,
+		"type": "AUDIO_ENABLED_REQUEST",
+		"enabled": enabled
+	})
+
+
 func _poll_request() -> void:
+	_poll_audio_state()
 	if not _did_report_ready:
 		return
 	if not FileAccess.file_exists(REQUEST_PATH):
@@ -76,6 +94,27 @@ func _poll_request() -> void:
 			var session_id := str(request.get("session_id", ""))
 			if not session_id.is_empty():
 				cancel_game.emit(session_id)
+
+
+func _poll_audio_state() -> void:
+	if not FileAccess.file_exists(AUDIO_STATE_PATH):
+		return
+	var file := FileAccess.open(AUDIO_STATE_PATH, FileAccess.READ)
+	if file == null:
+		return
+	var state_text := file.get_as_text()
+	file.close()
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(AUDIO_STATE_PATH))
+	var state: Variant = JSON.parse_string(state_text)
+	if not state is Dictionary or int(state.get("protocol_version", 0)) != CONTRACT_VERSION:
+		return
+	if str(state.get("type", "")) != "AUDIO_STATE":
+		return
+	var enabled: Variant = state.get("enabled")
+	if not enabled is bool or _audio_enabled == enabled:
+		return
+	_audio_enabled = enabled
+	audio_enabled_changed.emit(_audio_enabled)
 
 
 func _write_json(path: String, value: Dictionary) -> void:

@@ -64,6 +64,8 @@ class GodotAndroidEngineBridge(
     private var initializationFailure: String? = null
     private var pendingStart: GodotStartMessage? = null
     private var activeListener: ((GodotMessage) -> Boolean)? = null
+    private var appAudioEnabled = true
+    private var audioEnabledRequestListener: ((Boolean) -> Unit)? = null
     private val mainHandler = Handler(Looper.getMainLooper())
     private val gameplayReadinessTimeout = Runnable {
         if (!closed && pendingStart != null && !godotReady) {
@@ -127,6 +129,18 @@ class GodotAndroidEngineBridge(
         }.onFailure { error ->
             failEngineInitialization(error)
         }.getOrDefault(false)
+    }
+
+    override fun setAudioEnabled(enabled: Boolean) {
+        runOnMain {
+            if (appAudioEnabled == enabled) return@runOnMain
+            appAudioEnabled = enabled
+            plugin?.sendAudioEnabled(enabled)
+        }
+    }
+
+    override fun setAudioEnabledRequestListener(listener: ((Boolean) -> Unit)?) {
+        runOnMain { audioEnabledRequestListener = listener }
     }
 
     override fun bindActivity(activity: Activity) {
@@ -270,7 +284,12 @@ class GodotAndroidEngineBridge(
         val runtimePlugin = GodotProtocolPlugin(
             godot = instance,
             onReady = { onGodotReady() },
-            onResult = { payload -> onGodotPayload(payload) }
+            onResult = { payload -> onGodotPayload(payload) },
+            onAudioEnabledRequested = { enabled ->
+                runOnMain {
+                    if (!closed) audioEnabledRequestListener?.invoke(enabled)
+                }
+            }
         )
         plugin = runtimePlugin
         engineInitializationStarted = true
@@ -376,6 +395,7 @@ class GodotAndroidEngineBridge(
         if (!godotReady) return
         pendingStart = null
         diagnose("Sending Godot START: session=${start.sessionId}, game=${start.gameId}.")
+        runtimePlugin.sendAudioEnabled(appAudioEnabled)
         runtimePlugin.sendStart(start.toPayload())
     }
 

@@ -283,6 +283,12 @@ interface GodotEngineBridge {
     /** Initializes the process-owned engine without starting a game session. */
     fun prepareEngine(): Boolean = true
 
+    /** Keeps Godot's shared speaker button aligned with the app audio switch. */
+    fun setAudioEnabled(enabled: Boolean) = Unit
+
+    /** Receives audio switch requests made from the Godot shared speaker button. */
+    fun setAudioEnabledRequestListener(listener: ((Boolean) -> Unit)?) = Unit
+
     fun loadScene(
         scene: GodotSceneRegistration,
         start: GodotStartMessage,

@@ -62,6 +62,11 @@ class GodotGameHost(
     val isEngineReady: Boolean
         get() = engine.isReady
 
+    fun setAudioEnabled(enabled: Boolean) = engine.setAudioEnabled(enabled)
+
+    fun setAudioEnabledRequestListener(listener: ((Boolean) -> Unit)?) =
+        engine.setAudioEnabledRequestListener(listener)
+
     /** Warms the existing engine while leaving the activity's current screen in place. */
     fun prepareEngine(): Boolean {
         if (synchronized(lock) { closed }) return false

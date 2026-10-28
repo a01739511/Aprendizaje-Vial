@@ -32,6 +32,7 @@ var _team_mode := false
 var _terminal_emitted := false
 var _android_plugin = null
 var _android_host_ready_sent := false
+var _app_audio_enabled := true
 var _scene_preload_queue: Array[String] = []
 var _pending_scene_preload := ""
 var _preloaded_scenes: Dictionary = {}
@@ -90,6 +91,8 @@ func start_game(start_message: Dictionary) -> bool:
 	_shared_shell.name = "SharedMinigameShell"
 	_visual_layer.add_child(_shared_shell)
 	_activity_host.set_shared_shell(_shared_shell)
+	if _shared_shell.has_signal("audio_enabled_requested"):
+		_shared_shell.connect("audio_enabled_requested", Callable(self, "_on_shared_audio_enabled_requested"))
 	_activity_host.activity_completed.connect(_on_activity_completed)
 	_activity_host.individual_level_completed.connect(_on_individual_level_completed)
 	_activity_host.activity_cancelled.connect(_on_activity_cancelled)
@@ -100,6 +103,7 @@ func start_game(start_message: Dictionary) -> bool:
 		_emit_error(_active_session_id, _active_game_id, diagnostic)
 		return false
 	_shared_shell.bind_to_host(_activity_host)
+	_shared_shell.set_audio_enabled(_app_audio_enabled)
 	queue_redraw()
 	return true
 
@@ -239,12 +243,18 @@ func _on_activity_completed(_final_scores) -> void:
 func _on_individual_level_completed(_result) -> void:
 	if _active_flow != "INDIVIDUAL" or _terminal_emitted:
 		return
+	call_deferred("_present_individual_result")
+
+func _present_individual_result() -> void:
+	if _active_flow != "INDIVIDUAL" or _terminal_emitted or not is_instance_valid(_activity_host):
+		return
 	_result_view = _activity_host.create_individual_result_view()
 	if _result_view == null:
 		_emit_error(_active_session_id, _active_game_id, "Framework did not create the individual result view")
 		return
 	_result_view.name = "SharedIndividualResult"
-	_result_view.z_index = 5
+	_result_view.z_index = 4096
+	_result_view.z_as_relative = false
 	_visual_layer.add_child(_result_view)
 
 func _on_activity_cancelled() -> void:
@@ -366,7 +376,20 @@ func _connect_android_plugin() -> void:
 	_android_plugin = candidate
 	_android_plugin.connect("start_game", Callable(self, "_on_android_start"))
 	_android_plugin.connect("cancel_game", Callable(self, "_on_android_cancel"))
+	if _android_plugin.has_signal("audio_enabled_changed"):
+		_android_plugin.connect("audio_enabled_changed", Callable(self, "_on_android_audio_enabled_changed"))
+	if _android_plugin.has_method("getAudioEnabled"):
+		_app_audio_enabled = _android_plugin.getAudioEnabled()
 	_notify_android_host_ready_if_prepared()
+
+func _on_android_audio_enabled_changed(enabled: bool) -> void:
+	_app_audio_enabled = enabled
+	if is_instance_valid(_shared_shell) and _shared_shell.has_method("set_audio_enabled"):
+		_shared_shell.set_audio_enabled(enabled)
+
+func _on_shared_audio_enabled_requested(enabled: bool) -> void:
+	if _android_plugin != null and _android_plugin.has_method("requestAudioEnabled"):
+		_android_plugin.requestAudioEnabled(enabled)
 
 func _queue_catalog_scene_preloads() -> void:
 	var unique_paths: Dictionary = {}

@@ -13,7 +13,8 @@ import org.godotengine.godot.plugin.UsedByGodot
 class GodotProtocolPlugin(
     godot: Godot,
     private val onReady: () -> Unit,
-    private val onResult: (Map<String, Any?>) -> Unit
+    private val onResult: (Map<String, Any?>) -> Unit,
+    private val onAudioEnabledRequested: (Boolean) -> Unit
 ) : GodotPlugin(godot) {
     companion object {
         const val PLUGIN_NAME = "AprendizajeVialProtocol"
@@ -21,18 +22,25 @@ class GodotProtocolPlugin(
         const val CANCEL_SIGNAL = "cancel_game"
         const val HOST_READY_METHOD = "hostReady"
         const val PUBLISH_RESULT_METHOD = "publishResult"
+        const val REQUEST_AUDIO_ENABLED_METHOD = "requestAudioEnabled"
 
         val START_GAME = SignalInfo(START_SIGNAL, Dictionary::class.java)
         val CANCEL_GAME = SignalInfo(CANCEL_SIGNAL, String::class.java)
+        val AUDIO_ENABLED_CHANGED = SignalInfo("audio_enabled_changed", Boolean::class.javaObjectType)
     }
 
     override fun getPluginName(): String = PLUGIN_NAME
 
-    override fun getPluginSignals(): Set<SignalInfo> = setOf(START_GAME, CANCEL_GAME)
+    override fun getPluginSignals(): Set<SignalInfo> = setOf(
+        START_GAME,
+        CANCEL_GAME,
+        AUDIO_ENABLED_CHANGED
+    )
 
     override fun getPluginMethods(): List<String> = listOf(
         HOST_READY_METHOD,
-        PUBLISH_RESULT_METHOD
+        PUBLISH_RESULT_METHOD,
+        REQUEST_AUDIO_ENABLED_METHOD
     )
 
     fun sendStart(payload: Map<String, Any?>) {
@@ -43,6 +51,10 @@ class GodotProtocolPlugin(
         emitSignal(CANCEL_SIGNAL, sessionId)
     }
 
+    fun sendAudioEnabled(enabled: Boolean) {
+        emitSignal(AUDIO_ENABLED_CHANGED.name, enabled)
+    }
+
     @UsedByGodot
     fun hostReady() {
         onReady()
@@ -51,6 +63,11 @@ class GodotProtocolPlugin(
     @UsedByGodot
     fun publishResult(message: Dictionary) {
         onResult(message.toAndroidMap())
+    }
+
+    @UsedByGodot
+    fun requestAudioEnabled(enabled: Boolean) {
+        onAudioEnabledRequested(enabled)
     }
 }
 

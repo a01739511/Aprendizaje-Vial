@@ -6,6 +6,8 @@ private enum GodotMailboxFile: String {
     case request = "aprendizaje_vial_request.json"
     case result = "aprendizaje_vial_result.json"
     case ready = "aprendizaje_vial_ready.json"
+    case audioState = "aprendizaje_vial_audio_state.json"
+    case audioRequest = "aprendizaje_vial_audio_request.json"
 }
 
 enum GodotGameplayRuntimeState: Equatable {
@@ -55,6 +57,8 @@ private final class GodotProtocolMailbox {
     private var resultHandlerGeneration: UInt64 = 0
     private var didReportReady = false
     private var readinessTimeoutTimer: Timer?
+    private var appAudioEnabled = true
+    private var audioEnabledRequestHandler: ((Bool) -> Void)?
 
     private init() {
         directory = fileManager.urls(for: .documentDirectory, in: .userDomainMask).first!
@@ -68,9 +72,13 @@ private final class GodotProtocolMailbox {
         clearReadinessTimeout()
         remove(.request)
         remove(.result)
+        remove(.audioRequest)
         resultHandlerGeneration &+= 1
         resultHandler = onResult
         GodotGameplayRuntimeStatus.shared.update(didReportReady ? .ready : .connecting)
+        if !writeAudioState() {
+            print("[Godot] Could not write the initial audio state.")
+        }
         let didWrite = write([
             "protocol_version": 1,
             "type": "START",
@@ -83,6 +91,17 @@ private final class GodotProtocolMailbox {
             GodotGameplayRuntimeStatus.shared.update(.unavailable)
         }
         return didWrite
+    }
+
+    func setAudioEnabled(_ enabled: Bool) {
+        appAudioEnabled = enabled
+        if !writeAudioState() {
+            print("[Godot] Could not write the audio state.")
+        }
+    }
+
+    func setAudioEnabledRequestHandler(_ handler: ((Bool) -> Void)?) {
+        audioEnabledRequestHandler = handler
     }
 
     func cancel(sessionID: String) {
@@ -138,6 +157,8 @@ private final class GodotProtocolMailbox {
     }
 
     private func poll() {
+        pollAudioEnabledRequest()
+
         if fileManager.fileExists(atPath: url(for: .ready).path) {
             remove(.ready)
             if !didReportReady {
@@ -171,6 +192,29 @@ private final class GodotProtocolMailbox {
         }
     }
 
+    private func pollAudioEnabledRequest() {
+        let requestURL = url(for: .audioRequest)
+        guard fileManager.fileExists(atPath: requestURL.path),
+              let data = try? Data(contentsOf: requestURL) else { return }
+        remove(.audioRequest)
+        guard let request = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
+              integer(request["protocol_version"]) == 1,
+              request["type"] as? String == "AUDIO_ENABLED_REQUEST",
+              let enabled = request["enabled"] as? Bool else {
+            print("[Godot] Ignored an invalid audio-state request.")
+            return
+        }
+        audioEnabledRequestHandler?(enabled)
+    }
+
+    private func writeAudioState() -> Bool {
+        write([
+            "protocol_version": 1,
+            "type": "AUDIO_STATE",
+            "enabled": appAudioEnabled
+        ], to: .audioState)
+    }
+
     private func write(_ value: [String: Any], to file: GodotMailboxFile) -> Bool {
         guard JSONSerialization.isValidJSONObject(value),
               let data = try? JSONSerialization.data(withJSONObject: value, options: [.sortedKeys]) else {
@@ -195,11 +239,19 @@ private final class GodotProtocolMailbox {
     }
 }
 
-final class GodotCupGameplayHostCoordinator: CupGameplayHosting {
+final class GodotCupGameplayHostCoordinator: CupGameplayHosting, GodotAudioSynchronizing {
     private(set) var activeContext: CupGameLaunchContext?
     private var onResult: ((CupGameResult) -> Void)?
     private var didDeliverResult = false
     private let mailbox = GodotProtocolMailbox.shared
+
+    func setAudioEnabled(_ enabled: Bool) {
+        mailbox.setAudioEnabled(enabled)
+    }
+
+    func setAudioEnabledRequestHandler(_ handler: ((Bool) -> Void)?) {
+        mailbox.setAudioEnabledRequestHandler(handler)
+    }
 
     func start(
         context: CupGameLaunchContext,
@@ -312,11 +364,19 @@ final class GodotCupGameplayHostCoordinator: CupGameplayHosting {
     }
 }
 
-final class GodotIndividualGameplayHostCoordinator: GameplayHosting {
+final class GodotIndividualGameplayHostCoordinator: GameplayHosting, GodotAudioSynchronizing {
     private(set) var activeContext: IndividualGameLaunchContext?
     private var onResult: ((IndividualGameResult) -> Void)?
     private var didDeliverResult = false
     private let mailbox = GodotProtocolMailbox.shared
+
+    func setAudioEnabled(_ enabled: Bool) {
+        mailbox.setAudioEnabled(enabled)
+    }
+
+    func setAudioEnabledRequestHandler(_ handler: ((Bool) -> Void)?) {
+        mailbox.setAudioEnabledRequestHandler(handler)
+    }
 
     func start(
         context: IndividualGameLaunchContext,
