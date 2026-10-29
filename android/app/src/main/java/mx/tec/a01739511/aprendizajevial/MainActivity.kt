@@ -673,27 +673,40 @@ class MainActivity : ComponentActivity() {
                                     performBackImmediately()
                                 } else {
                                     val cup = cupController
-                                    if (cup != null && cup.session.sessionId == result.sessionId) {
-                                        if (cup.acceptFinalResult(result)) {
-                                            when (cup.snapshot().phase) {
-                                                CupPhase.GAMEPLAY -> Unit
-                                                CupPhase.COMPLETE -> {
-                                                    cupController = null
-                                                    requestRouteReplacement(
-                                                        AppRoute.Standard(
-                                                            GameplayReturnPolicy.destinationFor(
-                                                                GameFlow.MULTIPLAYER
-                                                            )
-                                                        )
-                                                    )
-                                                }
-                                                CupPhase.CANCELLED,
-                                                CupPhase.ERROR -> {
-                                                    cupController = null
-                                                    requestRoot()
-                                                }
+                                    val accepted = cup != null &&
+                                        cup.session.sessionId == result.sessionId &&
+                                        cup.acceptFinalResult(result)
+                                    if (accepted) {
+                                        when (cup?.snapshot()?.phase) {
+                                            CupPhase.GAMEPLAY -> Unit
+                                            CupPhase.COMPLETE -> {
+                                                cupController = null
+                                                requestRouteReplacement(
+                                                    AppRoute.Standard(returnDestination)
+                                                )
+                                            }
+                                            CupPhase.CANCELLED,
+                                            CupPhase.ERROR -> {
+                                                cupController = null
+                                                requestRoot()
+                                            }
+                                            null -> {
+                                                cupController = null
+                                                requestRouteReplacement(
+                                                    AppRoute.Standard(returnDestination)
+                                                )
                                             }
                                         }
+                                    } else {
+                                        Log.e(
+                                            "GodotGameHost",
+                                            "Godot cup result was rejected; leaving gameplay to avoid a blank surface. " +
+                                                "session=${result.sessionId}, game=${result.gameId}."
+                                        )
+                                        cupController = null
+                                        requestRouteReplacement(
+                                            AppRoute.Standard(returnDestination)
+                                        )
                                     }
                                 }
                             }

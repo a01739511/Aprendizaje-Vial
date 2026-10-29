@@ -13,6 +13,7 @@ import androidx.core.view.ViewCompat
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import org.godotengine.godot.Dictionary as GodotDictionary
 import org.godotengine.godot.Godot
 import org.godotengine.godot.GodotHost
 import org.godotengine.godot.utils.ProcessPhoenix
@@ -457,7 +458,12 @@ class GodotAndroidEngineBridge(
         runOnMain {
             val message = payload.toGodotResultMessage()
             if (message == null) {
-                diagnose("Ignored malformed Godot terminal payload.")
+                diagnose(
+                    "Ignored malformed Godot terminal payload: " +
+                        payload.entries.joinToString { (key, value) ->
+                            "$key=${value.variantShape()}"
+                        }
+                )
                 return@runOnMain
             }
             val listener = activeListener
@@ -534,7 +540,7 @@ private fun Map<String, Any?>.toGodotResultMessage(): GodotResultMessage? {
         "ERROR" -> mx.tec.a01739511.aprendizajevial.core.minigames.GameResultStatus.ERROR
         else -> return null
     }
-    val rawPoints = get("points") as? Map<*, *> ?: return null
+    val rawPoints = get("points").toVariantMap() ?: return null
     val points = mutableMapOf<String, Int>()
     for ((key, value) in rawPoints) {
         val recipientId = key as? String ?: return null
@@ -548,10 +554,10 @@ private fun Map<String, Any?>.toGodotResultMessage(): GodotResultMessage? {
         emptyList()
     }
     val podium = if (containsKey("podium")) {
-        val rawPodium = get("podium") as? List<*> ?: return null
+        val rawPodium = get("podium").toVariantList() ?: return null
         val entries = mutableListOf<mx.tec.a01739511.aprendizajevial.core.minigames.GamePodiumEntry>()
         for (item in rawPodium) {
-            val entry = item as? Map<*, *> ?: return null
+            val entry = item.toVariantMap() ?: return null
             val recipientId = entry["recipient_id"] as? String ?: return null
             val displayName = entry["display_name"] as? String ?: return null
             val score = entry["points"].toExactInt() ?: return null
@@ -607,10 +613,33 @@ private fun Any?.toExactInt(): Int? {
 }
 
 private fun Any?.toStringList(): List<String>? {
-    val values = this as? List<*> ?: return null
+    val values = toVariantList() ?: return null
     val strings = mutableListOf<String>()
     for (value in values) {
         strings += value as? String ?: return null
     }
     return strings
+}
+
+private fun Any?.toVariantList(): List<Any?>? = when (this) {
+    is List<*> -> this
+    is Array<*> -> asList()
+    is Iterable<*> -> toList()
+    else -> null
+}
+
+private fun Any?.toVariantMap(): Map<*, *>? = when (this) {
+    is Map<*, *> -> this
+    is GodotDictionary -> entries.associate { (key, value) -> key to value }
+    else -> null
+}
+
+private fun Any?.variantShape(): String = when (this) {
+    null -> "null"
+    is Map<*, *> -> "Map(${size})"
+    is GodotDictionary -> "GodotDictionary(${size})"
+    is List<*> -> "List(${size})"
+    is Array<*> -> "Array(${size})"
+    is Iterable<*> -> "Iterable"
+    else -> javaClass.simpleName
 }

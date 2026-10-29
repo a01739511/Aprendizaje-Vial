@@ -429,12 +429,24 @@ func _layout_content(viewport_size: Vector2) -> void:
 		frame_group.size = Vector2(base_size.x, frame_height)
 		_layout_frame_art(record, base_size, frame_height, int(entry.rank), bool(entry.is_team))
 
-		var label_height := clampf(frame_height * 0.11, 18.0, 48.0)
-		var label_top := frame_height * (0.05 if bool(entry.is_team) else 0.04)
+		var is_team := bool(entry.is_team)
+		var label_height := frame_height * (0.11 if is_team else 0.075)
+		var label_top := frame_height * (0.05 if is_team else 0.075)
+		var label_width := base_size.x * (0.62 if is_team else 0.72)
 		var name_label := record.name_label as Label
-		name_label.position = Vector2(base_size.x * 0.16, label_top)
-		name_label.size = Vector2(base_size.x * 0.68, label_height)
-		name_label.add_theme_font_size_override("font_size", int(clampf(label_height * 0.52, 10.0, 22.0)))
+		name_label.position = Vector2((base_size.x - label_width) * 0.5, label_top)
+		name_label.size = Vector2(label_width, label_height)
+		var font_size := int(clampf(label_height * 0.34, 9.0, 15.0))
+		var label_font := name_label.get_theme_default_font()
+		if label_font != null:
+			while font_size > 9 and label_font.get_string_size(
+				name_label.text,
+				HORIZONTAL_ALIGNMENT_LEFT,
+				-1.0,
+				font_size
+			).x > label_width - 8.0:
+				font_size -= 1
+		name_label.add_theme_font_size_override("font_size", font_size)
 
 		var clip_height := maxf(frame_height - overlap, 0.0)
 		actors_clip.position = Vector2(local_base_left, frame_top)
