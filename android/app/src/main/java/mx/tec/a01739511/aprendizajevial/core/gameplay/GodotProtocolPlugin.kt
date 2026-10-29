@@ -14,7 +14,8 @@ class GodotProtocolPlugin(
     godot: Godot,
     private val onReady: () -> Unit,
     private val onResult: (Map<String, Any?>) -> Unit,
-    private val onAudioEnabledRequested: (Boolean) -> Unit
+    private val onAudioEnabledRequested: (Boolean) -> Unit,
+    private val onRenderedFrame: () -> Unit
 ) : GodotPlugin(godot) {
     companion object {
         const val PLUGIN_NAME = "AprendizajeVialProtocol"
@@ -23,6 +24,7 @@ class GodotProtocolPlugin(
         const val HOST_READY_METHOD = "hostReady"
         const val PUBLISH_RESULT_METHOD = "publishResult"
         const val REQUEST_AUDIO_ENABLED_METHOD = "requestAudioEnabled"
+        const val REPORT_RENDERED_FRAME_METHOD = "reportRenderedFrame"
 
         val START_GAME = SignalInfo(START_SIGNAL, Dictionary::class.java)
         val CANCEL_GAME = SignalInfo(CANCEL_SIGNAL, String::class.java)
@@ -40,7 +42,8 @@ class GodotProtocolPlugin(
     override fun getPluginMethods(): List<String> = listOf(
         HOST_READY_METHOD,
         PUBLISH_RESULT_METHOD,
-        REQUEST_AUDIO_ENABLED_METHOD
+        REQUEST_AUDIO_ENABLED_METHOD,
+        REPORT_RENDERED_FRAME_METHOD
     )
 
     fun sendStart(payload: Map<String, Any?>) {
@@ -68,6 +71,11 @@ class GodotProtocolPlugin(
     @UsedByGodot
     fun requestAudioEnabled(enabled: Boolean) {
         onAudioEnabledRequested(enabled)
+    }
+
+    @UsedByGodot
+    fun reportRenderedFrame() {
+        onRenderedFrame()
     }
 }
 

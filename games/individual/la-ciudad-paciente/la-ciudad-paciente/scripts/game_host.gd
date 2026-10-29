@@ -33,6 +33,7 @@ var _terminal_emitted := false
 var _android_plugin = null
 var _android_host_ready_sent := false
 var _app_audio_enabled := true
+var _last_rendered_frame_report_msec := 0
 var _scene_preload_queue: Array[String] = []
 var _pending_scene_preload := ""
 var _preloaded_scenes: Dictionary = {}
@@ -44,14 +45,27 @@ var _scene_warmups_cancelled := false
 var _active_warmup_surface: SubViewportContainer
 
 func _ready() -> void:
+	RenderingServer.frame_post_draw.connect(_on_render_frame_post_draw)
 	_game_scene_registry = _load_game_scene_registry()
 	_queue_catalog_scene_preloads()
+
+func _exit_tree() -> void:
+	if RenderingServer.frame_post_draw.is_connected(_on_render_frame_post_draw):
+		RenderingServer.frame_post_draw.disconnect(_on_render_frame_post_draw)
 
 func _process(_delta: float) -> void:
 	_connect_android_plugin()
 	_poll_scene_preloads()
 	if _pending_scene_preload.is_empty() and not _scene_preloads_complete:
 		_start_next_scene_preload()
+
+func _on_render_frame_post_draw() -> void:
+	var now := Time.get_ticks_msec()
+	if now - _last_rendered_frame_report_msec < 1000:
+		return
+	_last_rendered_frame_report_msec = now
+	if _android_plugin != null and _android_plugin.has_method("reportRenderedFrame"):
+		_android_plugin.reportRenderedFrame()
 
 ## Receives the complete platform selection once, then delegates every round to ActivityHost.
 func start_game(start_message: Dictionary) -> bool:

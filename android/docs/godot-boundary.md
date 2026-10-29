@@ -170,6 +170,13 @@ Godot se descarta si llega después.
 
 ## PCK empaquetado
 
+El host informa un frame renderizado por segundo al bridge Android mientras
+la app está activa. Si el renderer deja de responder después de reanudar la
+app, o Godot solicita reiniciar, el bridge recrea el proceso para iniciar un
+runtime limpio y evitar una superficie negra. iOS conserva su ciclo de vida
+nativo de Godot; el reporte compartido del PCK no llama a ningún plugin Android
+en esa plataforma.
+
 El bridge declara `--main-pack res://godot/la-ciudad-paciente.pck` y
 `--disable_godot_splash`. El proyecto también desactiva la imagen del splash
 interno. El script
@@ -185,11 +192,11 @@ app/src/main/assets/godot/la-ciudad-paciente.pck
 ```
 
 El renderer está configurado en modo Compatibility para evitar la pérdida de
-presentación Vulkan reproducida en el emulador. El PCK mide 25,221,892 bytes y
+presentación Vulkan reproducida en el emulador. El PCK mide 30,520,672 bytes y
 su SHA-256 es
-`4E4C4157081009B929B5E695D7B2F2AE2F2654ECD14AFCD52773075A65EFDF15`.
+`48894135895B361A6385C66AC2837129C8A8CC7BF302D8A6840563C475202F29`.
 La entrada del APK coincide en tamaño y SHA-256 con el asset fuente; los
-25,221,892 bytes almacenados confirman que el PCK va sin compresión. El APK
+30,520,672 bytes almacenados confirman que el PCK va sin compresión. El APK
 contiene el catálogo compartido y la portada importada de Memorama en
 `assets/minigames/covers/`.
 

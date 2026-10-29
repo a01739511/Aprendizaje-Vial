@@ -5,6 +5,7 @@ import android.content.res.Configuration
 import android.os.Handler
 import android.os.Looper
 import android.os.Process
+import android.os.SystemClock
 import android.widget.FrameLayout
 import android.view.ViewGroup
 import android.view.WindowManager
@@ -14,7 +15,10 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import org.godotengine.godot.Godot
 import org.godotengine.godot.GodotHost
+import org.godotengine.godot.utils.ProcessPhoenix
 import java.util.concurrent.Executors
+import java.util.concurrent.atomic.AtomicBoolean
+import java.util.concurrent.atomic.AtomicLong
 
 /**
  * Production bridge for Godot 4.7.2. The engine can be initialized during the
@@ -29,6 +33,7 @@ class GodotAndroidEngineBridge(
         const val CONTRACT_VERSION: Int = GODOT_CONTRACT_VERSION
         const val MAIN_PACK_PATH = "res://godot/la-ciudad-paciente.pck"
         private const val GAMEPLAY_READINESS_TIMEOUT_MS = 30_000L
+        private const val RENDER_FRAME_TIMEOUT_MS = 12_000L
 
         fun mainPackCommandLine(): List<String> = listOf(
             "--main-pack",
@@ -66,7 +71,27 @@ class GodotAndroidEngineBridge(
     private var activeListener: ((GodotMessage) -> Boolean)? = null
     private var appAudioEnabled = true
     private var audioEnabledRequestListener: ((Boolean) -> Unit)? = null
+    private val lastRenderedFrameElapsedMs = AtomicLong(0L)
+    private val processRecoveryScheduled = AtomicBoolean(false)
+    private var resumeFrameBaselineElapsedMs = 0L
     private val mainHandler = Handler(Looper.getMainLooper())
+    private val renderFrameWatchdog = object : Runnable {
+        override fun run() {
+            if (closed || !hostResumed || !godotReady) return
+            val now = SystemClock.elapsedRealtime()
+            val lastFrame = lastRenderedFrameElapsedMs.get()
+            val frameArrivedAfterResume = lastFrame > resumeFrameBaselineElapsedMs
+            if (!frameArrivedAfterResume || now - lastFrame > RENDER_FRAME_TIMEOUT_MS) {
+                requestProcessRecovery(
+                    "Godot did not render after Android resumed " +
+                        "(last frame ${now - lastFrame} ms ago)."
+                )
+                return
+            }
+            resumeFrameBaselineElapsedMs = lastFrame
+            mainHandler.postDelayed(this, RENDER_FRAME_TIMEOUT_MS)
+        }
+    }
     private val gameplayReadinessTimeout = Runnable {
         if (!closed && pendingStart != null && !godotReady) {
             val message = "Godot no confirmó que el minijuego estuviera listo a tiempo."
@@ -173,6 +198,7 @@ class GodotAndroidEngineBridge(
         checkMainThread()
         if (closed) return
         mainHandler.removeCallbacks(gameplayReadinessTimeout)
+        mainHandler.removeCallbacks(renderFrameWatchdog)
         pendingStart = null
         activeListener = null
         onHostStop()
@@ -207,6 +233,7 @@ class GodotAndroidEngineBridge(
     /** Mirrors GodotFragment's host detach while retaining the process singleton. */
     override fun onHostActivityDestroyed(isChangingConfigurations: Boolean) {
         checkMainThread()
+        mainHandler.removeCallbacks(renderFrameWatchdog)
         hostShouldBeStarted = false
         hostShouldBeResumed = false
         if (!closed && initialized) {
@@ -241,14 +268,21 @@ class GodotAndroidEngineBridge(
     override fun onHostResume() {
         hostShouldBeResumed = true
         if (!initialized || closed || hostResumed) return
+        if (godotReady && godot?.runStatus != Godot.RunStatus.STARTED) {
+            requestProcessRecovery("Godot was no longer running when Android resumed.")
+            return
+        }
         onHostStart()
+        resumeFrameBaselineElapsedMs = lastRenderedFrameElapsedMs.get()
         godot?.onResume(this)
         hostResumed = true
+        scheduleRenderFrameWatchdog()
     }
 
     override fun onHostPause() {
         hostShouldBeResumed = false
         if (!initialized || closed || !hostResumed) return
+        mainHandler.removeCallbacks(renderFrameWatchdog)
         godot?.onPause(this)
         hostResumed = false
     }
@@ -266,6 +300,24 @@ class GodotAndroidEngineBridge(
 
     override fun onGodotMainLoopStarted() {
         diagnose("Godot main loop started.")
+    }
+
+    override fun onGodotRestartRequested(instance: Godot) {
+        if (instance !== godot) return
+        requestProcessRecovery("Godot requested a full runtime restart.")
+    }
+
+    override fun onGodotForceQuit(instance: Godot) {
+        if (instance !== godot) return
+        runOnMain {
+            val currentActivity = activity
+            if (currentActivity != null) {
+                diagnose("Godot could not stop its renderer; terminating the stale process.")
+                ProcessPhoenix.forceQuit(currentActivity)
+            } else {
+                Process.killProcess(Process.myPid())
+            }
+        }
     }
 
     private fun ensureEngine() {
@@ -289,7 +341,8 @@ class GodotAndroidEngineBridge(
                 runOnMain {
                     if (!closed) audioEnabledRequestListener?.invoke(enabled)
                 }
-            }
+            },
+            onRenderedFrame = { lastRenderedFrameElapsedMs.set(SystemClock.elapsedRealtime()) }
         )
         plugin = runtimePlugin
         engineInitializationStarted = true
@@ -354,6 +407,7 @@ class GodotAndroidEngineBridge(
             mutableInitializationError.value = null
             mutableReadiness.value = true
             diagnose("Godot host ready after catalog preload and first-frame warmup.")
+            scheduleRenderFrameWatchdog()
             dispatchPendingStartIfReady()
         }
     }
@@ -420,6 +474,32 @@ class GodotAndroidEngineBridge(
             block()
         } else {
             mainHandler.post(block)
+        }
+    }
+
+    private fun scheduleRenderFrameWatchdog() {
+        mainHandler.removeCallbacks(renderFrameWatchdog)
+        if (!closed && hostResumed && godotReady) {
+            mainHandler.postDelayed(renderFrameWatchdog, RENDER_FRAME_TIMEOUT_MS)
+        }
+    }
+
+    private fun requestProcessRecovery(reason: String) {
+        if (!processRecoveryScheduled.compareAndSet(false, true)) return
+        runOnMain {
+            if (closed) return@runOnMain
+            val currentActivity = activity
+            if (currentActivity == null) {
+                processRecoveryScheduled.set(false)
+                diagnose("Godot process recovery was deferred because no Activity is bound.")
+                return@runOnMain
+            }
+            diagnose("$reason Restarting the app process to recreate Godot.")
+            runCatching { ProcessPhoenix.triggerRebirth(currentActivity) }
+                .onFailure { error ->
+                    processRecoveryScheduled.set(false)
+                    diagnose("Godot process recovery failed: ${error.message}")
+                }
         }
     }
 
