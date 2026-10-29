@@ -123,6 +123,7 @@ func complete_zone():
 		game_manager.register_calm_zone()
 		print("¡Zona de calma completada!")
 	else:
+		game_manager.register_missed_calm_zone()
 		print("Zona de calma no respetada")
 
 	event_finished.emit()

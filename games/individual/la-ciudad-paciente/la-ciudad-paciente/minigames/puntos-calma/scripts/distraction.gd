@@ -32,6 +32,9 @@ var initial_x := 0.0
 var distraction_time := 0.0
 var max_time := 7.0
 
+const SWIPE_HIT_AREA := Rect2(-30.0, -10.0, 260.0, 180.0)
+const SWIPE_TARGET_CENTER := Vector2(100.0, 75.0)
+
 func configure_difficulty(level: int) -> void:
 	match clampi(level, 1, 5):
 		1:
@@ -73,8 +76,7 @@ func _input(event):
 	if event is InputEventMouseButton:
 		if event.button_index == MOUSE_BUTTON_LEFT:
 			if event.pressed:
-				swipe_start = event.position
-				swiping = true
+				_begin_swipe_if_targeted(event.position)
 			else:
 				if swiping:
 					check_swipe(event.position)
@@ -83,13 +85,35 @@ func _input(event):
 
 	elif event is InputEventScreenTouch:
 		if event.pressed:
-			swipe_start = event.position
-			swiping = true
+			_begin_swipe_if_targeted(event.position)
 		else:
 			if swiping:
 				check_swipe(event.position)
 
 				swiping = false
+
+
+func _begin_swipe_if_targeted(screen_position: Vector2) -> void:
+	swiping = _is_swipe_target(screen_position)
+	if swiping:
+		swipe_start = screen_position
+
+
+func _is_swipe_target(screen_position: Vector2) -> bool:
+	var road_events := get_parent()
+	if road_events == null or not road_events.has_method("get_swipe_target"):
+		return false
+	return road_events.call("get_swipe_target", screen_position) == self
+
+
+func can_claim_swipe_start(screen_position: Vector2) -> bool:
+	var local_position := get_global_transform_with_canvas().affine_inverse() * screen_position
+	return SWIPE_HIT_AREA.has_point(local_position)
+
+
+func swipe_start_distance_squared(screen_position: Vector2) -> float:
+	var local_position := get_global_transform_with_canvas().affine_inverse() * screen_position
+	return local_position.distance_squared_to(SWIPE_TARGET_CENTER)
 
 
 func check_swipe(end_position: Vector2):
@@ -125,7 +149,7 @@ func remove_distraction():
 
 func ignore_distraction():
 	print("Distracción ignorada")
-	game_manager.break_calm_streak()
+	game_manager.register_ignored_distraction()
 	distraction_finished.emit()
 	queue_free()
 

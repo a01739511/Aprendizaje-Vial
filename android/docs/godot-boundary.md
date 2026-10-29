@@ -192,11 +192,11 @@ app/src/main/assets/godot/la-ciudad-paciente.pck
 ```
 
 El renderer está configurado en modo Compatibility para evitar la pérdida de
-presentación Vulkan reproducida en el emulador. El PCK mide 30,520,592 bytes y
+presentación Vulkan reproducida en el emulador. El PCK mide 30,522,160 bytes y
 su SHA-256 es
-`AF19DD5BAB061522028D3D8945F08E9A46746FC89EC3CE8454D7497A5F1CDB9E`.
+`B1E6E589E41377F95BFFB5E1CECA7AD29A79DFB17C6ABD8EF2FB3635A379DFA5`.
 La entrada del APK coincide en tamaño y SHA-256 con el asset fuente; los
-30,520,592 bytes almacenados confirman que el PCK va sin compresión. El APK
+30,522,160 bytes almacenados confirman que el PCK va sin compresión. El APK
 contiene el catálogo compartido y la portada importada de Memorama en
 `assets/minigames/covers/`.
 

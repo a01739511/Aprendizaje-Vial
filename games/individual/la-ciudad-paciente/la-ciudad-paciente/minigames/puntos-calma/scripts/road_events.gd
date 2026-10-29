@@ -189,3 +189,18 @@ func _on_distraction_finished(distraction: Node2D, slot_index: int):
 	distraction_elapsed = 0.0
 
 	print("RoadEvents: distracción terminada")
+
+
+func get_swipe_target(screen_position: Vector2) -> Node2D:
+	var target: Node2D = null
+	var closest_distance := INF
+	for distraction in active_distractions:
+		if not is_instance_valid(distraction):
+			continue
+		if not bool(distraction.call("can_claim_swipe_start", screen_position)):
+			continue
+		var distance := float(distraction.call("swipe_start_distance_squared", screen_position))
+		if distance < closest_distance:
+			closest_distance = distance
+			target = distraction
+	return target
