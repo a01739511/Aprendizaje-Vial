@@ -192,13 +192,15 @@ app/src/main/assets/godot/la-ciudad-paciente.pck
 ```
 
 El renderer está configurado en modo Compatibility para evitar la pérdida de
-presentación Vulkan reproducida en el emulador. El PCK mide 30,525,824 bytes y
+presentación Vulkan reproducida en el emulador. El PCK mide 30,528,784 bytes y
 su SHA-256 es
-`2515A8110B33DE97C3CB75EF34D5A05F5C52E5AF0E257EE079ECCAB13D061371`.
+`4445EFA4FB4C4430A8200EEEA74F312BA3F644860DC057F4908CF218D5ABEAFE`.
 El recap comparte el fondo estampado del podio, amplía los personajes y centra
 verticalmente los nombres en cada fila; el HUD de Puntos de calma muestra el
-puntaje y el multiplicador desde valores numéricos tipados. La entrada del APK
-coincide en tamaño y SHA-256 con el asset fuente; los 30,525,824 bytes almacenados
+puntaje y el multiplicador desde valores numéricos tipados. La meta de Puntos de
+calma se estima al inicio con los obstáculos esperados y una proporción de
+acierto de 85 %, y permanece fija durante la partida. La entrada del APK
+coincide en tamaño y SHA-256 con el asset fuente; los 30,528,784 bytes almacenados
 confirman que el PCK va sin compresión. El APK
 contiene el catálogo compartido y la portada importada de Memorama en
 `assets/minigames/covers/`.
