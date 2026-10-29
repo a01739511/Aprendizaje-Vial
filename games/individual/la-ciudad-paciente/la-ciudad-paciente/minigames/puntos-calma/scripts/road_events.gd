@@ -18,12 +18,23 @@ const DISTRACTION_SPAWN_POSITIONS = [
 	Vector2(970, 430)
 ]
 
+const PLAYER_TOP_Y := 570.0
+const CROSSWALK_START_Y := -900.0
+const CROSSWALK_END_Y := 720.0
+const CROSSWALK_IDEAL_BRAKING_DISTANCE := 150.0
+const CROSSWALK_BRAKING_SPEED := 80.0
+const CALM_ZONE_INITIAL_BOTTOM_Y := -2600.0
+const EXPECTED_DISTRACTION_RESPONSE_SECONDS := 1.5
+
 var next_road_event := "crosswalk"
 var road_event_active := false
 var road_event_cooldown := 0.0
 var road_event_delay := 3.0
 var distraction_interval_min := 7.0
 var distraction_interval_max := 11.0
+var distraction_timeout_seconds := 7.0
+var calm_zone_duration_seconds := 10.0
+var calm_zone_grace_seconds := 3.0
 var difficulty_level := 1
 var max_active_distractions := 1
 var is_running := false
@@ -44,27 +55,123 @@ func configure_difficulty(level: int) -> void:
 			max_active_distractions = 1
 			distraction_interval_min = 7.0
 			distraction_interval_max = 11.0
+			distraction_timeout_seconds = 7.0
+			calm_zone_duration_seconds = 10.0
+			calm_zone_grace_seconds = 3.0
 			road_event_delay = 3.0
 		2:
 			max_active_distractions = 3
 			distraction_interval_min = 2.8
 			distraction_interval_max = 3.4
+			distraction_timeout_seconds = 4.8
+			calm_zone_duration_seconds = 11.0
+			calm_zone_grace_seconds = 2.0
 			road_event_delay = 2.5
 		3:
 			max_active_distractions = 4
 			distraction_interval_min = 1.9
 			distraction_interval_max = 2.5
+			distraction_timeout_seconds = 4.2
+			calm_zone_duration_seconds = 12.0
+			calm_zone_grace_seconds = 1.6
 			road_event_delay = 2.0
 		4:
 			max_active_distractions = 5
 			distraction_interval_min = 1.3
 			distraction_interval_max = 1.8
+			distraction_timeout_seconds = 3.6
+			calm_zone_duration_seconds = 13.0
+			calm_zone_grace_seconds = 1.3
 			road_event_delay = 1.5
 		5:
 			max_active_distractions = 6
 			distraction_interval_min = 0.9
 			distraction_interval_max = 1.3
+			distraction_timeout_seconds = 3.0
+			calm_zone_duration_seconds = 14.0
+			calm_zone_grace_seconds = 1.0
 			road_event_delay = 1.2
+
+func estimate_scoring_opportunities(
+	timer_duration_seconds: float,
+	normal_speed: float,
+	success_ratio: float
+) -> Dictionary:
+	var duration := maxf(timer_duration_seconds, 0.0)
+	var speed := maxf(normal_speed, 1.0)
+	var success_rate := clampf(success_ratio, 0.0, 1.0)
+	var average_distraction_interval := (distraction_interval_min + distraction_interval_max) * 0.5
+	# Se estima que una distracción atendida tarda 1.5 s; el resto permanece hasta su timeout.
+	var expected_distraction_lifetime := lerpf(
+		EXPECTED_DISTRACTION_RESPONSE_SECONDS,
+		distraction_timeout_seconds,
+		1.0 - success_rate
+	)
+	var distractions := 0
+	if expected_distraction_lifetime <= duration:
+		distractions = max_active_distractions
+		var first_repeat_spawn := expected_distraction_lifetime + average_distraction_interval
+		var repeat_period := average_distraction_interval + expected_distraction_lifetime
+		if average_distraction_interval < expected_distraction_lifetime:
+			repeat_period = expected_distraction_lifetime
+		var first_repeat_completion := first_repeat_spawn + expected_distraction_lifetime
+		if first_repeat_completion <= duration:
+			distractions += 1 + floori(
+				(duration - first_repeat_completion) / maxf(repeat_period, 0.01)
+			)
+
+	var crosswalks := 0
+	var calm_zones := 0
+	var event_start := 0.0
+	var crosswalk_next := true
+	var approach_speed := speed * 0.5
+	var successful_brake_y := PLAYER_TOP_Y - CROSSWALK_IDEAL_BRAKING_DISTANCE
+	var successful_crosswalk_score_time := (
+		(successful_brake_y - CROSSWALK_START_Y) / approach_speed
+		+ CROSSWALK_IDEAL_BRAKING_DISTANCE / (CROSSWALK_BRAKING_SPEED * 0.5)
+	)
+	var missed_crosswalk_score_time := (PLAYER_TOP_Y - CROSSWALK_START_Y) / approach_speed
+	var expected_crosswalk_score_time := lerpf(
+		missed_crosswalk_score_time,
+		successful_crosswalk_score_time,
+		success_rate
+	)
+	var successful_crosswalk_duration := (
+		(successful_brake_y - CROSSWALK_START_Y) / approach_speed
+		+ (CROSSWALK_END_Y - successful_brake_y) / (CROSSWALK_BRAKING_SPEED * 0.5)
+	)
+	var missed_crosswalk_duration := (CROSSWALK_END_Y - CROSSWALK_START_Y) / approach_speed
+	var expected_crosswalk_duration := lerpf(
+		missed_crosswalk_duration,
+		successful_crosswalk_duration,
+		success_rate
+	)
+	var calm_zone_entry_time := (PLAYER_TOP_Y - CALM_ZONE_INITIAL_BOTTOM_Y) / speed
+	var expected_calm_zone_duration := lerpf(
+		calm_zone_grace_seconds,
+		calm_zone_duration_seconds,
+		success_rate
+	)
+
+	# Reproduce la secuencia alternada de eventos de carretera con tiempos medios del nivel.
+	# El pronóstico sólo se usa para fijar la meta antes de arrancar; nunca se actualiza en juego.
+	while event_start < duration:
+		if crosswalk_next:
+			if event_start + expected_crosswalk_score_time <= duration:
+				crosswalks += 1
+			event_start += expected_crosswalk_duration + road_event_delay
+		else:
+			var calm_zone_score_time := calm_zone_entry_time + expected_calm_zone_duration
+			if event_start + calm_zone_score_time <= duration:
+				calm_zones += 1
+			event_start += calm_zone_score_time + road_event_delay
+		crosswalk_next = not crosswalk_next
+
+	return {
+		"distractions": distractions,
+		"crosswalks": crosswalks,
+		"calm_zones": calm_zones
+	}
 
 func start_run() -> void:
 	if is_running:

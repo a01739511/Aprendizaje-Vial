@@ -1,36 +1,38 @@
 extends Node
 
 const MAX_EVENT_BASE_POINTS := 100
-const PASSING_SCORE_RATIO := 0.90
+const PASSING_SCORE_RATIO := 0.85
+const EXPECTED_DISTRACTION_POINTS_PER_SUCCESS := 75
 
 var score = 0
 var patience_multiplier = 1.0
 var calm_streak = 0
 var max_multiplier = 2.5
-var maximum_available_score := 0
 
 signal score_changed(new_score)
 signal multiplier_changed(new_multiplier)
 signal target_changed(new_target)
 
 var current_level := 1
-var target_score := 90
+var target_score := 0
 
-func configure_level(level: int) -> void:
+func configure_level(level: int, expected_opportunities: Dictionary) -> void:
 	current_level = clampi(level, 1, 5)
 	reset_score()
+	var expected_distractions := int(expected_opportunities.get("distractions", 0))
+	var expected_crosswalks := int(expected_opportunities.get("crosswalks", 0))
+	var expected_calm_zones := int(expected_opportunities.get("calm_zones", 0))
+	# El objetivo aproxima los puntos de una partida con 85 % de aciertos:
+	# una distracción atendida en 1.5 s suele dar 75 puntos; cruce y zona dan 100.
+	var expected_points_at_full_accuracy := (
+		expected_distractions * EXPECTED_DISTRACTION_POINTS_PER_SUCCESS
+		+ (expected_crosswalks + expected_calm_zones) * MAX_EVENT_BASE_POINTS
+	)
+	target_score = maxi(1, ceili(expected_points_at_full_accuracy * PASSING_SCORE_RATIO))
 	target_changed.emit(target_score)
 
 func add_calm_points(base_points: int):
-	_record_scoring_opportunity(base_points)
-
-func _record_scoring_opportunity(base_points: int) -> void:
-	var multiplier: float = float(patience_multiplier)
-	maximum_available_score += roundi(MAX_EVENT_BASE_POINTS * multiplier)
-	target_score = ceili(maximum_available_score * PASSING_SCORE_RATIO)
-	target_changed.emit(target_score)
-
-	var points := roundi(clampi(base_points, 0, MAX_EVENT_BASE_POINTS) * multiplier)
+	var points := roundi(clampi(base_points, 0, MAX_EVENT_BASE_POINTS) * float(patience_multiplier))
 	score += points
 	score_changed.emit(score)
 
@@ -44,22 +46,18 @@ func register_correct_braking():
 	register_ideal_behavior()
 
 func register_late_braking():
-	_record_scoring_opportunity(0)
 	print("Frenado tarde. Multiplicador: ", patience_multiplier)
 	break_calm_streak()
 
 func register_missed_crosswalk():
-	_record_scoring_opportunity(0)
 	break_calm_streak()
 	print("Cruce ignorado. Multiplicador: ", patience_multiplier)
 
 func register_ignored_distraction():
-	_record_scoring_opportunity(0)
 	break_calm_streak()
 	print("Distracción ignorada. Multiplicador: ", patience_multiplier)
 
 func register_missed_calm_zone():
-	_record_scoring_opportunity(0)
 	print("Zona de calma no respetada")
 
 func register_distraction(time_taken: float):
@@ -101,8 +99,6 @@ func break_calm_streak():
 
 func reset_score():
 	score = 0
-	maximum_available_score = 0
-	target_score = ceili(MAX_EVENT_BASE_POINTS * PASSING_SCORE_RATIO)
 	calm_streak = 0
 	patience_multiplier = 1.0
 	score_changed.emit(score)

@@ -1,5 +1,9 @@
 extends Node
 
+const MAX_EVENT_BASE_POINTS := 100
+const PASSING_SCORE_RATIO := 0.85
+const EXPECTED_DISTRACTION_POINTS_PER_SUCCESS := 75
+
 var score = 0
 var patience_multiplier = 1.0
 var calm_streak = 0
@@ -10,12 +14,21 @@ signal multiplier_changed(new_multiplier)
 signal target_changed(new_target)
 
 var current_level := 1
-var target_score := 300
+var target_score := 0
 
-func configure_level(level: int) -> void:
+func configure_level(level: int, expected_opportunities: Dictionary) -> void:
 	current_level = clampi(level, 1, 5)
-	target_score = 300 + (current_level - 1) * 125
 	reset_score()
+	var expected_distractions := int(expected_opportunities.get("distractions", 0))
+	var expected_crosswalks := int(expected_opportunities.get("crosswalks", 0))
+	var expected_calm_zones := int(expected_opportunities.get("calm_zones", 0))
+	# El objetivo aproxima los puntos de una partida con 85 % de aciertos:
+	# una distracción atendida en 1.5 s suele dar 75 puntos; cruce y zona dan 100.
+	var expected_points_at_full_accuracy := (
+		expected_distractions * EXPECTED_DISTRACTION_POINTS_PER_SUCCESS
+		+ (expected_crosswalks + expected_calm_zones) * MAX_EVENT_BASE_POINTS
+	)
+	target_score = maxi(1, ceili(expected_points_at_full_accuracy * PASSING_SCORE_RATIO))
 	target_changed.emit(target_score)
 
 func add_calm_points(base_points: int):

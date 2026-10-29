@@ -35,8 +35,16 @@ func _on_round_context_received(context: RoundContextType) -> void:
 	_level = clampi(context.level, 1, 5)
 	_result_submitted = false
 	player.configure_difficulty(_level)
-	game_manager.configure_level(_level)
 	road_events.configure_difficulty(_level)
+	var timer_duration_seconds: float = context.timer_duration_seconds
+	if timer_duration_seconds <= 0.0:
+		timer_duration_seconds = 60.0
+	var expected_opportunities: Dictionary = road_events.estimate_scoring_opportunities(
+		timer_duration_seconds,
+		player.normal_speed,
+		game_manager.PASSING_SCORE_RATIO
+	)
+	game_manager.configure_level(_level, expected_opportunities)
 	_game_active = true
 	set_process(true)
 	road_events.start_run()
