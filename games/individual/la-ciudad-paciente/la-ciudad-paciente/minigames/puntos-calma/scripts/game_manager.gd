@@ -25,7 +25,7 @@ func add_calm_points(base_points: int):
 	_record_scoring_opportunity(base_points)
 
 func _record_scoring_opportunity(base_points: int) -> void:
-	var multiplier := patience_multiplier
+	var multiplier: float = float(patience_multiplier)
 	maximum_available_score += roundi(MAX_EVENT_BASE_POINTS * multiplier)
 	target_score = ceili(maximum_available_score * PASSING_SCORE_RATIO)
 	target_changed.emit(target_score)

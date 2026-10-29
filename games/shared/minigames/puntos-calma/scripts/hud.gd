@@ -20,8 +20,9 @@ func _ready():
 func _process(_delta):
 	update_speed()
 
-func update_score(new_score):
-	score_label.text = "☻ %d / %d" % [new_score, game_manager.target_score]
+func update_score(new_score: Variant) -> void:
+	var displayed_score: int = int(game_manager.score if new_score == null else new_score)
+	score_label.text = "☻ " + str(displayed_score) + " / " + str(int(game_manager.target_score))
 
 func _on_target_changed(_new_target: int) -> void:
 	update_score(game_manager.score)
@@ -37,5 +38,6 @@ func update_speed():
 	var speed_kmh = round(player.speed / 10.0)
 	speed_label.text = str(speed_kmh)
 
-func update_multiplier(new_multiplier):
-	multiplier_label.text = "× " + str(new_multiplier)
+func update_multiplier(new_multiplier: Variant = null) -> void:
+	var multiplier: float = float(game_manager.patience_multiplier) if new_multiplier == null else float(new_multiplier)
+	multiplier_label.text = "× " + String.num(float(multiplier), 1)

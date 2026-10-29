@@ -84,7 +84,7 @@ if [ "$current_stamp" != "$desired_stamp" ] ||
 fi
 
 source_pack="${repo_root}/android/app/src/main/assets/godot/la-ciudad-paciente.pck"
-expected_pack_hash="cb326551c63220c04563cf3307d30b7839292779420718be57d1be917c78c975"
+expected_pack_hash="2515a8110b33de97c3cb75ef34d5a05f5c52e5af0e257ee079eccab13d061371"
 actual_pack_hash=$(shasum -a 256 "$source_pack" | awk '{print $1}')
 if [ "$actual_pack_hash" != "$expected_pack_hash" ]; then
 	printf '%s\n' "The Android Godot pack changed; review and update the iOS pack bridge before building." >&2

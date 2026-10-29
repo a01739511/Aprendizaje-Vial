@@ -8,6 +8,12 @@ const DEFAULT_PLAYER_TEXTURES := {
 	"P3": preload("res://addons/vial_minigame_framework/ui/assets/podium/player_j3.png"),
 	"P4": preload("res://addons/vial_minigame_framework/ui/assets/podium/player_j4.png"),
 }
+const PATTERN_TEXTURES: Array[Texture2D] = [
+	preload("res://addons/vial_minigame_framework/ui/assets/podium/android/pattern/podium_pattern_desafio.png"),
+	preload("res://addons/vial_minigame_framework/ui/assets/podium/android/pattern/podium_pattern_enfoque.png"),
+	preload("res://addons/vial_minigame_framework/ui/assets/podium/android/pattern/podium_pattern_accion.png"),
+	preload("res://addons/vial_minigame_framework/ui/assets/podium/android/pattern/podium_pattern_resultados.png"),
+]
 const CHROMA_KEY_SHADER = preload("res://addons/vial_minigame_framework/ui/assets/podium_chroma_key.gdshader")
 const HOME_RESERVED_HEIGHT := 72.0
 const SCORE_COUNT_DURATION := 1.25
@@ -15,6 +21,15 @@ const ROW_EXIT_DURATION := 0.16
 const ROW_SHIFT_DURATION := 0.18
 const ROW_ENTER_DURATION := 0.16
 const RESULT_HOLD_DURATION := 2.0
+const BACKGROUND_COLOR := Color("#100d1d")
+const PATTERN_TILE_COLOR := Color("#621A66")
+const PATTERN_TILE_OPACITY := 0.13
+const PATTERN_PURPLE_TINT := Color("#9B5AA1")
+const PATTERN_RED_TINT := Color("#F05254")
+const PATTERN_OPACITY := 0.3888
+const BRAND_RED := Color("#D71920")
+const BRAND_PLUM := Color("#342345")
+const PANEL_CREAM := Color("#FFF9F5")
 
 signal sequence_completed
 
@@ -40,18 +55,75 @@ var _visible_rows: Array[String] = []
 var _row_records: Array[Dictionary] = []
 var _start_order: Array[Dictionary] = []
 var _final_order: Array[Dictionary] = []
+var _pattern_textures: Array[Texture2D] = []
+var _pattern_tile_style: StyleBoxFlat
 
 func _ready() -> void:
 	# The recap has no interactive content; never let its full-screen root block the Host's house.
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	z_index = 5
+	_pattern_textures = _build_pattern_textures()
+	_pattern_tile_style = StyleBoxFlat.new()
+	_pattern_tile_style.bg_color = Color(PATTERN_TILE_COLOR, PATTERN_TILE_OPACITY)
+	_pattern_tile_style.set_corner_radius_all(11)
 	_build_view()
 	var viewport := get_viewport()
 	if viewport != null and not viewport.size_changed.is_connected(_on_viewport_size_changed):
 		viewport.size_changed.connect(_on_viewport_size_changed)
 	_on_viewport_size_changed()
 	_update_rows()
+	queue_redraw()
 	call_deferred("_start_recap_sequence")
+
+func _draw() -> void:
+	if size.x <= 0.0 or size.y <= 0.0:
+		return
+	draw_rect(Rect2(Vector2.ZERO, size), BACKGROUND_COLOR, true)
+	_draw_background_pattern()
+
+func _draw_background_pattern() -> void:
+	if _pattern_textures.is_empty():
+		return
+	var tile_size := 92.0
+	var icon_size := tile_size * 0.48
+	var columns := ceili(size.x / tile_size) + 2
+	var rows := ceili(size.y / tile_size) + 2
+	for row in rows:
+		for column in range(-1, columns):
+			var left := float(column) * tile_size + (tile_size * 0.5 if row % 2 != 0 else 0.0)
+			var top := float(row) * tile_size - tile_size * 0.15
+			var texture := _pattern_textures[posmod(row * columns + column, _pattern_textures.size())]
+			var tint := PATTERN_RED_TINT if posmod(row + column, 5) == 0 else PATTERN_PURPLE_TINT
+			var background_rect := Rect2(
+				left + tile_size * 0.12,
+				top + tile_size * 0.12,
+				tile_size * 0.70,
+				tile_size * 0.70
+			)
+			draw_style_box(_pattern_tile_style, background_rect)
+			var tile_rect := Rect2(
+				left + (tile_size - icon_size) * 0.5,
+				top + (tile_size - icon_size) * 0.5,
+				icon_size,
+				icon_size
+			)
+			draw_texture_rect(texture, tile_rect, false, Color(tint, PATTERN_OPACITY))
+
+func _build_pattern_textures() -> Array[Texture2D]:
+	var textures: Array[Texture2D] = []
+	for source_texture in PATTERN_TEXTURES:
+		if source_texture == null:
+			continue
+		var image := source_texture.get_image()
+		if image == null or image.is_empty():
+			continue
+		image.convert(Image.FORMAT_RGBA8)
+		for y in image.get_height():
+			for x in image.get_width():
+				var source_color := image.get_pixel(x, y)
+				image.set_pixel(x, y, Color(1.0, 1.0, 1.0, source_color.a))
+		textures.append(ImageTexture.create_from_image(image))
+	return textures
 
 ## Renders a copied Host recap. Totals count up and rows settle into the new standings.
 func render(
@@ -133,22 +205,27 @@ func _build_view() -> void:
 	_round_label = get_node_or_null("Panel/Margins/Content/Round") as Label
 	_rows_root = get_node_or_null("Panel/Margins/Content/ScoreGrid") as Control
 	if _backdrop != null:
-		_backdrop.color = Color("#100d1d")
+		_backdrop.visible = false
 		_backdrop.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	if _panel != null:
 		_panel_style = StyleBoxFlat.new()
-		_panel_style.bg_color = Color("#211d38")
-		_panel_style.border_color = Color("#7756b7")
-		_panel_style.set_border_width_all(2)
-		_panel_style.set_corner_radius_all(22)
-		_panel_style.content_margin_left = 2.0
-		_panel_style.content_margin_top = 2.0
-		_panel_style.content_margin_right = 2.0
-		_panel_style.content_margin_bottom = 2.0
+		_panel_style.bg_color = PANEL_CREAM
+		_panel_style.border_color = BRAND_RED
+		_panel_style.set_border_width_all(3)
+		_panel_style.set_corner_radius_all(26)
 		_panel.add_theme_stylebox_override("panel", _panel_style)
 		_panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var title := get_node_or_null("Panel/Margins/Content/Title") as Label
+	if title != null:
+		title.add_theme_color_override("font_color", BRAND_PLUM)
 	if _round_label != null:
-		_round_label.add_theme_color_override("font_color", Color("#c9a6ff"))
+		_round_label.add_theme_color_override("font_color", BRAND_RED)
+	var separator := get_node_or_null("Panel/Margins/Content/Separator") as HSeparator
+	if separator != null:
+		var line := StyleBoxLine.new()
+		line.color = Color("#D9C5DE")
+		line.thickness = 2
+		separator.add_theme_stylebox_override("separator", line)
 	if _rows_root != null:
 		_rows_root.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		_rows_root.clip_contents = true
@@ -159,7 +236,7 @@ func _build_view() -> void:
 		_header_row.add_theme_constant_override("separation", 8)
 		_rows_root.add_child(_header_row)
 		for heading in ["Jugador", "Anterior", "Esta ronda", "Acumulado"]:
-			var label := _make_label(heading, 14, Color("#c9a6ff"), true)
+			var label := _make_label(heading, 14, Color("#70417A"), true)
 			_configure_column(label, _column_ratio(_header_row.get_child_count()))
 			_header_row.add_child(label)
 	_view_built = _rows_root != null
@@ -175,13 +252,13 @@ func _layout_panel(viewport_size: Vector2 = Vector2.ZERO) -> void:
 	if not is_inside_tree() or _panel == null:
 		return
 	var available := viewport_size if viewport_size != Vector2.ZERO else get_viewport_rect().size
-	_compact = available.y < 500.0 or available.x < 760.0
+	_compact = available.y < 620.0 or available.x < 900.0
 	var horizontal_margin := 12.0 if _compact else 40.0
-	var top_margin := 8.0 if _compact else 24.0
+	var top_margin := 10.0 if _compact else 24.0
 	var bottom_reserve := HOME_RESERVED_HEIGHT
 	var panel_size := Vector2(
-		maxf(1.0, minf(980.0, available.x - horizontal_margin * 2.0)),
-		maxf(1.0, minf(570.0, available.y - top_margin - bottom_reserve))
+		maxf(1.0, minf(980.0 if _compact else 1360.0, available.x - horizontal_margin * 2.0)),
+		maxf(1.0, minf(580.0 if _compact else 650.0, available.y - top_margin - bottom_reserve))
 	)
 	_panel.position = Vector2(
 		(available.x - panel_size.x) * 0.5,
@@ -190,19 +267,19 @@ func _layout_panel(viewport_size: Vector2 = Vector2.ZERO) -> void:
 	_panel.size = panel_size
 	var margins := get_node_or_null("Panel/Margins") as MarginContainer
 	if margins != null:
-		margins.add_theme_constant_override("margin_left", 16 if _compact else 26)
-		margins.add_theme_constant_override("margin_top", 6 if _compact else 22)
-		margins.add_theme_constant_override("margin_right", 16 if _compact else 26)
-		margins.add_theme_constant_override("margin_bottom", 6 if _compact else 22)
+		margins.add_theme_constant_override("margin_left", 16 if _compact else 34)
+		margins.add_theme_constant_override("margin_top", 8 if _compact else 24)
+		margins.add_theme_constant_override("margin_right", 16 if _compact else 34)
+		margins.add_theme_constant_override("margin_bottom", 8 if _compact else 24)
 	var content := get_node_or_null("Panel/Margins/Content") as VBoxContainer
 	if content != null:
-		content.add_theme_constant_override("separation", 4 if _compact else 12)
+		content.add_theme_constant_override("separation", 6 if _compact else 14)
 	var title := get_node_or_null("Panel/Margins/Content/Title") as Label
 	if title != null:
-		title.add_theme_font_size_override("font_size", 28 if _compact else 38)
+		title.add_theme_font_size_override("font_size", 28 if _compact else 42)
 	if _round_label != null:
 		_round_label.text = _format_round_label()
-		_round_label.add_theme_font_size_override("font_size", 16 if _compact else 20)
+		_round_label.add_theme_font_size_override("font_size", 16 if _compact else 22)
 	if _rows_root != null:
 		_rows_root.custom_minimum_size.y = _minimum_rows_height()
 		if _header_row != null:
@@ -210,33 +287,34 @@ func _layout_panel(viewport_size: Vector2 = Vector2.ZERO) -> void:
 				var heading := _header_row.get_child(index) as Label
 				if heading != null:
 					heading.text = _heading_text(index)
-					heading.add_theme_font_size_override("font_size", 10 if _compact else 14)
+					heading.add_theme_font_size_override("font_size", 10 if _compact else 15)
 		for record in _row_records:
 			var name_label := record.name_label as Label
 			var members_label := record.members_label as Label
 			var participant_cell := record.participant_cell as HBoxContainer
 			var avatar_row := record.avatar_row as HBoxContainer
 			if participant_cell != null:
-				participant_cell.custom_minimum_size.x = 40.0 if _compact else 54.0
+				participant_cell.custom_minimum_size.x = 48.0 if _compact else 66.0
 			if avatar_row != null:
-				avatar_row.add_theme_constant_override("separation", -5)
+				avatar_row.add_theme_constant_override("separation", -7 if _compact else -12)
 				for avatar in avatar_row.get_children():
 					var image := avatar as TextureRect
 					if image != null:
-						image.custom_minimum_size = Vector2(18.0, 26.0) if _compact else Vector2(25.0, 36.0)
+						image.custom_minimum_size = Vector2(34.0, 48.0) if _compact else Vector2(56.0, 78.0)
 			if name_label != null:
-				name_label.add_theme_font_size_override("font_size", 13 if _compact else 18)
+				name_label.add_theme_font_size_override("font_size", 14 if _compact else 20)
 			if members_label != null:
-				members_label.add_theme_font_size_override("font_size", 9 if _compact else 12)
-			for label in [record.previous_label, record.round_score_label, record.total_label]:
-				(label as Label).add_theme_font_size_override("font_size", 14 if _compact else 21)
+				members_label.add_theme_font_size_override("font_size", 9 if _compact else 13)
+			(record.previous_label as Label).add_theme_font_size_override("font_size", 15 if _compact else 22)
+			(record.round_score_label as Label).add_theme_font_size_override("font_size", 15 if _compact else 22)
+			(record.total_label as Label).add_theme_font_size_override("font_size", 15 if _compact else 22)
 	call_deferred("_layout_score_rows")
 
 func _minimum_rows_height() -> float:
 	var row_count := _row_records.size()
-	var compact_header := 22.0 if _compact else 28.0
-	var compact_row := 32.0 if _compact else 46.0
-	var gap := 5.0 if _compact else 9.0
+	var compact_header := 24.0 if _compact else 34.0
+	var compact_row := 54.0 if _compact else 78.0
+	var gap := 6.0 if _compact else 10.0
 	return compact_header + gap * float(row_count + 1) + compact_row * float(row_count)
 
 func _layout_score_rows() -> void:
@@ -246,15 +324,15 @@ func _layout_score_rows() -> void:
 	var height := _rows_root.size.y
 	if width <= 0.0 or height <= 0.0:
 		return
-	var header_height := 22.0 if _compact else 30.0
-	var gap := 5.0 if _compact else 9.0
+	var header_height := 24.0 if _compact else 34.0
+	var gap := 6.0 if _compact else 10.0
 	var row_count := _row_records.size()
 	_header_row.position = Vector2.ZERO
 	_header_row.size = Vector2(width, header_height)
 	if row_count == 0:
 		return
 	var available_row_height := (height - header_height - gap * float(row_count + 1)) / float(row_count)
-	var row_height := clampf(available_row_height, 32.0 if _compact else 46.0, 50.0 if _compact else 66.0)
+	var row_height := clampf(available_row_height, 54.0 if _compact else 78.0, 64.0 if _compact else 94.0)
 	var order := _final_order if _rows_moved else _start_order
 	for index in order.size():
 		var record := order[index]
@@ -317,21 +395,22 @@ func _build_score_row(record: Dictionary) -> void:
 	var row := PanelContainer.new()
 	row.name = "Recipient_%s" % str(record.recipient_id)
 	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var is_leader := int(record.target_index) == 0
 	var row_style := StyleBoxFlat.new()
-	row_style.bg_color = Color("#302a4a")
-	row_style.border_color = Color("#4e436b")
-	row_style.set_border_width_all(1)
-	row_style.set_corner_radius_all(12)
+	row_style.bg_color = Color("#FFF0F0") if is_leader else Color("#FFFFFF")
+	row_style.border_color = BRAND_RED if is_leader else Color("#E2D4E5")
+	row_style.set_border_width_all(2 if is_leader else 1)
+	row_style.set_corner_radius_all(16)
 	row_style.content_margin_left = 10.0
 	row_style.content_margin_right = 10.0
-	row_style.content_margin_top = 1.0
-	row_style.content_margin_bottom = 1.0
+	row_style.content_margin_top = 3.0
+	row_style.content_margin_bottom = 3.0
 	row.add_theme_stylebox_override("panel", row_style)
 	_rows_root.add_child(row)
 
 	var row_content := HBoxContainer.new()
 	row_content.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	row_content.add_theme_constant_override("separation", 8)
+	row_content.add_theme_constant_override("separation", 10)
 	row.add_child(row_content)
 
 	var participant_cell := HBoxContainer.new()
@@ -368,25 +447,27 @@ func _build_score_row(record: Dictionary) -> void:
 	names.name = "Names"
 	names.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	names.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	names.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	names.alignment = BoxContainer.ALIGNMENT_CENTER
 	names.add_theme_constant_override("separation", 0)
 	participant_cell.add_child(names)
-	var name_label := _make_name_label(str(record.display_name), 18, Color.WHITE)
+	var name_label := _make_name_label(str(record.display_name), 20, BRAND_PLUM)
 	name_label.name = "DisplayName"
 	names.add_child(name_label)
-	var members_label := _make_name_label(_member_display_names(member_ids), 12, Color("#d8d3e8"))
+	var members_label := _make_name_label(_member_display_names(member_ids), 13, Color("#765E7B"))
 	members_label.name = "Members"
 	members_label.visible = not members_label.text.is_empty() and members_label.text != str(record.display_name)
 	names.add_child(members_label)
 
-	var previous_label := _make_label(str(record.previous_points), 21, Color("#d8d3e8"))
+	var previous_label := _make_label(str(record.previous_points), 22, Color("#6F5474"))
 	previous_label.name = "PreviousScore"
 	_configure_column(previous_label, _column_ratio(1))
 	row_content.add_child(previous_label)
-	var round_label := _make_label("+0", 21, Color("#64e39a"), true)
+	var round_label := _make_label("+0", 22, Color("#2D8A51"), true)
 	round_label.name = "RoundScore"
 	_configure_column(round_label, _column_ratio(2))
 	row_content.add_child(round_label)
-	var total_label := _make_label(str(record.previous_points), 21, Color("#ffdc73"), true)
+	var total_label := _make_label(str(record.previous_points), 22, BRAND_RED, true)
 	total_label.name = "AccumulatedScore"
 	_configure_column(total_label, _column_ratio(3))
 	row_content.add_child(total_label)
@@ -498,9 +579,9 @@ func _set_animated_score(value: float, record: Dictionary, is_total: bool) -> vo
 	label.text = str(points) if is_total else "+%d" % points
 
 func _row_position(index: int) -> Vector2:
-	var header_height := 22.0 if _compact else 30.0
-	var gap := 5.0 if _compact else 9.0
-	var row_height := 32.0 if _compact else 46.0
+	var header_height := 24.0 if _compact else 34.0
+	var gap := 6.0 if _compact else 10.0
+	var row_height := 54.0 if _compact else 78.0
 	if not _row_records.is_empty():
 		var row := _row_records[0].row as Control
 		if row != null and row.size.y > 0.0:
@@ -590,6 +671,7 @@ func _on_viewport_size_changed() -> void:
 	if not is_inside_tree():
 		return
 	set_anchors_preset(Control.PRESET_TOP_LEFT)
+	queue_redraw()
 	refresh_layout(get_viewport_rect().size)
 
 func _format_round_label() -> String:
