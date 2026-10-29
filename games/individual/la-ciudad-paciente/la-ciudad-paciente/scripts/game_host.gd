@@ -64,7 +64,7 @@ func _on_render_frame_post_draw() -> void:
 	if now - _last_rendered_frame_report_msec < 1000:
 		return
 	_last_rendered_frame_report_msec = now
-	if _android_plugin != null and _android_plugin.has_method("reportRenderedFrame"):
+	if _android_plugin != null:
 		_android_plugin.reportRenderedFrame()
 
 ## Receives the complete platform selection once, then delegates every round to ActivityHost.
