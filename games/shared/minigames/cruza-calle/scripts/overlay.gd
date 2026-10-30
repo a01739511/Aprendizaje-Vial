@@ -18,6 +18,7 @@ const C_CREAM := Color("F7F1FF")
 var _progress_label: Label
 var _progress_bar: ProgressBar
 var _popup_label: Label
+var _popup_tween: Tween
 var _tip_panel: PanelContainer
 var _tip_label: Label
 var _hint: Control
@@ -148,15 +149,17 @@ func _build_popup() -> void:
 ## Mensaje grande que aparece y se desvanece.
 ## text: mensaje; color: color del texto. Complejidad: O(1).
 func popup(text: String, color: Color = Color.WHITE) -> void:
+	if _popup_tween != null and _popup_tween.is_running():
+		_popup_tween.kill()
 	_popup_label.text = text
 	_popup_label.add_theme_color_override("font_color", color)
 	_popup_label.modulate.a = 1.0
 	_popup_label.scale = Vector2(0.6, 0.6)
 	_popup_label.pivot_offset = Vector2(360, 50)
-	var t := create_tween()
-	t.tween_property(_popup_label, "scale", Vector2.ONE, 0.25).set_trans(Tween.TRANS_BACK)
-	t.tween_interval(0.9)
-	t.tween_property(_popup_label, "modulate:a", 0.0, 0.35)
+	_popup_tween = create_tween()
+	_popup_tween.tween_property(_popup_label, "scale", Vector2.ONE, 0.25).set_trans(Tween.TRANS_BACK)
+	_popup_tween.tween_interval(0.9)
+	_popup_tween.tween_property(_popup_label, "modulate:a", 0.0, 0.35)
 
 
 func _build_tip() -> void:

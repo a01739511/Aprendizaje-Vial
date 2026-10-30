@@ -3,6 +3,7 @@ extends Node2D
 const MinigameConnectorType = preload("res://addons/vial_minigame_framework/connector/minigame_connector.gd")
 const RoundContextType = preload("res://addons/vial_minigame_framework/core/models/round_context.gd")
 const IndividualLevelResultType = preload("res://addons/vial_minigame_framework/core/models/individual_level_result.gd")
+const AudioControllerScript = preload("res://minigames/puntos-calma/scripts/audio_controller.gd")
 
 const DESIGN_SIZE := Vector2(1280.0, 720.0)
 
@@ -19,12 +20,19 @@ var _connector: MinigameConnectorType
 var _game_active := false
 var _result_submitted := false
 var _level := 1
+var _audio_controller: Node
 
 func _ready() -> void:
 	_connector = get_node_or_null("Connector") as MinigameConnectorType
 	if _connector == null:
 		push_error("La Ciudad Paciente necesita un MinigameConnector.")
 		return
+	_audio_controller = AudioControllerScript.new()
+	_audio_controller.name = "AudioController"
+	add_child(_audio_controller)
+	player.brake_started.connect(Callable(_audio_controller, "play_brake"))
+	road_events.distraction_spawned.connect(Callable(_audio_controller, "play_distraction_pop"))
+	road_events.distraction_swiped.connect(Callable(_audio_controller, "play_distraction_slide"))
 	_connector.round_context_received.connect(_on_round_context_received)
 	_connector.timer_expired.connect(_on_timer_expired)
 	get_viewport().size_changed.connect(_update_layout)
@@ -47,6 +55,7 @@ func _on_round_context_received(context: RoundContextType) -> void:
 	game_manager.configure_level(_level, expected_opportunities)
 	_game_active = true
 	set_process(true)
+	_audio_controller.call("start_round")
 	road_events.start_run()
 
 func _process(delta: float) -> void:
@@ -103,6 +112,7 @@ func _submit_individual_result() -> void:
 	set_process(false)
 	player.set_input_enabled(false)
 	road_events.stop_run()
+	_audio_controller.call("stop_round")
 	var result := IndividualLevelResultType.new()
 	result.passed = game_manager.score >= game_manager.target_score
 	var receipt = _connector.submit_individual_result(result)

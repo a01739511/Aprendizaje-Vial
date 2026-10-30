@@ -196,17 +196,20 @@ app/src/main/assets/godot/la-ciudad-paciente.pck
 ```
 
 El renderer está configurado en modo Compatibility para evitar la pérdida de
-presentación Vulkan reproducida en el emulador. El PCK mide 32,336,312 bytes y
+presentación Vulkan reproducida en el emulador. El PCK mide 36,247,792 bytes y
 su SHA-256 es
-`088F2771D1A0E17273AA006CCE966AC4C55AFAB6C50ECE32A4A9062C569A5498`.
+`14A10B78A3575D1F8690AF04B3B9C7EEA34A271C29550365CB21483C9E462564`.
 El recap comparte el fondo estampado del podio, amplía los personajes y centra
 verticalmente los nombres en cada fila; el HUD de Puntos de calma muestra el
 puntaje y el multiplicador desde valores numéricos tipados. La meta de Puntos de
 calma se estima al inicio con los obstáculos esperados y una proporción de
-acierto de 85 %, y permanece fija durante la partida. Cruza La Calle configura
-arriba el HUD de vidas del marco, tiene tres vidas, no usa temporizador y aumenta la
-cantidad de calles, carreteras rápidas y densidad de tráfico en sus cinco
-niveles. La entrada del APK debe coincidir en tamaño y SHA-256 con el asset
+acierto de 85 %, y permanece fija durante la partida. La Ciudad Paciente
+reproduce música y tres efectos con el audio compartido habilitado. Cruza La Calle configura
+arriba el HUD de vidas del marco, tiene tres vidas, no usa temporizador y escala
+la distancia a 16, 24, 28, 36 y 40 cruces en total, con 0, 0, 4, 8 y 12
+carreteras rápidas. En sus cinco niveles aumentan la densidad de tráfico, los vehículos
+pesados y los obstáculos de pasto y banqueta. La entrada del APK debe coincidir
+en tamaño y SHA-256 con el asset
 fuente; el PCK se empaqueta sin compresión.
 `assets/minigames/covers/`.
 El podio incluido usa nombres centrados verticalmente y tipografía reducida

@@ -157,12 +157,12 @@ func is_goal(col: int, row_index: int) -> bool:
 ## después, solo el jardín de fondo. Complejidad: O(filas del segmento).
 func _generate_segment() -> void:
 	if _plan_index < _plan.size():
+		var d := current_difficulty()
 		# Pasto entre calles (más descanso en los niveles bajos).
 		if _plan_index > 0:
 			var grass := rng.randi_range(0, 2 if level <= 2 else 1)
 			for i in grass:
-				_make_grass_row(_next_index, true)
-		var d := current_difficulty()
+				_make_grass_row(_next_index, true, d)
 		if _plan[_plan_index] == "highway":
 			_make_highway(d)
 		else:
@@ -177,7 +177,11 @@ func _generate_segment() -> void:
 
 ## Fila de pasto con árboles, arbustos y rocas; garantiza un camino libre.
 ## Complejidad: O(COLS).
-func _make_grass_row(row_index: int, obstacles: bool) -> void:
+func _make_grass_row(row_index: int, obstacles: bool, difficulty: float = -1.0) -> void:
+	var d := difficulty
+	if d < 0.0:
+		d = current_difficulty()
+	var obstacle_chance := lerpf(CFG.GRASS_OBSTACLE_START, CFG.GRASS_OBSTACLE_END, clampf(d, 0.0, 1.0))
 	var r := _new_row(row_index, RowScript.Kind.GRASS)
 	_grass_toggle = not _grass_toggle
 	r.add_ground("grass_a" if _grass_toggle else "grass_b")
@@ -185,7 +189,7 @@ func _make_grass_row(row_index: int, obstacles: bool) -> void:
 	for c in CFG.COLS:
 		var wall := row_index < -2
 		var on_path := _between(c, _path_col, next_path)
-		var put := wall or (obstacles and not on_path and rng.randf() < 0.18 and not (row_index <= 1 and absi(c - CFG.START_COL) <= 1))
+		var put := wall or (obstacles and not on_path and rng.randf() < obstacle_chance and not (row_index <= 1 and absi(c - CFG.START_COL) <= 1))
 		if put:
 			var roll := rng.randf()
 			if roll < 0.55:
@@ -204,7 +208,7 @@ func _make_grass_row(row_index: int, obstacles: bool) -> void:
 ## Fila de banqueta. Puede tener hidrantes/bancas y, en carreteras,
 ## vallas en todas las columnas menos la cebra.
 ## Complejidad: O(COLS).
-func _make_sidewalk(road_above: bool, road_below: bool, group: HighwayScript = null) -> RowScript:
+func _make_sidewalk(road_above: bool, road_below: bool, group: HighwayScript = null, difficulty: float = -1.0) -> RowScript:
 	var r := _new_row(_next_index, RowScript.Kind.SIDEWALK)
 	r.add_ground("sidewalk")
 	if road_above:
@@ -228,9 +232,13 @@ func _make_sidewalk(road_above: bool, road_below: bool, group: HighwayScript = n
 		for c in range(CFG.COLS, CFG.COLS + 5):
 			r.add_obstacle(c, "fence", false)
 	else:
+		var d := difficulty
+		if d < 0.0:
+			d = current_difficulty()
+		var obstacle_chance := lerpf(CFG.SIDEWALK_OBSTACLE_START, CFG.SIDEWALK_OBSTACLE_END, clampf(d, 0.0, 1.0))
 		var next_path := _next_path()
 		for c in CFG.COLS:
-			if not _between(c, _path_col, next_path) and rng.randf() < 0.08:
+			if not _between(c, _path_col, next_path) and rng.randf() < obstacle_chance:
 				r.add_obstacle(c, "hydrant" if rng.randf() < 0.6 else "bench")
 		_decorate_city(r)
 		_path_col = next_path
@@ -247,7 +255,7 @@ func _make_street(d: float) -> void:
 		# Reutiliza la banqueta anterior para no duplicar banquetas.
 		prev.add_edge_mark("curb", 12.0, true, true)
 	else:
-		_make_sidewalk(true, false)
+		_make_sidewalk(true, false, null, d)
 	var lanes := _pick_lane_count(d)
 	var right_lanes := lanes / 2
 	if lanes % 2 == 1 and rng.randf() < 0.5:
@@ -267,7 +275,7 @@ func _make_street(d: float) -> void:
 		if _warm_lanes:
 			r.prewarm_full()
 		_next_index += 1
-	_make_sidewalk(false, true)
+	_make_sidewalk(false, true, null, d)
 
 
 ## Carretera rápida con cebra y semáforo peatonal: banqueta con vallas,
@@ -278,7 +286,7 @@ func _make_highway(d: float) -> void:
 	# La cebra (2 columnas) incluye la columna del camino garantizado.
 	group.crosswalk_col = clampi(_path_col - rng.randi_range(0, 1), 0, CFG.COLS - 2)
 	_path_col = clampi(_path_col, group.crosswalk_col, group.crosswalk_col + 1)
-	_make_sidewalk(true, false, group)
+	_make_sidewalk(true, false, group, d)
 	group.first_lane = _next_index
 	var lane_count := 4
 	for i in lane_count:
@@ -306,11 +314,11 @@ func _make_highway(d: float) -> void:
 		var line := CFG.make_sprite("stop_line", Vector2(r.stop_x + lane_dir * 6.0 - 4.0, -CFG.TILE * 0.5), Vector2.ZERO)
 		line.z_index = -9
 		r.add_child(line)
-		r.setup_lane(lane_dir, _pick_vehicle_kind(d), CFG.HIGHWAY_SPEED_MULT * (1.0 + d * 0.25), 0.85 * lerpf(1.7, 1.0, d))
+		r.setup_lane(lane_dir, _pick_vehicle_kind(d), CFG.HIGHWAY_SPEED_MULT * (1.0 + d * 0.25), 0.85 * lerpf(1.7, CFG.HIGHWAY_DENSITY_END, d))
 		group.lanes.append(r)
 		_next_index += 1
 	group.last_lane = _next_index - 1
-	var top := _make_sidewalk(false, true, group)
+	var top := _make_sidewalk(false, true, group, d)
 	top.add_child(group)
 	group.phase_changed.connect(_on_group_phase)
 	group.start(rng)
@@ -459,9 +467,11 @@ func _pick_lane_count(d: float) -> int:
 func _pick_vehicle_kind(d: float) -> String:
 	var roll := rng.randf()
 	var kind := "carro"
-	if roll < 0.20 + d * 0.15:
+	var truck_limit := 0.20 + d * 0.15
+	var taxi_limit := 0.50 + d * 0.30
+	if roll < truck_limit:
 		kind = "camion"
-	elif roll < 0.50 + d * 0.15:
+	elif roll < taxi_limit:
 		kind = "taxi"
 	return kind
 

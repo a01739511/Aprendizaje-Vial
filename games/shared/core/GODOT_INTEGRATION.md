@@ -72,13 +72,20 @@ Ciudad Paciente en la Escuela de Manejo y `cruza-calle` carga Cruza La Calle
 en G2 (ESCUELA); cada minijuego individual tiene cinco niveles. Ambos usan sus
 escenas propias. `carrera-reacciones` conserva `Tracer.tscn`.
 
+La Ciudad Paciente reproduce música durante la ronda y tres efectos: frenado,
+aparición y deslizamiento de distracciones. El control compartido de audio
+silencia todos los reproductores desde `Master`.
+
 Cruza La Calle usa las tres vidas compartidas del HUD, lo ubica arriba desde el
 inicio y no tiene temporizador.
-La progresión configura de cuatro a diez calles y de cero a tres carreteras
-rápidas. La anchura media de carril aumenta con la dificultad para elevar la
-presión de tráfico sin eliminar los cruces anchos en niveles altos. El PCK
-Android actualizado mide 32,336,312 bytes y su SHA-256 es
-`088f2771d1a0e17273aa006cce966ac4c55afab6c50ece32a4a9062c569a5498`.
+Cada nivel multiplica por cuatro sus tramos: el recorrido tiene 16, 24, 28, 36
+y 40 cruces en total; 0, 0, 4, 8 y 12 son carreteras rápidas con semáforo. Aumentan la
+densidad de tráfico, la proporción de camiones y taxis, y la probabilidad de
+obstáculos en pasto (18–36 %) y banquetas normales (8–22 %). La anchura media de
+carril aumenta con la dificultad para elevar la presión de tráfico sin eliminar
+los cruces anchos en niveles altos. El PCK Android actualizado mide 36,247,792
+bytes y su SHA-256 es
+`14a10b78a3575d1f8690af04b3b9c7eea34a271c29550365cb21483c9e462564`.
 
 ## Trazador
 

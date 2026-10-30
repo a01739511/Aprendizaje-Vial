@@ -2,6 +2,8 @@
 extends Node2D
 
 signal event_spawned(event_type: String)
+signal distraction_spawned
+signal distraction_swiped
 
 @onready var player = get_parent().get_node("Player")
 
@@ -274,11 +276,13 @@ func spawn_distraction():
 	active_distractions.append(distraction)
 	occupied_distraction_slots.append(slot_index)
 	distraction.distraction_finished.connect(_on_distraction_finished.bind(distraction, slot_index))
+	distraction.swiped_away.connect(_on_distraction_swiped)
 
 	distraction_elapsed = 0.0
 	distraction_interval = randf_range(distraction_interval_min, distraction_interval_max)
 
 	distraction.activate()
+	distraction_spawned.emit()
 
 	print("Generada: distracción")
 
@@ -289,6 +293,10 @@ func _on_distraction_finished(distraction: Node2D, slot_index: int):
 	distraction_elapsed = 0.0
 
 	print("RoadEvents: distracción terminada")
+
+
+func _on_distraction_swiped() -> void:
+	distraction_swiped.emit()
 
 
 func get_swipe_target(screen_position: Vector2) -> Node2D:

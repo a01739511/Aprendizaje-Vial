@@ -1,6 +1,8 @@
 
 extends ColorRect
 
+signal brake_started
+
 var speed := 300.0
 
 var normal_speed := 300.0
@@ -33,6 +35,8 @@ func set_input_enabled(enabled: bool) -> void:
 
 
 func brake():
+	if not is_braking:
+		brake_started.emit()
 	is_braking = true
 
 	if crosswalk_active:

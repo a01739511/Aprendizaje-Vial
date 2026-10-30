@@ -1,6 +1,7 @@
 extends Node2D
 
 signal distraction_finished
+signal swiped_away
 
 enum DistractionSide {
 	LEFT,
@@ -144,6 +145,7 @@ func check_swipe(end_position: Vector2):
 func remove_distraction():
 	print("Distracción eliminada correctamente")
 	game_manager.register_distraction(distraction_time)
+	swiped_away.emit()
 	distraction_finished.emit()
 	queue_free()
 

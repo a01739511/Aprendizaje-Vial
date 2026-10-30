@@ -31,11 +31,21 @@ const SPAWN_RIGHT := 1600.0
 
 # Densidad de tráfico: factor alto = vehículos más espaciados.
 const DENSITY_START := 3.4
-const DENSITY_END := 0.9
+const DENSITY_END := 0.65
 
-# Niveles 1 a 5: cuántas calles hay antes de llegar a la escuela, cuántas de
-# ellas son carreteras rápidas con semáforo y el rango de dificultad (0..1)
-# que se recorre del inicio a la escuela.
+# La cantidad de obstáculos de piso también progresa con la dificultad.
+const GRASS_OBSTACLE_START := 0.18
+const GRASS_OBSTACLE_END := 0.36
+const SIDEWALK_OBSTACLE_START := 0.08
+const SIDEWALK_OBSTACLE_END := 0.22
+const HIGHWAY_DENSITY_END := 0.75
+
+# Multiplica por cuatro los segmentos y conserva la proporción de carreteras.
+const DISTANCE_MULTIPLIER := 4
+
+# Niveles 1 a 5: calles base antes de llegar a la escuela, carreteras rápidas
+# base y rango de dificultad (0..1) que se recorre hasta la meta. level_data()
+# multiplica ambas cantidades de segmentos por DISTANCE_MULTIPLIER.
 const LEVELS := {
 	1: {"streets": 4, "highways": 0, "difficulty": Vector2(0.00, 0.15)},
 	2: {"streets": 6, "highways": 0, "difficulty": Vector2(0.10, 0.35)},
@@ -95,7 +105,12 @@ static var _font: FontVariation = null
 
 ## Parámetros del nivel (1..5). Complejidad: O(1).
 static func level_data(level: int) -> Dictionary:
-	return LEVELS[clampi(level, 1, 5)]
+	var base: Dictionary = LEVELS[clampi(level, 1, 5)]
+	return {
+		"streets": int(base["streets"]) * DISTANCE_MULTIPLIER,
+		"highways": int(base["highways"]) * DISTANCE_MULTIPLIER,
+		"difficulty": base["difficulty"],
+	}
 
 
 ## Devuelve (y guarda en caché) la textura SVG con el nombre indicado.

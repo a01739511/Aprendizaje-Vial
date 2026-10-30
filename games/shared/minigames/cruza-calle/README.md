@@ -14,8 +14,10 @@ carreteras rápidas con cebra y semáforo peatonal, hasta llegar a la escuela.
 - Sin temporizador. Al llegar a la puerta de la escuela se entrega
   `IndividualLevelResult.passed = true`; el marco muestra "Nivel aprobado" y
   el botón para regresar al mapa del modo individual.
-- El nivel (1 a 5) define cuántas calles hay antes de la escuela, cuántas son
-  carreteras rápidas con semáforo y la densidad/velocidad del tráfico
+- El nivel (1 a 5) cuadruplica la distancia: genera 16, 24, 28, 36 y 40 cruces
+  en total; 0, 0, 4, 8 y 12 son carreteras rápidas con semáforo. La densidad
+  del tráfico, la proporción de camiones y taxis y los
+  obstáculos de pasto y banqueta aumentan con la dificultad
   (`scripts/config.gd`, constante `LEVELS`). La semilla de la actividad hace
   reproducible el recorrido.
 - El minijuego es dueño de sus efectos de sonido (`scripts/sfx.gd`) y los
