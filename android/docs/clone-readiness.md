@@ -1,5 +1,10 @@
 # Checkpoint Android 1 para clonación iOS
 
+> Histórico: este checkpoint describe el estado registrado el 2026-10-01.
+> La integración actual de Godot y los minijuegos se documenta en
+> [`godot-boundary.md`](godot-boundary.md); esta guía no describe el estado
+> actual del runtime.
+
 ## Estado
 
 Este documento fija el comportamiento de Android que debe clonarse en la

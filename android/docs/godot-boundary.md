@@ -137,15 +137,18 @@ valida cada juego antes de inicializar Godot; GameHost repite la validación
 antes de abrir ActivityHost. Resolver el registro no instancia escenas.
 
 Memorama carga su escena real desde `res://minigames/memorama/scenes/Main.tscn`.
-Carrera de Reacciones y los dos `gameId` individuales de lugares todavía
-apuntan a `Tracer.tscn`. Cada START de copa incluye la lista seleccionada
-completa y GameHost crea en ese orden las definiciones que consume
-ActivityHost.
+La Ciudad Paciente (`puntos-calma`) carga
+`res://minigames/puntos-calma/scenes/Main.tscn`; Cruza La Calle
+(`cruza-calle`, lugar G2 ESCUELA) carga
+`res://minigames/cruza-calle/scenes/Main.tscn`. Ambos minijuegos individuales
+ofrecen cinco niveles. Carrera de Reacciones conserva `Tracer.tscn` como escena
+temporal. Cada START de copa incluye la lista seleccionada completa y GameHost
+crea en ese orden las definiciones que consume ActivityHost.
 Android muestra directamente la superficie Godot y conserva la navegación.
 
 ## Integración con el Framework Godot
 
-El paquete fuente es Godot Framework 1.1.0-alpha.1. Se instala como add-on
+El paquete fuente es Godot Framework 1.4.0-alpha.35. Se instala como add-on
 completo en el proyecto Godot empaquetado. Su ActivityHost conserva marcador,
 recapitulaciones y podio; cada escena recibe level, difficulty, seed, place_id,
 jugadores y destinatarios por RoundContext.
@@ -182,8 +185,9 @@ El bridge declara `--main-pack res://godot/la-ciudad-paciente.pck` y
 interno. El script
 `games/shared/core/build_godot_pack.ps1` exporta en una ruta de preparación,
 valida la cabecera `GDPC` y después actualiza el asset consumido por Android.
-El paquete incluye GameHost, Tracer, Memorama, el add-on 1.1.0-alpha.1 y sus
-escenas compartidas; excluye los recursos bajo `tests/`.
+El paquete incluye GameHost, Tracer, Memorama, La Ciudad Paciente, Cruza La
+Calle, el add-on 1.4.0-alpha.35 y sus escenas compartidas; excluye los recursos
+bajo `tests/`.
 
 El asset fuente incluido en Android es:
 
@@ -192,17 +196,18 @@ app/src/main/assets/godot/la-ciudad-paciente.pck
 ```
 
 El renderer está configurado en modo Compatibility para evitar la pérdida de
-presentación Vulkan reproducida en el emulador. El PCK mide 30,528,784 bytes y
+presentación Vulkan reproducida en el emulador. El PCK mide 32,336,312 bytes y
 su SHA-256 es
-`4445EFA4FB4C4430A8200EEEA74F312BA3F644860DC057F4908CF218D5ABEAFE`.
+`088F2771D1A0E17273AA006CCE966AC4C55AFAB6C50ECE32A4A9062C569A5498`.
 El recap comparte el fondo estampado del podio, amplía los personajes y centra
 verticalmente los nombres en cada fila; el HUD de Puntos de calma muestra el
 puntaje y el multiplicador desde valores numéricos tipados. La meta de Puntos de
 calma se estima al inicio con los obstáculos esperados y una proporción de
-acierto de 85 %, y permanece fija durante la partida. La entrada del APK
-coincide en tamaño y SHA-256 con el asset fuente; los 30,528,784 bytes almacenados
-confirman que el PCK va sin compresión. El APK
-contiene el catálogo compartido y la portada importada de Memorama en
+acierto de 85 %, y permanece fija durante la partida. Cruza La Calle configura
+arriba el HUD de vidas del marco, tiene tres vidas, no usa temporizador y aumenta la
+cantidad de calles, carreteras rápidas y densidad de tráfico en sus cinco
+niveles. La entrada del APK debe coincidir en tamaño y SHA-256 con el asset
+fuente; el PCK se empaqueta sin compresión.
 `assets/minigames/covers/`.
 El podio incluido usa nombres centrados verticalmente y tipografía reducida
 para mostrar más longitud sin invadir el marco.

@@ -45,7 +45,17 @@ class GodotHostActivityLifecycleIntegrationTest {
         val results = mutableListOf<GameResult>()
         val host = GodotGameHostProcess.obtain(
             registry = GodotGameRegistry(
-                listOf(GodotSceneRegistration("tracer", "res://scenes/Tracer.tscn"))
+                listOf(
+                    GodotSceneRegistration(
+                        gameId = "tracer",
+                        scenePath = "res://scenes/Tracer.tscn",
+                        cupEnabled = false,
+                        individualEnabled = true,
+                        minPlayers = 1,
+                        maxPlayers = 1,
+                        supportsTeams = false
+                    )
+                )
             ),
             engine = engine,
             onResult = results::add

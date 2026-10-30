@@ -185,12 +185,13 @@ proceso y un PCK separado; no inicializa motor en mapa, popup ni selector.
 - `GodotGameHost.releaseActiveSession()` es idempotente: una salida libera la
   sesión y la superficie una sola vez, y una recomposición o disposición
   posterior no vuelve a liberar una sesión ya terminada.
-- Memorama carga su escena real desde el catálogo compartido. Carrera de
-  Reacciones y los dos juegos individuales de lugares siguen apuntando al
+- Memorama carga su escena real desde el catálogo compartido. La Ciudad
+  Paciente (`puntos-calma`) y Cruza La Calle (`cruza-calle`, lugar G2 ESCUELA)
+  cargan sus escenas individuales reales; Carrera de Reacciones conserva el
   Tracer provisional. `import_godot_minigame.ps1` actualiza el catálogo
   canónico, la copia en el PCK y el asset leído por Android; no exige cambios de
   Kotlin ni del GameHost para cada paquete nuevo. El PCK usa Framework
-  1.1.0-alpha.1 y la exportación valida la cabecera GDPC antes de actualizar el
+  1.4.0-alpha.35 y la exportación valida la cabecera GDPC antes de actualizar el
   asset Android.
 - El paquete consumido por Android es
   `app/src/main/assets/godot/la-ciudad-paciente.pck`, mediante

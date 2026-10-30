@@ -55,7 +55,7 @@ class AcceptanceMatrixTests(unittest.TestCase):
         )
         self.assertIn("GameplayTemporaryExitNavigationContractTest.kt", row[2])
         self.assertIn("testIndividualLevelSelectionHostsGameplayAndTemporaryExitPreservesSessionWithoutProgress", row[4])
-        self.assertIn("IndividualGameplayPlaceholderView.swift", row[5])
+        self.assertIn("GodotGameplayHost.swift", row[5])
         self.assertIn("AppComposition.swift", row[5])
         self.assertIn("[", row[6])
         self.assertIn("aceptación física", row[7])

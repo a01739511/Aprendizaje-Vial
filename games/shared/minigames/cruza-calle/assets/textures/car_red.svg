@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="128" height="84" viewBox="0 0 128 84">
+<defs><linearGradient id="body" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FF7A86"/><stop offset="1" stop-color="#E53A4A"/></linearGradient><linearGradient id="glass" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#BFE3FF"/><stop offset="0.55" stop-color="#7FB2F0"/><stop offset="1" stop-color="#5B7FD6"/></linearGradient><radialGradient id="hub" cx="0.4" cy="0.35" r="0.7"><stop offset="0" stop-color="#F2EFF7"/><stop offset="1" stop-color="#9C95AC"/></radialGradient><radialGradient id="glow" cx="0.5" cy="0.5" r="0.5"><stop offset="0" stop-color="#FFF6C2" stop-opacity="0.9"/><stop offset="1" stop-color="#FFE38A" stop-opacity="0"/></radialGradient></defs>
+
+<ellipse cx="64" cy="78" rx="56" ry="6" fill="#1E0F33" opacity="0.3"/>
+<path d="M10,62 Q6,40 22,38 L36,36 Q44,12 70,12 Q94,12 100,36 L112,40 Q124,44 122,62 Q122,70 114,70 L16,70 Q10,70 10,62 Z" fill="url(#body)" stroke="#9E1F2E" stroke-width="3" stroke-linejoin="round"/>
+<path d="M42,36 Q48,18 66,18 L66,36 Z" fill="url(#glass)" stroke="#9E1F2E" stroke-width="2.5" stroke-linejoin="round"/>
+<path d="M72,18 Q90,18 95,36 L72,36 Z" fill="url(#glass)" stroke="#9E1F2E" stroke-width="2.5" stroke-linejoin="round"/>
+<path d="M48,32 L56,22" stroke="#ffffff" stroke-width="3" stroke-linecap="round" opacity="0.7"/>
+<path d="M78,30 L84,22" stroke="#ffffff" stroke-width="3" stroke-linecap="round" opacity="0.6"/>
+<path d="M20,44 Q60,40 116,46" stroke="#ffffff" stroke-width="3.5" stroke-linecap="round" fill="none" opacity="0.35"/>
+<path d="M68,38 V64" stroke="#9E1F2E" stroke-width="2" opacity="0.5"/>
+<rect x="60" y="46" width="8" height="3" rx="1.5" fill="#9E1F2E" opacity="0.6"/>
+<circle cx="118" cy="52" r="10" fill="url(#glow)"/>
+<ellipse cx="117" cy="52" rx="4" ry="5" fill="#FFF6C2" stroke="#9E1F2E" stroke-width="1.5"/>
+<rect x="9" y="48" width="5" height="8" rx="2" fill="#FF4D6A"/>
+<rect x="8" y="62" width="114" height="6" rx="3" fill="#9E1F2E" opacity="0.35"/>
+
+<circle cx="34" cy="70" r="11" fill="#2A2533"/><circle cx="34" cy="70" r="5.7" fill="url(#hub)"/><circle cx="32" cy="68" r="2.0" fill="#ffffff" opacity="0.7"/><circle cx="96" cy="70" r="11" fill="#2A2533"/><circle cx="96" cy="70" r="5.7" fill="url(#hub)"/><circle cx="94" cy="68" r="2.0" fill="#ffffff" opacity="0.7"/>
+
+
+</svg>

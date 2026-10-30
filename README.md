@@ -19,14 +19,19 @@ Aprendizaje-Vial/
 │   ├── settings.gradle.kts
 │   └── gradlew[.bat]
 ├── ios/                     # Raíz exclusiva del proyecto Xcode/SwiftUI
-│   └── README.md            # Guía hasta que exista el proyecto Xcode
+│   ├── Aprendizaje Vial/    # App SwiftUI, runtime Godot y pruebas
+│   └── docs/                # Contratos, integración, pruebas y trazabilidad
+├── games/                   # Fuente y paquetes de gameplay Godot
+│   ├── shared/minigames/    # Paquetes fuente canónicos
+│   └── individual/          # Proyecto Godot que consume los paquetes
+├── Godot/                   # Framework y proyectos de referencia
 ├── .github/                 # Automatización del repositorio
 ├── .gitignore
 ├── .gitattributes
 └── README.md
 ```
 
-Android e iOS no comparten UI ni archivos de build. Cualquier motor, regla de juego, contrato o asset que realmente sea multiplataforma podrá vivir en una futura carpeta `shared/`; no se crea esa capa hasta que exista una implementación real que deba compartirse.
+Android e iOS no comparten UI ni archivos de build. El gameplay multiplataforma vive en `games/` y se empaqueta en el PCK Godot. Android consume ese PCK directamente; el build iOS prepara una copia con su puente de protocolo, sin modificar el asset Android.
 
 ## Regla de Git
 
@@ -73,11 +78,11 @@ Abrir `android/` en Android Studio, no la raíz del repositorio. Ejecutar desde 
 .\gradlew.bat assembleDebug
 ```
 
-Estado actual: interfaz inicial, navegación principal, pantalla de ruta individual, configuración multijugador, tienda e intro animada. El motor gráfico y la lógica completa de juego todavía están por implementar.
+Estado actual: app nativa Compose con navegación individual y multijugador, y runtime Godot 4.7.2. Los lugares individuales G2 (ESCUELA) y G9 (Escuela de manejo) ejecutan `cruza-calle` y `puntos-calma`, respectivamente. La guía de catálogo y ciclo de vida está en `android/docs/godot-boundary.md`.
 
 ## iOS
 
-La implementación iOS aún no comenzó. Su proyecto Xcode deberá crearse dentro de `ios/`; no debe introducir archivos Gradle ni modificar `android/` salvo que exista una decisión multiplataforma documentada.
+El cliente iOS nativo SwiftUI está en `ios/Aprendizaje Vial/` y usa el mismo gameplay Godot, preparado durante el build de Xcode. Requiere macOS, Xcode y Godot 4.7.2 con sus export templates. Su navegación y presentación nativas permanecen independientes de Android.
 
 ## Higiene
 

@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="80" height="110" viewBox="0 0 80 110">
+<defs><linearGradient id="trunk" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#9A673A"/><stop offset="1" stop-color="#6E4526"/></linearGradient><radialGradient id="leaf" cx="0.35" cy="0.3" r="0.75"><stop offset="0" stop-color="#BDEB8C"/><stop offset="0.55" stop-color="#6DC350"/><stop offset="1" stop-color="#3F9A3A"/></radialGradient></defs>
+
+<ellipse cx="41" cy="100" rx="26" ry="7" fill="#1E0F33" opacity="0.28"/>
+<path d="M36,100 L38,64 L30,52 M38,70 L48,56 M42,100 L40,64" stroke="#6E4526" stroke-width="7" stroke-linecap="round" fill="none"/>
+<path d="M33,100 Q39,72 38,60 L44,60 Q42,76 47,100 Z" fill="url(#trunk)"/>
+<ellipse cx="30" cy="100" rx="8" ry="3.5" fill="#4E8F3A"/><ellipse cx="50" cy="100" rx="8" ry="3.5" fill="#4E8F3A"/>
+<circle cx="40" cy="38" r="28" fill="url(#leaf)" stroke="#2F7A36" stroke-width="3"/>
+<circle cx="22" cy="48" r="14" fill="url(#leaf)" stroke="#2F7A36" stroke-width="3"/>
+<circle cx="58" cy="46" r="14" fill="url(#leaf)" stroke="#2F7A36" stroke-width="3"/>
+<circle cx="40" cy="40" r="24" fill="url(#leaf)"/>
+<ellipse cx="30" cy="24" rx="10" ry="6" fill="#ffffff" opacity="0.30" transform="rotate(-25 30 24)"/>
+<circle cx="50" cy="30" r="5" fill="#ffffff" opacity="0.14"/>
+
+</svg>

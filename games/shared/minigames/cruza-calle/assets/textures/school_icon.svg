@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64">
+<defs><linearGradient id="brick" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#F6A27A"/><stop offset="1" stop-color="#D9623A"/></linearGradient><linearGradient id="roof" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#B98CF0"/><stop offset="1" stop-color="#7436C0"/></linearGradient><linearGradient id="glass" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#D6F1FF"/><stop offset="1" stop-color="#6FA8E0"/></linearGradient><linearGradient id="door" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#B5763F"/><stop offset="1" stop-color="#7E4A22"/></linearGradient><linearGradient id="steps" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#EDE6F3"/><stop offset="1" stop-color="#C9BFD6"/></linearGradient><linearGradient id="tower" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFB894"/><stop offset="1" stop-color="#E77A4E"/></linearGradient><radialGradient id="clock" cx="0.4" cy="0.35" r="0.7"><stop offset="0" stop-color="#FFFFFF"/><stop offset="1" stop-color="#E9E2F2"/></radialGradient></defs>
+
+<path d="M6,26 L32,8 L58,26 Z" fill="url(#roof)" stroke="#4A1F80" stroke-width="3" stroke-linejoin="round"/>
+<rect x="10" y="26" width="44" height="32" rx="4" fill="url(#brick)" stroke="#8A2B1F" stroke-width="3"/>
+<path d="M26,58 V44 Q26,38 32,38 Q38,38 38,44 V58 Z" fill="url(#door)" stroke="#5E3416" stroke-width="2"/>
+<rect x="15" y="31" width="8" height="8" rx="2" fill="url(#glass)"/><rect x="41" y="31" width="8" height="8" rx="2" fill="url(#glass)"/>
+<circle cx="32" cy="20" r="4" fill="url(#clock)" stroke="#4A1F80" stroke-width="1.5"/>
+
+</svg>

@@ -64,6 +64,32 @@
       "min_players": 1,
       "max_players": 1,
       "team_mode_enabled": false
+    },
+    {
+      "id": "cruza-calle",
+      "title": "Cruza la Calle",
+      "accent_argb": "FF9A5CE6",
+      "artwork_key": "minigame_cruza_calle",
+      "artwork_resource_name": "cruza-calle",
+      "artwork_asset_path": "minigames/covers/cruza-calle.png",
+      "scene_path": "res://minigames/cruza-calle/scenes/Main.tscn",
+      "cup_enabled": false,
+      "individual_enabled": true,
+      "uses_turns": false,
+      "home_edge": "RIGHT",
+      "audio_toggle_edge": "RIGHT",
+      "status_hud_edge": "TOP",
+      "shared_components": [
+        "status_hud"
+      ],
+      "uses_development_notifications": false,
+      "uses_lives": true,
+      "starting_lives": 3,
+      "uses_timer": false,
+      "timer_duration_seconds": 60.0,
+      "min_players": 1,
+      "max_players": 1,
+      "team_mode_enabled": false
     }
   ]
 }

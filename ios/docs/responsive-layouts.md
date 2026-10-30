@@ -21,4 +21,4 @@ Las políticas geométricas son XCTest y los recorridos que dependen de accesibi
 
 Referencias: [políticas de layout](<../Aprendizaje Vial/Aprendizaje Vial/AppComposition.swift>), [transformación de viewport](<../Aprendizaje Vial/Aprendizaje Vial/IndividualMapViewportTransform.swift>), [puente de gestos nativo](<../Aprendizaje Vial/Aprendizaje Vial/IndividualMapGestureSurface.swift>) y [configuración de app](<../Aprendizaje Vial Tests/AppConfigurationTests.swift>). Ver también [aceptación manual](manual-acceptance.md).
 
-La comparación visual Android/iOS de los cambios recientes usa Android de `origin/main` (`cf1a1dee8cc3764f76c756071ecf920c346790ee`) y capturas de iPhone 17 Pro/iPad Pro de 13 pulgadas: [informe comparativo](../../../Aprendizaje-Vial-Comparativa-2026-10-19/Comparativa.md).
+La comparación visual Android/iOS de los cambios del 19 de octubre de 2026 se registró en un informe externo que no está incluido en este checkout.

@@ -63,6 +63,11 @@ $audioToggleEdge = $audioToggleEdge.Trim().ToUpperInvariant()
 if ($audioToggleEdge -notin @("TOP", "RIGHT", "BOTTOM", "LEFT")) {
     throw "audio_toggle_edge must be TOP, RIGHT, BOTTOM, or LEFT."
 }
+$statusHudEdge = if ($null -ne $manifest.status_hud_edge) { [string]$manifest.status_hud_edge } else { "BOTTOM" }
+$statusHudEdge = $statusHudEdge.Trim().ToUpperInvariant()
+if ($statusHudEdge -notin @("TOP", "BOTTOM")) {
+    throw "status_hud_edge must be TOP or BOTTOM."
+}
 $sharedComponents = if ($null -ne $manifest.shared_components) { @($manifest.shared_components) } else { @() }
 $allowedSharedComponents = @("player_cards", "corner_actions", "reward_characters", "status_hud")
 foreach ($component in $sharedComponents) {
@@ -159,6 +164,7 @@ $entry = [ordered]@{
     uses_turns = [bool]$manifest.uses_turns
     home_edge = $homeEdge
     audio_toggle_edge = $audioToggleEdge
+    status_hud_edge = $statusHudEdge
     shared_components = [object[]]$sharedComponents
     uses_development_notifications = if ($null -ne $manifest.uses_development_notifications) { [bool]$manifest.uses_development_notifications } else { $false }
     uses_lives = $usesLives

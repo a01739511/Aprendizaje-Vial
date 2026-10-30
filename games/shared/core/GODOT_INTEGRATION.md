@@ -52,12 +52,12 @@ El importador valida e instala la escena y los assets en el proyecto Godot,
 actualiza el catálogo compartido que consumen Godot y Android, y copia la
 portada al asset catalog de Android. La lista de selección y el registro de
 escenas se obtienen de ese catálogo. El manifest declara los flujos, el rango de
-jugadores, si el juego acepta equipos y el borde del control compartido de
-silencio (`audio_toggle_edge`: `TOP`, `RIGHT`, `BOTTOM` o `LEFT`). También puede
-declarar vidas y timer (`uses_lives`, `starting_lives`, `uses_timer` y
-`timer_duration_seconds`), recursos que el Host comparte con la escena. Android ajusta
-el selector a las capacidades del juego y ambos hosts rechazan configuraciones
-no compatibles. Los
+jugadores, si el juego acepta equipos y los bordes de los controles compartidos:
+`audio_toggle_edge` acepta `TOP`, `RIGHT`, `BOTTOM` o `LEFT`, y
+`status_hud_edge` acepta `TOP` o `BOTTOM`. También puede declarar vidas y timer
+(`uses_lives`, `starting_lives`, `uses_timer` y `timer_duration_seconds`), recursos
+que el Host comparte con la escena. Android ajusta el selector a las capacidades
+del juego y ambos hosts rechazan configuraciones no compatibles. Los
 desarrolladores no editan Kotlin ni `scripts/game_host.gd` al incorporar cada
 minijuego.
 
@@ -68,8 +68,17 @@ ID existente usa `-UpdateExisting`.
 ## Juegos en el paquete actual
 
 `memorama` carga su escena desde el paquete importado. `puntos-calma` carga La
-Ciudad Paciente en la Escuela de Manejo y sus cinco niveles comparten la misma
-escena; `carrera-reacciones` y `cruza-calle` conservan `Tracer.tscn`.
+Ciudad Paciente en la Escuela de Manejo y `cruza-calle` carga Cruza La Calle
+en G2 (ESCUELA); cada minijuego individual tiene cinco niveles. Ambos usan sus
+escenas propias. `carrera-reacciones` conserva `Tracer.tscn`.
+
+Cruza La Calle usa las tres vidas compartidas del HUD, lo ubica arriba desde el
+inicio y no tiene temporizador.
+La progresión configura de cuatro a diez calles y de cero a tres carreteras
+rápidas. La anchura media de carril aumenta con la dificultad para elevar la
+presión de tráfico sin eliminar los cruces anchos en niveles altos. El PCK
+Android actualizado mide 32,336,312 bytes y su SHA-256 es
+`088f2771d1a0e17273aa006cce966ac4c55afab6c50ece32a4a9062c569a5498`.
 
 ## Trazador
 
