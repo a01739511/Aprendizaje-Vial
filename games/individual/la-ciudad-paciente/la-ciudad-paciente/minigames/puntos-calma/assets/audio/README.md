@@ -1,17 +1,17 @@
 # Audio de La Ciudad Paciente
 
-Los cuatro archivos fueron entregados para este minijuego. Se eliminaron sus
-extremos silenciosos conservando márgenes cortos de seguridad para que ningún
-ataque ni cola audible quede cortado. La música conserva los cuadros MP3
-originales; los efectos se decodificaron a WAV PCM de 16 bits para permitir un
-recorte preciso sin otra compresión con pérdida.
+Los cuatro archivos fueron entregados para este minijuego. Se eliminaron los
+extremos silenciosos de los efectos conservando márgenes cortos de seguridad
+para que ningún ataque ni cola audible quede cortado. Los tres efectos se
+empaquetan en MP3 junto con la música para usar el mismo formato de audio en
+Android e iOS.
 
-| Recurso | Archivo de origen | Recorte | Nivel medido | Ganancia del reproductor |
+| Recurso | Formato | Archivo de origen | Recorte | Nivel medido | Ganancia del reproductor |
 |---|---|---:|---:|---:|
-| Música | `la-ciudad-paciente-musica.mp3.mpeg` | 0,27–115,35 s | -11,5 LUFS | -14,5 dB |
-| Frenado | `car_brake.mp3.mpeg` | 0–5,64 s | -9,8 LUFS | -8,2 dB |
-| Notificación | `pop_distracion.mp3.mpeg` | 0,21–0,42 s | -18,2 LUFS | +0,2 dB |
-| Deslizar distracción | `slide_distraction.mp3.mpeg` | 0,48–0,75 s | -12,5 LUFS | -5,5 dB |
+| Música | MP3 | `la-ciudad-paciente-musica.mp3.mpeg` | 0,27–115,35 s | -11,5 LUFS | -14,5 dB |
+| Frenado | MP3 | `car_brake.mp3.mpeg` | 0–5,64 s | -9,8 LUFS | -8,2 dB |
+| Notificación | MP3 | `pop_distracion.mp3.mpeg` | 0,21–0,42 s | -18,2 LUFS | +0,2 dB |
+| Deslizar distracción | MP3 | `slide_distraction.mp3.mpeg` | 0,48–0,75 s | -12,5 LUFS | -5,5 dB |
 
 El bus `CiudadPaciente` aplica la misma ganancia de mezcla de Memorama
 (+13,9 dB) y el mismo techo del limitador (-1 dB). La música queda en torno a

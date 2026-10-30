@@ -83,9 +83,9 @@ y 40 cruces en total; 0, 0, 4, 8 y 12 son carreteras rápidas con semáforo. Aum
 densidad de tráfico, la proporción de camiones y taxis, y la probabilidad de
 obstáculos en pasto (18–36 %) y banquetas normales (8–22 %). La anchura media de
 carril aumenta con la dificultad para elevar la presión de tráfico sin eliminar
-los cruces anchos en niveles altos. El PCK Android actualizado mide 36,247,792
+los cruces anchos en niveles altos. El PCK Android actualizado mide 36,135,072
 bytes y su SHA-256 es
-`14a10b78a3575d1f8690af04b3b9c7eea34a271c29550365cb21483c9e462564`.
+`b518ded75de507503e214e08e880ea56cb37036d96bf90fe8c37dd1e0c45c96b`.
 
 ## Trazador
 
