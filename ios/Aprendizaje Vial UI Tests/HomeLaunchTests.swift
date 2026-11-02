@@ -606,21 +606,21 @@ final class HomeLaunchTests: XCTestCase {
         XCUIDevice.shared.orientation = .landscapeLeft
 
         let app = XCUIApplication()
-        app.launchArguments = ["--use-test-dependencies"]
+        app.launchArguments = ["--use-test-dependencies", "--capture-interface-orientation"]
         app.launch()
 
         XCTAssertTrue(app.buttons["Individual"].waitForExistence(timeout: 5))
         XCTAssertTrue(app.wait(for: .runningForeground, timeout: 2))
+        let interfaceOrientation = orientationProbe("ios.orientation.interface", in: app)
+        XCTAssertTrue(interfaceOrientation.waitForExistence(timeout: 3))
+        let landscapeOrientation = interfaceOrientation.label
+        XCTAssertTrue(["landscapeLeft", "landscapeRight"].contains(landscapeOrientation))
 
         XCUIDevice.shared.orientation = .portrait
 
         let window = app.windows.firstMatch
         XCTAssertTrue(window.waitForExistence(timeout: 2))
-        XCTAssertGreaterThan(
-            window.frame.width,
-            window.frame.height,
-            "The app window should remain landscape after portrait is requested."
-        )
+        waitForLabel(interfaceOrientation, toEqual: landscapeOrientation, timeout: 10)
 
         let titles = ["Individual", "Multijugador", "Información, Fundación ADO", "Música"]
         let actions = titles.map { app.buttons[$0] }
@@ -637,6 +637,30 @@ final class HomeLaunchTests: XCTestCase {
         for (title, action) in zip(titles, actions) {
             XCTAssertTrue(action.isHittable, "The \(title) HOME action should remain hittable after portrait is requested.")
         }
+    }
+
+    func testHomeRequestsLandscapeWhenDeviceStartsPortrait() {
+        XCUIDevice.shared.orientation = .portrait
+
+        let app = XCUIApplication()
+        app.launchArguments = ["--use-test-dependencies", "--capture-interface-orientation"]
+        app.launch()
+
+        XCTAssertTrue(app.buttons["Individual"].waitForExistence(timeout: 10))
+        let interfaceOrientation = orientationProbe("ios.orientation.interface", in: app)
+        let rootPolicy = orientationProbe("ios.orientation.rootPolicy", in: app)
+        XCTAssertTrue(interfaceOrientation.waitForExistence(timeout: 3))
+        XCTAssertTrue(rootPolicy.waitForExistence(timeout: 3))
+        waitForLabel(rootPolicy, containing: "auto=true left=true right=true", timeout: 10)
+        let orientationDeadline = ProcessInfo.processInfo.systemUptime + 5
+        while !["landscapeLeft", "landscapeRight"].contains(interfaceOrientation.label),
+              ProcessInfo.processInfo.systemUptime < orientationDeadline {
+            RunLoop.current.run(until: Date(timeIntervalSinceNow: 0.1))
+        }
+        XCTAssertTrue(
+            ["landscapeLeft", "landscapeRight"].contains(interfaceOrientation.label),
+            "The app must open in landscape; the scene reported \(interfaceOrientation.label), policy \(rootPolicy.label)."
+        )
     }
 
     func testBackFromIndividualMapReturnsToHome() {
@@ -946,17 +970,14 @@ final class HomeLaunchTests: XCTestCase {
             orientationBeforeGodot,
             "Mounting Godot must keep the same landscape direction while the device stays still."
         )
-        XCTAssertGreaterThan(app.windows.firstMatch.frame.width, app.windows.firstMatch.frame.height)
 
         XCUIDevice.shared.orientation = halfTurnDeviceOrientation
         waitForLabel(rootPolicy, containing: "device=\(halfTurnDeviceLabel)", timeout: 10)
         waitForLabel(interfaceOrientation, toEqual: halfTurnInterfaceLabel, timeout: 15)
-        XCTAssertGreaterThan(app.windows.firstMatch.frame.width, app.windows.firstMatch.frame.height)
 
         XCUIDevice.shared.orientation = .portrait
         waitForLabel(rootPolicy, containing: "device=portrait", timeout: 10)
         waitForLabel(interfaceOrientation, toEqual: halfTurnInterfaceLabel, timeout: 15)
-        XCTAssertGreaterThan(app.windows.firstMatch.frame.width, app.windows.firstMatch.frame.height)
     }
 
     private func orientationProbe(_ identifier: String, in app: XCUIApplication) -> XCUIElement {

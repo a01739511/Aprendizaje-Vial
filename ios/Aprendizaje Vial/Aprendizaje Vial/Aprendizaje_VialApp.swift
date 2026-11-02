@@ -7,6 +7,45 @@
 
 import SwiftUI
 import UIKit
+import ObjectiveC.runtime
+
+private enum IOSLandscapeOrientationLock {
+    private static var isLocked = false
+    private static let lockSelector = NSSelectorFromString("prefersInterfaceOrientationLocked")
+    private static let refreshSelector = NSSelectorFromString("setNeedsUpdateOfPrefersInterfaceOrientationLocked")
+    private static let lockImplementation = imp_implementationWithBlock(
+        { (_: AnyObject) -> Bool in isLocked } as @convention(block) (AnyObject) -> Bool
+    )
+
+    static func install(on viewController: UIViewController) {
+        guard let baseMethod = class_getInstanceMethod(UIViewController.self, lockSelector) else {
+            return
+        }
+        let controllerClass: AnyClass = type(of: viewController)
+        _ = class_replaceMethod(
+            controllerClass,
+            lockSelector,
+            lockImplementation,
+            method_getTypeEncoding(baseMethod)
+        )
+    }
+
+    static func enable(on viewController: UIViewController) {
+        setLocked(true, on: viewController)
+    }
+
+    static func disable(on viewController: UIViewController) {
+        setLocked(false, on: viewController)
+    }
+
+    private static func setLocked(_ locked: Bool, on viewController: UIViewController) {
+        guard viewController.responds(to: lockSelector) else { return }
+        isLocked = locked
+        if viewController.responds(to: refreshSelector) {
+            viewController.perform(refreshSelector)
+        }
+    }
+}
 
 final class AprendizajeVialApplicationDelegate: GDTApplicationDelegate {
     private var orientationObserver: NSObjectProtocol?
@@ -38,6 +77,9 @@ final class AprendizajeVialApplicationDelegate: GDTApplicationDelegate {
     }
 
     override func sceneDidBecomeActive(_ scene: UIScene) {
+        if let windowScene = scene as? UIWindowScene {
+            requestLandscapeOrientation(for: windowScene)
+        }
         guard !skipsGodotLifecycleForTests else { return }
         super.sceneDidBecomeActive(scene)
     }
@@ -79,6 +121,14 @@ final class AprendizajeVialApplicationDelegate: GDTApplicationDelegate {
         .landscape
     }
 
+    @objc(windowScene:supportedInterfaceOrientationsForWindowScene:)
+    func windowScene(
+        _ windowScene: UIWindowScene,
+        supportedInterfaceOrientationsFor scene: UIWindowScene
+    ) -> UIInterfaceOrientationMask {
+        .landscape
+    }
+
     override func application(
         _ application: UIApplication,
         configurationForConnecting connectingSceneSession: UISceneSession,
@@ -104,6 +154,47 @@ final class AprendizajeVialApplicationDelegate: GDTApplicationDelegate {
         }
     }
 
+    private func requestLandscapeOrientation(for scene: UIWindowScene) {
+        guard let rootViewController = scene.windows.first(where: \.isKeyWindow)?.rootViewController else {
+            return
+        }
+        IOSLandscapeOrientationLock.install(on: rootViewController)
+        if isLandscapeDeviceOrientation(UIDevice.current.orientation) {
+            IOSLandscapeOrientationLock.disable(on: rootViewController)
+        }
+        if scene.interfaceOrientation.isLandscape {
+            if isPortraitDeviceOrientation(UIDevice.current.orientation) {
+                IOSLandscapeOrientationLock.enable(on: rootViewController)
+            }
+            return
+        }
+        if #available(iOS 16.0, *) {
+            rootViewController.setNeedsUpdateOfSupportedInterfaceOrientations()
+            scene.requestGeometryUpdate(.iOS(interfaceOrientations: .landscape)) { error in
+                print("[iOS] Could not request landscape orientation: \(error.localizedDescription)")
+            }
+            waitForLandscapeOrientation(scene, rootViewController: rootViewController, attempt: 0)
+        }
+    }
+
+    private func waitForLandscapeOrientation(
+        _ scene: UIWindowScene,
+        rootViewController: UIViewController,
+        attempt: Int
+    ) {
+        if scene.interfaceOrientation.isLandscape {
+            if isPortraitDeviceOrientation(UIDevice.current.orientation) {
+                IOSLandscapeOrientationLock.enable(on: rootViewController)
+            }
+            return
+        }
+        guard attempt < 80 else { return }
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.05) { [weak self, weak scene, weak rootViewController] in
+            guard let self, let scene, let rootViewController else { return }
+            self.waitForLandscapeOrientation(scene, rootViewController: rootViewController, attempt: attempt + 1)
+        }
+    }
+
     private func applyCurrentLandscapeDeviceOrientation() {
         let interfaceOrientation: UIInterfaceOrientation
         let supportedOrientations: UIInterfaceOrientationMask
@@ -114,6 +205,17 @@ final class AprendizajeVialApplicationDelegate: GDTApplicationDelegate {
         case .landscapeRight:
             interfaceOrientation = .landscapeLeft
             supportedOrientations = .landscapeLeft
+        case .portrait, .portraitUpsideDown:
+            guard let scene = UIApplication.shared.connectedScenes
+                .compactMap({ $0 as? UIWindowScene })
+                .first(where: { $0.activationState == .foregroundActive }),
+                  scene.interfaceOrientation.isLandscape,
+                  let rootViewController = scene.windows.first(where: \.isKeyWindow)?.rootViewController else {
+                return
+            }
+            IOSLandscapeOrientationLock.install(on: rootViewController)
+            IOSLandscapeOrientationLock.enable(on: rootViewController)
+            return
         default:
             return
         }
@@ -121,14 +223,25 @@ final class AprendizajeVialApplicationDelegate: GDTApplicationDelegate {
         guard let scene = UIApplication.shared.connectedScenes
             .compactMap({ $0 as? UIWindowScene })
             .first(where: { $0.activationState == .foregroundActive }),
-              scene.interfaceOrientation != interfaceOrientation else {
+              let rootViewController = scene.windows.first(where: \.isKeyWindow)?.rootViewController else {
             return
         }
+        IOSLandscapeOrientationLock.install(on: rootViewController)
+        IOSLandscapeOrientationLock.disable(on: rootViewController)
+        guard scene.interfaceOrientation != interfaceOrientation else { return }
 
         if #available(iOS 16.0, *) {
-            scene.windows.first(where: \.isKeyWindow)?.rootViewController?.setNeedsUpdateOfSupportedInterfaceOrientations()
+            rootViewController.setNeedsUpdateOfSupportedInterfaceOrientations()
             scene.requestGeometryUpdate(.iOS(interfaceOrientations: supportedOrientations)) { _ in }
         }
+    }
+
+    private func isLandscapeDeviceOrientation(_ orientation: UIDeviceOrientation) -> Bool {
+        orientation == .landscapeLeft || orientation == .landscapeRight
+    }
+
+    private func isPortraitDeviceOrientation(_ orientation: UIDeviceOrientation) -> Bool {
+        orientation == .portrait || orientation == .portraitUpsideDown
     }
 }
 
