@@ -142,6 +142,7 @@ func _on_round_context_received(context) -> void:
 	_update_progress()
 	overlay.show_hint(true)
 	state = State.PLAYING
+	sfx.start_round()
 	sfx.play("start")
 
 
@@ -152,6 +153,7 @@ func _submit_result(passed: bool) -> void:
 		return
 	_result_submitted = true
 	state = State.FINISHED
+	sfx.stop_music()
 	overlay.show_hint(false)
 	if _connector == null:
 		return
@@ -166,6 +168,7 @@ func _on_lives_depleted() -> void:
 	if state != State.PLAYING:
 		return
 	state = State.FINISHED
+	sfx.stop_music()
 	player.start_blink(1.2)
 	get_tree().create_timer(1.2).timeout.connect(func(): _submit_result(false))
 
@@ -294,6 +297,7 @@ func _update_progress() -> void:
 func _reach_school() -> void:
 	state = State.FINISHED
 	_has_queued = false
+	sfx.stop_music()
 	overlay.set_progress(world.streets_total, world.streets_total)
 	overlay.popup("¡Llegaste a la escuela!", Color("FFD23F"))
 	sfx.play("win")

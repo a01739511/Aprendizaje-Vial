@@ -22,6 +22,9 @@ carreteras rápidas con cebra y semáforo peatonal, hasta llegar a la escuela.
   reproducible el recorrido.
 - El minijuego es dueño de sus efectos de sonido (`scripts/sfx.gd`) y los
   libera al salir; el silencio global lo controla el marco.
+- La música de fondo comienza al recibir el contexto de una ronda y se detiene
+  al terminarla o salir. El bus `CruzaCalle` conserva el mute y volumen global
+  del marco y aplica la calibración de música compartida (`assets/sounds/AUDIO.md`).
 
 ## Controles
 

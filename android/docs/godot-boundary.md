@@ -196,16 +196,19 @@ app/src/main/assets/godot/la-ciudad-paciente.pck
 ```
 
 El renderer está configurado en modo Compatibility para evitar la pérdida de
-presentación Vulkan reproducida en el emulador. El PCK mide 36,135,072 bytes y
+presentación Vulkan reproducida en el emulador. El PCK mide 38,550,796 bytes y
 su SHA-256 es
-`b518ded75de507503e214e08e880ea56cb37036d96bf90fe8c37dd1e0c45c96b`.
+`ec581be95ef64baa22e6670c9a7300c55cdd86e905c87a2ede684dc1639d5a92`.
 El recap comparte el fondo estampado del podio, amplía los personajes y centra
 verticalmente los nombres en cada fila; el HUD de Puntos de calma muestra el
 puntaje y el multiplicador desde valores numéricos tipados. La meta de Puntos de
 calma se estima al inicio con los obstáculos esperados y una proporción de
 acierto de 85 %, y permanece fija durante la partida. La Ciudad Paciente
-reproduce música y tres efectos con el audio compartido habilitado. Cruza La Calle configura
-arriba el HUD de vidas del marco, tiene tres vidas, no usa temporizador y escala
+reproduce música y tres efectos con el audio compartido habilitado. Cruza La Calle
+reproduce en G2 la música proporcionada para el juego mediante el bus calibrado
+y limitado del minijuego; sus siete SFX conservan sus niveles existentes. El
+mute compartido sigue actuando sobre `Master`. Cruza La Calle configura arriba
+el HUD de vidas del marco, tiene tres vidas, no usa temporizador y escala
 la distancia a 16, 24, 28, 36 y 40 cruces en total, con 0, 0, 4, 8 y 12
 carreteras rápidas. En sus cinco niveles aumentan la densidad de tráfico, los vehículos
 pesados y los obstáculos de pasto y banqueta. La entrada del APK debe coincidir
