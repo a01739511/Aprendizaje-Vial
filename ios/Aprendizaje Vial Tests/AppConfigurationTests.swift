@@ -13,6 +13,17 @@ final class AppConfigurationTests: XCTestCase {
             "The built app's minimum OS version must remain iOS 15."
         )
 
+        XCTAssertEqual(
+            appInfo["LSSupportsGameMode"] as? Bool,
+            true,
+            "The built app must declare support for Apple's Game Mode."
+        )
+        XCTAssertEqual(
+            appInfo["UIRequiresFullScreen"] as? Bool,
+            true,
+            "The built app must request full screen on OS versions that honor this key."
+        )
+
         let expectedLandscapeOrientations: Set<String> = [
             "UIInterfaceOrientationLandscapeLeft",
             "UIInterfaceOrientationLandscapeRight"

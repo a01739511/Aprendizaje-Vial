@@ -13,5 +13,6 @@
 - Las mediciones del mapa se tomaron en simulador; rendimiento GPU, memoria en hardware y aceptación visual física siguen pendientes.
 - La selección aleatoria iOS conserva unicidad y es reproducible con igual seed; la biblioteca aleatoria de Swift no promete el mismo orden de selección que Kotlin para una seed dada.
 - La orientación sólo horizontal está configurada. No equivale a aceptación visual en tamaños físicos.
+- El target se declara compatible con Game Mode de Apple y conserva `UIRequiresFullScreen` para iPadOS anterior a 27. En iPadOS 27 y posteriores, el sistema permite al usuario redimensionar ventanas; Game Mode no bloquea el redimensionamiento. El sistema abre la app a pantalla completa por defecto y el bloqueo horizontal se mantiene mientras la escena está a pantalla completa.
 
 Consulta [aceptación manual](manual-acceptance.md), [audio/motion](audio-motion.md), [assets](asset-pipeline.md), la [integración Godot](godot-boundary.md) y [ADR 0004](adr/0004-in-memory-landscape.md).
