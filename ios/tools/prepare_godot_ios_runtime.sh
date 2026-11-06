@@ -119,7 +119,10 @@ esac
 
 bridge_dir=$(mktemp -d "${runtime_dir}/protocol-bridge.XXXXXX")
 trap 'rm -rf "$bridge_dir"' EXIT HUP INT TERM
-mkdir -p "$bridge_dir/scripts" "$bridge_dir/scenes"
+mkdir -p \
+	"$bridge_dir/scripts" \
+	"$bridge_dir/scenes" \
+	"$bridge_dir/minigames/puntos-calma/scripts"
 cat > "$bridge_dir/project.godot" <<'EOF'
 config_version=5
 
@@ -181,13 +184,19 @@ progressive_web_app/background_color=Color(0, 0, 0, 1)
 EOF
 cp "${repo_root}/ios/Aprendizaje Vial/Aprendizaje Vial/GodotProtocolBridge.gd" \
 	"$bridge_dir/scripts/ios_protocol.gd"
+cp "${repo_root}/ios/tools/ios_pack_overrides/minigames/puntos-calma/scripts/distraction.gd" \
+	"$bridge_dir/minigames/puntos-calma/scripts/distraction.gd"
+cp "${repo_root}/ios/tools/ios_pack_overrides/minigames/puntos-calma/scripts/distraction.gd.uid" \
+	"$bridge_dir/minigames/puntos-calma/scripts/distraction.gd.uid"
 "$godot_editor" --headless --editor --path "$bridge_dir" --import
 protocol_pack="$bridge_dir/protocol_bridge.pck"
 "$godot_editor" --headless --path "$bridge_dir" --export-pack Web "$protocol_pack"
+ios_override_pack="$protocol_pack"
 
 python3 "${repo_root}/ios/tools/patch_godot_ios_pack.py" \
 	"$source_pack" \
 	"$protocol_pack" \
+	"$ios_override_pack" \
 	"$runtime_dir/data.pck"
 
 if [ "${PLATFORM_NAME:-iphonesimulator}" = "iphonesimulator" ]; then

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Adds the iOS mailbox autoload to the Android Godot pack without editing it."""
+"""Adds iOS-only runtime support to the Android Godot pack without editing it."""
 
 from __future__ import annotations
 
@@ -15,6 +15,8 @@ PCK_VERSION = 4
 PROJECT_BINARY_PATH = "project.binary"
 PROTOCOL_BYTECODE_PATH = "scripts/ios_protocol.gdc"
 PROTOCOL_REMAP_PATH = "scripts/ios_protocol.gd.remap"
+DISTRACTION_BYTECODE_PATH = "minigames/puntos-calma/scripts/distraction.gdc"
+DISTRACTION_REMAP_PATH = "minigames/puntos-calma/scripts/distraction.gd.remap"
 AUTOLOAD_SETTING = "autoload/AprendizajeVialProtocol"
 AUTOLOAD_VALUE = "*res://scripts/ios_protocol.gd"
 
@@ -179,11 +181,13 @@ def main() -> None:
     parser = argparse.ArgumentParser()
     parser.add_argument("source", type=Path)
     parser.add_argument("protocol_pack", type=Path)
+    parser.add_argument("ios_override_pack", type=Path)
     parser.add_argument("destination", type=Path)
     args = parser.parse_args()
 
     header, flags, entries = read_pack(args.source.read_bytes())
     _, _, protocol_entries = read_pack(args.protocol_pack.read_bytes())
+    _, _, ios_override_entries = read_pack(args.ios_override_pack.read_bytes())
     protocol_files = {
         entry.path: entry
         for entry in protocol_entries
@@ -193,6 +197,21 @@ def main() -> None:
         raise ValueError(
             "Compiled protocol pack must contain ios_protocol.gdc and its .gd.remap file"
         )
+    ios_override_files = {
+        entry.path: entry
+        for entry in ios_override_entries
+        if entry.path in {DISTRACTION_BYTECODE_PATH, DISTRACTION_REMAP_PATH}
+    }
+    if set(ios_override_files) != {DISTRACTION_BYTECODE_PATH, DISTRACTION_REMAP_PATH}:
+        raise ValueError(
+            "Compiled iOS override pack must contain the distraction runtime and its .gd.remap file"
+        )
+
+    source_by_path = {entry.path: entry for entry in entries}
+    if DISTRACTION_BYTECODE_PATH not in source_by_path or DISTRACTION_REMAP_PATH not in source_by_path:
+        raise ValueError("Source Godot pack is missing the Puntos Calma distraction runtime")
+    if source_by_path[DISTRACTION_REMAP_PATH].payload != ios_override_files[DISTRACTION_REMAP_PATH].payload:
+        raise ValueError("The iOS distraction override must retain the source script resource path")
 
     found_project = False
     existing_paths = {entry.path for entry in entries}
@@ -210,9 +229,22 @@ def main() -> None:
         else:
             entries.append(replacement)
 
+    distraction_override = PackEntry(
+        DISTRACTION_BYTECODE_PATH,
+        ios_override_files[DISTRACTION_BYTECODE_PATH].payload,
+        ios_override_files[DISTRACTION_BYTECODE_PATH].flags,
+    )
+    entries = [
+        distraction_override if entry.path == DISTRACTION_BYTECODE_PATH else entry
+        for entry in entries
+    ]
+
     args.destination.parent.mkdir(parents=True, exist_ok=True)
     args.destination.write_bytes(build_pack(header, flags, entries))
-    print(f"Prepared Godot iOS PCK: {len(entries)} files, {args.destination.stat().st_size} bytes")
+    print(
+        "Prepared Godot iOS PCK with protocol bridge and Puntos Calma touch fix: "
+        f"{len(entries)} files, {args.destination.stat().st_size} bytes"
+    )
 
 
 if __name__ == "__main__":
