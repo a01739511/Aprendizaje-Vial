@@ -196,9 +196,10 @@ app/src/main/assets/godot/la-ciudad-paciente.pck
 ```
 
 El renderer está configurado en modo Compatibility para evitar la pérdida de
-presentación Vulkan reproducida en el emulador. El PCK mide 38,550,796 bytes y
+presentación Vulkan reproducida en el emulador. El PCK mide 38,552,536 bytes y
 su SHA-256 es
-`ec581be95ef64baa22e6670c9a7300c55cdd86e905c87a2ede684dc1639d5a92`.
+`39dc3cb7dcae668f62d7c227354d61b76cb24a9698cb36940040c529fd577c55`.
+El marco dibuja un contorno y una sombra oscura detrás de los íconos de casa y bocina, sin cambiar sus dimensiones ni sus tintes.
 El recap comparte el fondo estampado del podio, amplía los personajes y centra
 verticalmente los nombres en cada fila; el HUD de Puntos de calma muestra el
 puntaje y el multiplicador desde valores numéricos tipados. La meta de Puntos de
