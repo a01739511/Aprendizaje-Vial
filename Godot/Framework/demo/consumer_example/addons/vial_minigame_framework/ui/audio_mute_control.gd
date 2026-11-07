@@ -2,6 +2,7 @@ extends Control
 class_name AudioMuteControl
 
 const SPEAKER_TEXTURE = preload("res://addons/vial_minigame_framework/ui/assets/audio/mute_toggle_speaker.svg")
+const ICON_SHADOW = preload("res://addons/vial_minigame_framework/ui/icon_shadow.gd")
 const MUTE_LINE_COLOR := Color("#DB191B")
 const MUTE_LINE_DURATION_SECONDS := 0.3
 const ICON_SIZE_RATIO := 0.65
@@ -110,6 +111,7 @@ func _draw() -> void:
 		return
 	var icon_size := minf(size.x, size.y) * ICON_SIZE_RATIO
 	var icon_rect := Rect2((size - Vector2.ONE * icon_size) * 0.5, Vector2.ONE * icon_size)
+	ICON_SHADOW.draw_behind(self, SPEAKER_TEXTURE, icon_rect)
 	draw_texture_rect(SPEAKER_TEXTURE, icon_rect, false, Color.WHITE)
 	if _progress <= 0.0:
 		return

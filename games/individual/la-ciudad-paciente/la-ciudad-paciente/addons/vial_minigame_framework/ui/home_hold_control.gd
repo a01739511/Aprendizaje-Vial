@@ -3,6 +3,7 @@ class_name HomeHoldControl
 
 const HOME_ICON_TEXTURE = preload("res://addons/vial_minigame_framework/assets/home_action_icon_ado.svg")
 const HOME_RING_SHADER = preload("res://addons/vial_minigame_framework/ui/home_hold_ring.gdshader")
+const ICON_SHADOW = preload("res://addons/vial_minigame_framework/ui/icon_shadow.gd")
 const HOLD_DURATION_SECONDS := 2.0
 
 signal hold_progress_changed(progress: float)
@@ -119,6 +120,7 @@ func _set_progress(value: float) -> void:
 func _draw() -> void:
 	var icon_size := Vector2.ONE * minf(size.x, size.y) * 0.65
 	var icon_rect := Rect2((size - icon_size) * 0.5, icon_size)
+	ICON_SHADOW.draw_behind(self, HOME_ICON_TEXTURE, icon_rect)
 	draw_texture_rect(HOME_ICON_TEXTURE, icon_rect, false, icon_color)
 
 func _sync_ring_style() -> void:
