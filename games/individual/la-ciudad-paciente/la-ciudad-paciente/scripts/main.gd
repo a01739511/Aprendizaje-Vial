@@ -9,15 +9,6 @@ func _process(delta: float) -> void:
 	# Obtiene velocidad actual de jugador
 	var speed = $Player.speed * 0.5
 	
-	for laneLine in $PerspectiveMarkings.get_children():
-		# Las marcas se acercan más rápido visualmente al llegar al primer plano.
-		laneLine.position.y += speed * delta
-		if laneLine.position.y > 730.0:
-			laneLine.position.y -= 360.0
-		
-		var depth = clamp((laneLine.position.y - 370.0) / 350.0, 0.0, 1.0)
-		var line_scale = 0.50 + (depth * 0.60)
-		laneLine.scale = Vector2(line_scale, line_scale)
 
 	# Los árboles se repiten a los lados y crecen al acercarse al primer plano.
 	for tree in roadside_trees:
