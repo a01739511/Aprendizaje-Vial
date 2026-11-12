@@ -1,0 +1,84 @@
+extends Node
+
+var score = 0
+var patience_multiplier = 1.0
+var calm_streak = 0
+var max_multiplier = 2.5
+
+signal score_changed(new_score)
+signal multiplier_changed(new_multiplier)
+
+func add_calm_points(base_points: int):
+	var points = round(base_points * patience_multiplier)
+	score += points
+	score_changed.emit(score)
+
+func register_early_braking():
+	add_calm_points(50)
+	print("Frenado temprano. Puntos: ", score)
+	
+func register_correct_braking():
+	add_calm_points(100)
+	print("Frenado correcto. Puntos: ", score)
+	register_ideal_behavior()
+	
+func register_late_braking():
+	print("Frenado tarde. Multiplicador: ", patience_multiplier)
+	break_calm_streak()
+	
+func register_missed_crosswalk():
+	break_calm_streak()
+	print("Cruce ignorado. Multiplicador: ", patience_multiplier)
+	
+func register_distraction(time_taken: float):
+	var base_points = 10
+	
+	if time_taken < 1.0:
+		base_points = 100
+	elif time_taken < 2.0:
+		base_points = 75
+	elif time_taken < 3.0:
+		base_points = 50
+	elif time_taken < 4.0:
+		base_points = 25
+	
+	add_calm_points(base_points)
+	
+	print("Distracción eliminada en ", time_taken, " segundos")
+	print("Puntos base: ", base_points)
+
+func register_calm_zone():
+	add_calm_points(100)
+	print("Zona de calma: +100 puntos")
+
+func register_ideal_behavior():
+	calm_streak += 1
+	
+	if calm_streak % 2 == 0:
+		patience_multiplier = min(
+			max_multiplier,
+			patience_multiplier + 0.5
+		)
+		
+		multiplier_changed.emit(patience_multiplier)
+		
+func break_calm_streak():
+	calm_streak = 0
+	patience_multiplier = 1.0
+	multiplier_changed.emit(patience_multiplier)
+	
+func reset_score():
+	score = 0
+	patience_multiplier = 1.0
+	score_changed.emit(score)
+	multiplier_changed.emit(patience_multiplier)
+	
+	
+# Called when the node enters the s:cene tree for the first time.
+func _ready() -> void:
+	pass # Replace with function body.
+
+
+# Called every frame. 'delta' is the elapsed time since the previous frame.
+func _process(delta: float) -> void:
+	pass
