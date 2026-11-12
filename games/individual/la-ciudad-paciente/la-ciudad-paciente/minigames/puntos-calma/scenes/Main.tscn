@@ -202,15 +202,15 @@ script = ExtResource("2_rvslj")
 [node name="PlayerShadow" type="Polygon2D" parent="." unique_id=274366868]
 z_index = 1
 position = Vector2(631, 675)
-scale = Vector2(1.5, 1.5)
+scale = Vector2(2, 2)
 color = Color(0.08, 0.07, 0.1, 0.26)
 offset = Vector2(0, 20)
 polygon = PackedVector2Array(85, 0, 83.37, 2.73, 78.53, 5.36, 70.67, 7.78, 60.1, 9.9, 47.22, 11.64, 32.53, 12.93, 16.58, 13.73, 0, 14, -16.58, 13.73, -32.53, 12.93, -47.22, 11.64, -60.1, 9.9, -70.67, 7.78, -78.53, 5.36, -83.37, 2.73, -85, 0, -83.37, -2.73, -78.53, -5.36, -70.67, -7.78, -60.1, -9.9, -47.22, -11.64, -32.53, -12.93, -16.58, -13.73, 0, -14, 16.58, -13.73, 32.53, -12.93, 47.22, -11.64, 60.1, -9.9, 70.67, -7.78, 78.53, -5.36, 83.37, -2.73)
 
 [node name="PlayerVisual" type="Sprite2D" parent="." unique_id=1392511040]
 z_index = 1
-position = Vector2(631, 621)
-scale = Vector2(0.23138024, 0.23105468)
+position = Vector2(630, 576)
+scale = Vector2(0.33, 0.33)
 texture = ExtResource("8_car")
 
 [node name="CrosswalkHint" type="Panel" parent="." unique_id=1274255553]
