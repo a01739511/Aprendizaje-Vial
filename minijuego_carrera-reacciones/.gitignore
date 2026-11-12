@@ -1,0 +1,20 @@
+# Godot 4+ specific ignores
+.godot/
+/android/
+
+# Exportaciones (guárdalas en esta carpeta)
+/builds/
+*.apk
+*.aab
+
+# Claves de firma
+*.keystore
+*.jks
+
+# Archivos del sistema
+.DS_Store
+Thumbs.db
+
+# Ziva tooling
+addons/ziva_agent/
+.ziva/

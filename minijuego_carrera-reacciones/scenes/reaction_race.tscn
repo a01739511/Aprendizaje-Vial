@@ -1,0 +1,212 @@
+[gd_scene format=3 uid="uid://yjiy8w31mwnc"]
+
+[ext_resource type="Script" uid="uid://iwssudwnxj4v" path="res://scripts/reaction_race.gd" id="1"]
+[ext_resource type="Texture2D" uid="uid://38j5eguf3uj6" path="res://assets/generated/pista_cuatro_carriles.png" id="2"]
+[ext_resource type="Texture2D" uid="uid://dqa3in1hrm82s" path="res://assets/generated/carro_base.png" id="3"]
+[ext_resource type="Texture2D" uid="uid://yvw0bwdceihm" path="res://assets/generated/boton_freno.png" id="4"]
+
+[node name="ReactionRace" type="Node2D" unique_id=1768941236]
+script = ExtResource("1")
+
+[node name="LandscapeBase" type="ColorRect" parent="." unique_id=1220350715]
+offset_right = 1280.0
+offset_bottom = 900.0
+mouse_filter = 2
+color = Color(0.57, 0.77, 0.32, 1)
+
+[node name="SkyFill" type="ColorRect" parent="." unique_id=663063685]
+offset_right = 1280.0
+offset_bottom = 162.0
+mouse_filter = 2
+color = Color(0.48, 0.76, 0.99, 1)
+
+[node name="Clouds" type="Sprite2D" parent="." unique_id=1456401236]
+texture_repeat = 2
+scale = Vector2(1, 0.94285715)
+texture = ExtResource("2")
+centered = false
+region_enabled = true
+region_rect = Rect2(0, 0, 1280, 70)
+
+[node name="Background" type="Sprite2D" parent="." unique_id=242229032]
+texture_repeat = 2
+position = Vector2(0, 66)
+texture = ExtResource("2")
+centered = false
+region_enabled = true
+region_rect = Rect2(0, 70, 1280, 96)
+
+[node name="Lanes" type="Node2D" parent="." unique_id=2090753535]
+
+[node name="Lane1" type="Sprite2D" parent="Lanes" unique_id=1403489392]
+texture_repeat = 2
+position = Vector2(0, 162)
+texture = ExtResource("2")
+centered = false
+region_enabled = true
+region_rect = Rect2(0, 166, 1280, 144)
+
+[node name="Lane2" type="Sprite2D" parent="Lanes" unique_id=1618626614]
+texture_repeat = 2
+position = Vector2(0, 306)
+texture = ExtResource("2")
+centered = false
+region_enabled = true
+region_rect = Rect2(0, 166, 1280, 144)
+
+[node name="Lane3" type="Sprite2D" parent="Lanes" unique_id=99543322]
+texture_repeat = 2
+position = Vector2(0, 450)
+texture = ExtResource("2")
+centered = false
+region_enabled = true
+region_rect = Rect2(0, 166, 1280, 144)
+
+[node name="Lane4" type="Sprite2D" parent="Lanes" unique_id=634121007]
+texture_repeat = 2
+position = Vector2(0, 594)
+texture = ExtResource("2")
+centered = false
+region_enabled = true
+region_rect = Rect2(0, 166, 1280, 144)
+
+[node name="Events" type="Node2D" parent="." unique_id=773036038]
+
+[node name="Obstacle1" type="Node2D" parent="Events" unique_id=1699583827]
+visible = false
+position = Vector2(1272, 359)
+
+[node name="Visual" type="Sprite2D" parent="Events/Obstacle1" unique_id=1707856723]
+centered = false
+
+[node name="Obstacle2" type="Node2D" parent="Events" unique_id=1269446560]
+visible = false
+position = Vector2(1272, 503)
+
+[node name="Visual" type="Sprite2D" parent="Events/Obstacle2" unique_id=1178441837]
+centered = false
+
+[node name="Obstacle3" type="Node2D" parent="Events" unique_id=667532732]
+visible = false
+position = Vector2(1272, 647)
+
+[node name="Visual" type="Sprite2D" parent="Events/Obstacle3" unique_id=2102124888]
+centered = false
+
+[node name="Obstacle4" type="Node2D" parent="Events" unique_id=929132733]
+visible = false
+position = Vector2(1272, 791)
+
+[node name="Visual" type="Sprite2D" parent="Events/Obstacle4" unique_id=184522622]
+centered = false
+
+[node name="Cars" type="Node2D" parent="." unique_id=221944619]
+
+[node name="Car1" type="Sprite2D" parent="Cars" unique_id=1587034113]
+position = Vector2(400, 213)
+scale = Vector2(0.34, 0.34)
+texture = ExtResource("3")
+
+[node name="Car2" type="Sprite2D" parent="Cars" unique_id=1581207424]
+position = Vector2(400, 357)
+scale = Vector2(0.34, 0.34)
+texture = ExtResource("3")
+
+[node name="Car3" type="Sprite2D" parent="Cars" unique_id=495635382]
+position = Vector2(400, 501)
+scale = Vector2(0.34, 0.34)
+texture = ExtResource("3")
+
+[node name="Car4" type="Sprite2D" parent="Cars" unique_id=1618750572]
+position = Vector2(400, 645)
+scale = Vector2(0.34, 0.34)
+texture = ExtResource("3")
+
+[node name="Brakes" type="Node2D" parent="." unique_id=344444062]
+
+[node name="Brake1" type="TouchScreenButton" parent="Brakes" unique_id=1676246329]
+position = Vector2(20, 20)
+texture_normal = ExtResource("4")
+action = "brake_1"
+
+[node name="Brake2" type="TouchScreenButton" parent="Brakes" unique_id=466101645]
+position = Vector2(1068, 20)
+texture_normal = ExtResource("4")
+action = "brake_2"
+
+[node name="Brake3" type="TouchScreenButton" parent="Brakes" unique_id=934613957]
+position = Vector2(20, 736)
+texture_normal = ExtResource("4")
+action = "brake_3"
+
+[node name="Brake4" type="TouchScreenButton" parent="Brakes" unique_id=677342289]
+position = Vector2(1068, 736)
+texture_normal = ExtResource("4")
+action = "brake_4"
+
+[node name="HUD" type="Control" parent="." unique_id=469137299]
+layout_mode = 3
+anchors_preset = 0
+mouse_filter = 2
+
+[node name="Winner" type="Label" parent="HUD" unique_id=957312695]
+visible = false
+layout_mode = 0
+offset_left = 230.0
+offset_top = 320.0
+offset_right = 1050.0
+offset_bottom = 400.0
+theme_override_colors/font_outline_color = Color(0.08, 0.025, 0.16, 1)
+theme_override_constants/outline_size = 10
+theme_override_font_sizes/font_size = 42
+text = "¡GANA EL JUGADOR 1!"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="BrakeCaption1" type="Label" parent="HUD" unique_id=915307337]
+layout_mode = 0
+offset_left = 20.0
+offset_top = 166.0
+offset_right = 212.0
+offset_bottom = 198.0
+theme_override_colors/font_outline_color = Color(0.08, 0.025, 0.16, 1)
+theme_override_constants/outline_size = 5
+theme_override_font_sizes/font_size = 24
+text = "J1 · FRENA [Q]"
+horizontal_alignment = 1
+
+[node name="BrakeCaption2" type="Label" parent="HUD" unique_id=1564827938]
+layout_mode = 0
+offset_left = 1068.0
+offset_top = 166.0
+offset_right = 1260.0
+offset_bottom = 198.0
+theme_override_colors/font_outline_color = Color(0.08, 0.025, 0.16, 1)
+theme_override_constants/outline_size = 5
+theme_override_font_sizes/font_size = 24
+text = "J2 · FRENA [P]"
+horizontal_alignment = 1
+
+[node name="BrakeCaption3" type="Label" parent="HUD" unique_id=1303204946]
+layout_mode = 0
+offset_left = 20.0
+offset_top = 700.0
+offset_right = 212.0
+offset_bottom = 732.0
+theme_override_colors/font_outline_color = Color(0.08, 0.025, 0.16, 1)
+theme_override_constants/outline_size = 5
+theme_override_font_sizes/font_size = 24
+text = "J3 · FRENA [Z]"
+horizontal_alignment = 1
+
+[node name="BrakeCaption4" type="Label" parent="HUD" unique_id=925434574]
+layout_mode = 0
+offset_left = 1068.0
+offset_top = 700.0
+offset_right = 1260.0
+offset_bottom = 732.0
+theme_override_colors/font_outline_color = Color(0.08, 0.025, 0.16, 1)
+theme_override_constants/outline_size = 5
+theme_override_font_sizes/font_size = 24
+text = "J4 · FRENA [M]"
+horizontal_alignment = 1
