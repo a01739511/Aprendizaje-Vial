@@ -1,0 +1,21 @@
+{
+  "schema_version": 1,
+  "id": "carrera-reacciones",
+  "title": "Carrera de Reacciones",
+  "accent_argb": "FF1B2DBA",
+  "artwork_key": "minigame_carrera_reacciones",
+  "cover_art": "assets/artwork/cover.png",
+  "scene": "scenes/Main.tscn",
+  "cup_enabled": true,
+  "individual_enabled": false,
+  "uses_turns": false,
+  "home_edge": "BOTTOM",
+  "audio_toggle_edge": "RIGHT",
+  "shared_components": ["player_cards", "corner_actions", "reward_characters"],
+  "uses_development_notifications": false,
+  "uses_lives": false,
+  "uses_timer": false,
+  "min_players": 2,
+  "max_players": 4,
+  "team_mode_enabled": true
+}

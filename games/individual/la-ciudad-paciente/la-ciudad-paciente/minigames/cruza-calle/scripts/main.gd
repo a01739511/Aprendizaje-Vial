@@ -6,9 +6,10 @@
 #   - Recibe el contexto de la ronda (nivel 1..5 y semilla) y arranca.
 #   - Usa las vidas compartidas del marco (3); al acabarse, el nivel no se
 #     aprueba.
+#   - Suma puntos por cruzar por la cebra, y más por hacerlo con luz verde.
 #   - No hay temporizador: tras cruzar las calles del nivel el jugador llega a
-#     la escuela y se entrega el resultado "aprobado". El marco muestra la
-#     pantalla de resultado y devuelve al mapa del modo individual.
+#     la escuela; debe alcanzar la meta de puntos del nivel para aprobar.
+#     El marco muestra la pantalla de resultado.
 # Autor: Javier Sebastián Hernández García
 # Fecha: 22/09/2026 (integración al marco Aprendizaje Vial: 29/10/2026)
 # ------------------------------------------------------------------------------
@@ -41,6 +42,8 @@ var overlay: OverlayScript
 var sfx: SfxScript
 
 var max_row := 0
+var score := 0
+var goal := 0
 var _connector: MinigameConnectorType
 var _level := 1
 var _fallback_lives := FALLBACK_LIVES
@@ -50,8 +53,11 @@ var _has_queued := false
 var _touch_start := Vector2.ZERO
 var _touch_active := false
 var _touch_used := false
-var _crossing: Node = null            # Carretera que se está cruzando
-var _crossing_ok := false             # Cruce en verde y por la cebra
+var _crossing: Dictionary = {}
+var _crossing_active := false
+var _cross_from_below := false
+var _cross_zebra := false
+var _cross_green := true
 var _horn_cooldown := 0.0
 var _moved_once := false
 var _result_submitted := false
@@ -124,7 +130,8 @@ func _add_edge_shades() -> void:
 func _on_round_context_received(context) -> void:
 	_level = clampi(int(context.level), 1, 5)
 	_result_submitted = false
-	# El catálogo coloca el HUD compartido arriba antes de crear la interfaz.
+	var level_data := CFG.level_data(_level)
+	goal = int(level_data["goal"])
 	world.reset(_level, int(context.activity_seed))
 	player.place(CFG.START_COL, 0)
 	player.face(Vector2i(0, 1))
@@ -134,9 +141,13 @@ func _on_round_context_received(context) -> void:
 	_snap_camera()
 	max_row = 0
 	_fallback_lives = FALLBACK_LIVES
+	score = 0
+	overlay.set_goal(goal)
+	overlay.set_score(score)
 	_safe_cell = Vector2i(CFG.START_COL, 0)
 	_has_queued = false
-	_crossing = null
+	_crossing.clear()
+	_crossing_active = false
 	_moved_once = false
 	_streets_shown = -1
 	_update_progress()
@@ -147,7 +158,7 @@ func _on_round_context_received(context) -> void:
 
 
 ## Entrega el resultado individual al marco una sola vez.
-## passed: true si llegó a la escuela. Complejidad: O(1).
+## passed: true si llegó a la escuela con los puntos mínimos. Complejidad: O(1).
 func _submit_result(passed: bool) -> void:
 	if _result_submitted:
 		return
@@ -270,6 +281,7 @@ func _do_move(dir: Vector2i) -> void:
 	if not _moved_once:
 		_moved_once = true
 		overlay.show_hint(false)
+	var prev_row := player.row
 	player.hop_to(c, r)
 	sfx.play("hop", -6.0, 0.08)
 	if r > max_row:
@@ -278,7 +290,7 @@ func _do_move(dir: Vector2i) -> void:
 	var row := world.get_row(r)
 	if row.is_safe():
 		_safe_cell = Vector2i(c, r)
-	_track_crossing(row, c)
+	_track_crossing(row, c, prev_row)
 	if world.is_goal(c, r):
 		_reach_school()
 
@@ -293,15 +305,20 @@ func _update_progress() -> void:
 
 
 ## Llegada a la puerta de la escuela: pequeña animación de entrada y se
-## entrega el resultado aprobado. Complejidad: O(1).
+## entrega el resultado según los puntos mínimos del nivel. Complejidad: O(1).
 func _reach_school() -> void:
 	state = State.FINISHED
 	_has_queued = false
 	sfx.stop_music()
 	overlay.set_progress(world.streets_total, world.streets_total)
+	var t := create_tween()
+	if score < goal:
+		overlay.popup("Te faltaron %d puntos. ¡Cruza por la cebra!" % (goal - score), Color("FF5A6A"))
+		t.tween_interval(1.8)
+		t.tween_callback(func(): _submit_result(false))
+		return
 	overlay.popup("¡Llegaste a la escuela!", Color("FFD23F"))
 	sfx.play("win")
-	var t := create_tween()
 	t.tween_interval(CFG.HOP_TIME + 0.15)
 	t.tween_callback(func(): player.face(Vector2i(0, 1)))
 	t.tween_property(player, "position:y", player.position.y - 46.0, 0.45).set_trans(Tween.TRANS_SINE)
@@ -310,30 +327,59 @@ func _reach_school() -> void:
 	t.tween_callback(func(): _submit_result(true))
 
 
-## Sigue el cruce de una carretera con semáforo: felicita al cruzar en verde y
-## por la cebra, y advierte si se intenta cruzar en rojo.
-## Complejidad: O(1).
-func _track_crossing(row: RowScript, col: int) -> void:
-	if row.kind == RowScript.Kind.HIGHWAY:
-		var g: HighwayScript = row.highway
-		if _crossing != g:
-			_crossing = g
-			_crossing_ok = g.phase == HighwayScript.Phase.WALK and g.in_crosswalk(col)
-			if not g.is_walk():
-				overlay.popup("¡Espera la luz verde!", Color("FF5A6A"))
-			elif g.phase == HighwayScript.Phase.WALK_ENDING:
-				overlay.popup("¡Si parpadea, no cruces!", Color("FF9F43"))
-		elif not g.in_crosswalk(col):
-			_crossing_ok = false
-	elif row.kind == RowScript.Kind.SIDEWALK and _crossing != null and row.highway == _crossing:
-		var g: HighwayScript = _crossing
-		if row.index > g.last_lane:
-			if _crossing_ok:
-				overlay.popup("¡Cruce seguro!", Color("FFD23F"))
-				sfx.play("bonus")
-			_crossing = null
-		elif row.index < g.first_lane:
-			_crossing = null
+## Sigue el cruce de cada calle y registra si se respetaron la cebra y la luz.
+## Al llegar a la siguiente banqueta suma puntos una sola vez.
+func _track_crossing(row: RowScript, col: int, prev_row: int) -> void:
+	if row.is_lane() and row.street != null:
+		var street: Dictionary = row.street
+		var on_zebra := col == int(street["zebra"]) or col == int(street["zebra"]) + 1
+		if not _crossing_active or not is_same(_crossing, street):
+			_crossing = street
+			_crossing_active = true
+			_cross_from_below = prev_row < int(street["first"])
+			_cross_zebra = on_zebra
+			_cross_green = true
+			var group = street["group"]
+			if group != null and is_instance_valid(group):
+				_cross_green = group.phase == HighwayScript.Phase.WALK
+				if not group.is_walk():
+					overlay.popup("¡Espera la luz verde!", Color("FF5A6A"))
+				elif group.phase == HighwayScript.Phase.WALK_ENDING:
+					overlay.popup("¡Si parpadea, no cruces!", Color("FF9F43"))
+		elif not on_zebra:
+			_cross_zebra = false
+	elif _crossing_active and row.is_safe():
+		var street := _crossing
+		if row.index > int(street["last"]):
+			if _cross_from_below and not bool(street["scored"]):
+				street["scored"] = true
+				_score_crossing(street)
+			_crossing_active = false
+		elif row.index < int(street["first"]):
+			_crossing_active = false
+
+
+func _score_crossing(street: Dictionary) -> void:
+	var group = street["group"]
+	var has_light := group != null and is_instance_valid(group)
+	if not _cross_zebra:
+		_add_score(-CFG.JAYWALK_PENALTY)
+		overlay.popup("Cruza por la cebra  -%d" % CFG.JAYWALK_PENALTY, Color("FF5A6A"))
+	elif has_light and not _cross_green:
+		overlay.popup("¡Espera siempre la luz verde!", Color("FF9F43"))
+	elif has_light:
+		_add_score(CFG.LIGHT_POINTS)
+		overlay.popup("¡Cruce seguro! +%d" % CFG.LIGHT_POINTS, Color("FFD23F"))
+		sfx.play("bonus")
+	else:
+		_add_score(CFG.ZEBRA_POINTS)
+		overlay.popup("¡Cruzaste por la cebra! +%d" % CFG.ZEBRA_POINTS, Color("FFD23F"))
+		sfx.play("bonus")
+
+
+func _add_score(delta: int) -> void:
+	score = maxi(score + delta, 0)
+	overlay.set_score(score, delta)
 
 
 # ------------------------------------------------------------------ Colisiones
@@ -355,7 +401,8 @@ func _check_collision() -> void:
 func _on_hit() -> void:
 	sfx.play("hit")
 	_has_queued = false
-	_crossing = null
+	_crossing.clear()
+	_crossing_active = false
 	var depleted := false
 	if _connector != null and _connector.lose_life(1):
 		depleted = _connector.get_lives_remaining() <= 0

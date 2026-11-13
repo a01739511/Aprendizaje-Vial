@@ -21,6 +21,10 @@ var kind := Kind.GRASS
 var blocked := {}                    # col -> true (árboles, vallas, etc.)
 var goal_cols := {}                  # col -> true: puerta de la escuela (meta del nivel)
 var highway = null                   # Grupo de semáforo (carretera y sus banquetas)
+var street = null                    # Datos de la calle a la que pertenece el carril
+var keep := {}                       # col -> true: camino garantizado sin obstáculos
+var fixed := {}                      # col -> true: semáforo que no se puede quitar
+var _obstacles := {}                 # col -> Sprite2D que bloquea el paso
 
 # --- Datos de carril ---
 var dir := 1
@@ -84,7 +88,24 @@ func add_obstacle(col: int, texture_name: String, blocks: bool = true) -> Sprite
 	add_child(s)
 	if blocks:
 		blocked[col] = true
+		_obstacles[col] = s
 	return s
+
+
+## Quita el obstáculo de una celda, salvo que sea un semáforo fijo.
+## Regresa true si la celda queda libre.
+func unblock(col: int) -> bool:
+	if not blocked.has(col):
+		return true
+	if fixed.has(col):
+		return false
+	if _obstacles.has(col):
+		var obstacle: Node = _obstacles[col]
+		if is_instance_valid(obstacle):
+			obstacle.queue_free()
+		_obstacles.erase(col)
+	blocked.erase(col)
+	return true
 
 
 ## Configura la fila como carril.

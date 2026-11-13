@@ -43,15 +43,30 @@ const HIGHWAY_DENSITY_END := 0.75
 # Multiplica por cuatro los segmentos y conserva la proporción de carreteras.
 const DISTANCE_MULTIPLIER := 4
 
-# Niveles 1 a 5: calles base antes de llegar a la escuela, carreteras rápidas
-# base y rango de dificultad (0..1) que se recorre hasta la meta. level_data()
-# multiplica ambas cantidades de segmentos por DISTANCE_MULTIPLIER.
+# Niveles 1 a 5: calles base antes de llegar a la escuela, carreteras rápidas,
+# calles normales con semáforo peatonal, puntaje mínimo y rango de dificultad
+# (0..1). level_data() adapta calles, semáforos y meta a la ruta actual, que es
+# cuatro veces más larga que la versión antigua entregada por el desarrollador.
+# Los objetivos conservan la proporción de esa versión: cada nivel exige más.
 const LEVELS := {
-	1: {"streets": 4, "highways": 0, "difficulty": Vector2(0.00, 0.15)},
-	2: {"streets": 6, "highways": 0, "difficulty": Vector2(0.10, 0.35)},
-	3: {"streets": 7, "highways": 1, "difficulty": Vector2(0.30, 0.55)},
-	4: {"streets": 9, "highways": 2, "difficulty": Vector2(0.50, 0.80)},
-	5: {"streets": 10, "highways": 3, "difficulty": Vector2(0.70, 1.00)},
+	1: {"streets": 4, "highways": 0, "lights": 1, "goal": 25, "difficulty": Vector2(0.00, 0.15)},
+	2: {"streets": 6, "highways": 0, "lights": 2, "goal": 40, "difficulty": Vector2(0.10, 0.35)},
+	3: {"streets": 7, "highways": 1, "lights": 2, "goal": 55, "difficulty": Vector2(0.30, 0.55)},
+	4: {"streets": 9, "highways": 2, "lights": 2, "goal": 75, "difficulty": Vector2(0.50, 0.80)},
+	5: {"streets": 10, "highways": 3, "lights": 3, "goal": 95, "difficulty": Vector2(0.70, 1.00)},
+}
+
+# Puntos por la forma de cruzar cada calle.
+const ZEBRA_POINTS := 10
+const LIGHT_POINTS := 15
+const JAYWALK_PENALTY := 3
+
+# Peatones que cruzan por la cebra con el semáforo peatonal en verde.
+const NPC_KINDS := {
+	"elder_m": {"speed": 62.0, "bob": 2.0},
+	"elder_f": {"speed": 60.0, "bob": 2.0},
+	"blind": {"speed": 68.0, "bob": 2.5},
+	"wheelchair": {"speed": 76.0, "bob": 0.0},
 }
 
 # Carreteras rápidas
@@ -109,6 +124,8 @@ static func level_data(level: int) -> Dictionary:
 	return {
 		"streets": int(base["streets"]) * DISTANCE_MULTIPLIER,
 		"highways": int(base["highways"]) * DISTANCE_MULTIPLIER,
+		"lights": int(base["lights"]) * DISTANCE_MULTIPLIER,
+		"goal": int(base["goal"]) * DISTANCE_MULTIPLIER,
 		"difficulty": base["difficulty"],
 	}
 

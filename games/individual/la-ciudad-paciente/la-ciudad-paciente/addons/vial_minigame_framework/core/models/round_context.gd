@@ -42,6 +42,7 @@ const MinigameDefinitionType = preload("res://addons/vial_minigame_framework/cor
 @export var team_mode: bool = false
 @export var active_player_ids: Array[String] = []
 @export var player_display_names: Dictionary = {}
+@export var player_seats: Dictionary = {}
 @export var score_recipient_ids: Array[String] = []
 @export var player_score_recipients: Dictionary = {}
 

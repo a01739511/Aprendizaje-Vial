@@ -13,6 +13,7 @@ extends Node2D
 const CFG = preload("res://minigames/cruza-calle/scripts/config.gd")
 const RowScript = preload("res://minigames/cruza-calle/scripts/row.gd")
 const HighwayScript = preload("res://minigames/cruza-calle/scripts/highway_group.gd")
+const NpcScript = preload("res://minigames/cruza-calle/scripts/npc.gd")
 
 signal highway_phase_changed(group: Node, phase: int)
 
@@ -24,7 +25,8 @@ var level := 1
 var streets_total := 0              # Calles que hay que cruzar antes de la escuela
 var street_tops: Array[int] = []    # Fila de la banqueta final de cada calle
 var school_row := -1                # Fila de la puerta de la escuela (meta)
-var _plan: Array[String] = []       # "street" o "highway" en orden
+var npcs: Array[NpcScript] = []
+var _plan: Array[String] = []       # "street", "light" o "highway" en orden
 var _plan_index := 0
 var _difficulty_range := Vector2.ZERO
 var _school_built := false
@@ -47,6 +49,10 @@ func reset(level_value: int, seed_value: int = 0) -> void:
 	for r in rows.values():
 		r.queue_free()
 	rows.clear()
+	for npc in npcs:
+		if is_instance_valid(npc):
+			npc.queue_free()
+	npcs.clear()
 	if seed_value == 0:
 		rng.randomize()
 	else:
@@ -55,7 +61,7 @@ func reset(level_value: int, seed_value: int = 0) -> void:
 	var data := CFG.level_data(level)
 	streets_total = int(data["streets"])
 	_difficulty_range = data["difficulty"]
-	_build_plan(streets_total, int(data["highways"]))
+	_build_plan(streets_total, int(data["highways"]), int(data["lights"]))
 	street_tops.clear()
 	school_row = -1
 	_school_built = false
@@ -69,9 +75,9 @@ func reset(level_value: int, seed_value: int = 0) -> void:
 	generate_until(20)
 
 
-## Orden de las calles del nivel: las carreteras rápidas nunca son la
-## primera calle. Complejidad: O(n).
-func _build_plan(total: int, highways: int) -> void:
+## Las carreteras rápidas y las calles con semáforo nunca son la primera.
+## Complejidad: O(n).
+func _build_plan(total: int, highways: int, lights: int) -> void:
 	_plan.clear()
 	for i in total:
 		_plan.append("street")
@@ -81,6 +87,10 @@ func _build_plan(total: int, highways: int) -> void:
 	for h in mini(highways, slots.size()):
 		var pick := rng.randi_range(0, slots.size() - 1)
 		_plan[slots[pick]] = "highway"
+		slots.remove_at(pick)
+	for l in mini(lights, slots.size()):
+		var pick := rng.randi_range(0, slots.size() - 1)
+		_plan[slots[pick]] = "light"
 		slots.remove_at(pick)
 
 
@@ -166,7 +176,7 @@ func _generate_segment() -> void:
 		if _plan[_plan_index] == "highway":
 			_make_highway(d)
 		else:
-			_make_street(d)
+			_make_street(d, _plan[_plan_index] == "light")
 		street_tops.append(_next_index - 1)
 		_plan_index += 1
 	elif not _school_built:
@@ -189,6 +199,8 @@ func _make_grass_row(row_index: int, obstacles: bool, difficulty: float = -1.0) 
 	for c in CFG.COLS:
 		var wall := row_index < -2
 		var on_path := _between(c, _path_col, next_path)
+		if on_path:
+			r.keep[c] = true
 		var put := wall or (obstacles and not on_path and rng.randf() < obstacle_chance and not (row_index <= 1 and absi(c - CFG.START_COL) <= 1))
 		if put:
 			var roll := rng.randf()
@@ -238,7 +250,9 @@ func _make_sidewalk(road_above: bool, road_below: bool, group: HighwayScript = n
 		var obstacle_chance := lerpf(CFG.SIDEWALK_OBSTACLE_START, CFG.SIDEWALK_OBSTACLE_END, clampf(d, 0.0, 1.0))
 		var next_path := _next_path()
 		for c in CFG.COLS:
-			if not _between(c, _path_col, next_path) and rng.randf() < obstacle_chance:
+			if _between(c, _path_col, next_path):
+				r.keep[c] = true
+			elif rng.randf() < obstacle_chance:
 				r.add_obstacle(c, "hydrant" if rng.randf() < 0.6 else "bench")
 		_decorate_city(r)
 		_path_col = next_path
@@ -246,36 +260,126 @@ func _make_sidewalk(road_above: bool, road_below: bool, group: HighwayScript = n
 	return r
 
 
-## Calle normal: banqueta, 1 a 4 carriles y banqueta.
+## Calle normal: banqueta, 1 a 4 carriles y banqueta con paso peatonal.
 ## Los carriles de abajo van a la derecha y los de arriba a la izquierda.
 ## Complejidad: O(carriles).
-func _make_street(d: float) -> void:
-	var prev := get_row(_next_index - 1)
-	if prev != null and prev.kind == RowScript.Kind.SIDEWALK and prev.highway == null:
+func _make_street(d: float, with_light: bool = false) -> void:
+	var bottom := get_row(_next_index - 1)
+	if bottom != null and bottom.kind == RowScript.Kind.SIDEWALK and bottom.highway == null:
 		# Reutiliza la banqueta anterior para no duplicar banquetas.
-		prev.add_edge_mark("curb", 12.0, true, true)
+		bottom.add_edge_mark("curb", 12.0, true, true)
 	else:
-		_make_sidewalk(true, false, null, d)
+		bottom = _make_sidewalk(true, false, null, d)
+	var zebra := _pick_zebra(bottom)
 	var lanes := _pick_lane_count(d)
 	var right_lanes := lanes / 2
 	if lanes % 2 == 1 and rng.randf() < 0.5:
 		right_lanes += 1
 	var speed_mult := 1.0 + d * 0.40
 	var interval_mult := traffic_density(d)
+	var group: HighwayScript = null
+	if with_light:
+		group = HighwayScript.new()
+		group.crosswalk_col = zebra
+		group.first_lane = _next_index
+		group.last_lane = _next_index + lanes - 1
+	var street := {
+		"first": _next_index,
+		"last": _next_index + lanes - 1,
+		"zebra": zebra,
+		"group": group,
+		"scored": false,
+	}
 	for i in lanes:
 		var lane_dir := 1 if i < right_lanes else -1
 		var r := _new_row(_next_index, RowScript.Kind.ROAD)
+		r.street = street
 		r.add_ground("road")
 		if i > 0:
 			if i == right_lanes:
 				r.add_edge_mark("lane_double_yellow", 14.0, false)
 			else:
 				r.add_edge_mark("lane_dash", 8.0, false)
+		_add_zebra(r, zebra, lane_dir, group != null)
+		if group != null:
+			r.highway = group
+			group.lanes.append(r)
 		r.setup_lane(lane_dir, _pick_vehicle_kind(d), speed_mult, interval_mult)
 		if _warm_lanes:
 			r.prewarm_full()
 		_next_index += 1
-	_make_sidewalk(false, true, null, d)
+	_path_col = clampi(_path_col, zebra, zebra + 1)
+	var top := _make_sidewalk(false, true, null, d)
+	if group != null:
+		_place_light(bottom, group)
+		_place_light(top, group)
+		top.add_child(group)
+		group.phase_changed.connect(_on_group_phase)
+		group.start(rng)
+		_spawn_npcs(group, bottom.index, top.index, rng.randi_range(1, 3))
+
+
+## Elige una zona de cebra cercana al camino garantizado y despeja solo el
+## tramo necesario de la banqueta. Complejidad: O(COLS).
+func _pick_zebra(bottom: RowScript) -> int:
+	var zebra := clampi(_path_col + rng.randi_range(-4, 3), 0, CFG.COLS - 2)
+	var reachable := true
+	for col in range(mini(_path_col, zebra), maxi(_path_col, zebra + 1) + 1):
+		if not bottom.unblock(col):
+			reachable = false
+	if not reachable:
+		zebra = clampi(_path_col, 0, CFG.COLS - 2)
+		var other := clampi(_path_col - 1, 0, CFG.COLS - 2)
+		if bottom.fixed.has(zebra) or bottom.fixed.has(zebra + 1):
+			zebra = other
+		bottom.unblock(zebra)
+		bottom.unblock(zebra + 1)
+	return zebra
+
+
+## Dibuja la cebra y fija la línea de alto según el sentido del carril.
+func _add_zebra(r: RowScript, zebra: int, lane_dir: int, with_stop_line: bool) -> void:
+	var crosswalk := CFG.make_sprite("crosswalk", Vector2(zebra * CFG.TILE, -CFG.TILE * 0.5), Vector2.ZERO)
+	crosswalk.z_index = -9
+	r.add_child(crosswalk)
+	var zebra_left := zebra * CFG.TILE
+	var zebra_right := zebra_left + CFG.TILE * 2.0
+	if lane_dir > 0:
+		r.stop_x = zebra_left - 16.0
+	else:
+		r.stop_x = zebra_right + 16.0
+	if with_stop_line:
+		var line := CFG.make_sprite("stop_line", Vector2(r.stop_x + lane_dir * 6.0 - 4.0, -CFG.TILE * 0.5), Vector2.ZERO)
+		line.z_index = -9
+		r.add_child(line)
+
+
+## Coloca el semáforo a un lado de la cebra sin bloquear el camino.
+func _place_light(r: RowScript, group: HighwayScript) -> void:
+	var left := group.crosswalk_col - 1
+	var right := group.crosswalk_col + 2
+	var col := left
+	if right < CFG.COLS and (left < 0 or r.keep.has(left)):
+		col = right
+	_add_light(r, col, group, false)
+
+
+## Añade peatones que esperan el verde, cruzan despacio y mantienen los autos
+## detenidos hasta que llegan a la otra banqueta.
+func _spawn_npcs(group: HighwayScript, bottom_row: int, top_row: int, count: int) -> void:
+	var kinds: Array = CFG.NPC_KINDS.keys()
+	for i in range(kinds.size() - 1, 0, -1):
+		var j := rng.randi_range(0, i)
+		var temp = kinds[i]
+		kinds[i] = kinds[j]
+		kinds[j] = temp
+	var slots := [80.0, 24.0, 136.0]
+	for i in mini(count, slots.size()):
+		var npc := NpcScript.new()
+		var x: float = float(group.crosswalk_col * CFG.TILE) + float(slots[i])
+		npc.setup(kinds[i], group, x, bottom_row, top_row, rng.randf() < 0.5)
+		add_child(npc)
+		npcs.append(npc)
 
 
 ## Carretera rápida con cebra y semáforo peatonal: banqueta con vallas,
@@ -289,10 +393,18 @@ func _make_highway(d: float) -> void:
 	_make_sidewalk(true, false, group, d)
 	group.first_lane = _next_index
 	var lane_count := 4
+	var street := {
+		"first": _next_index,
+		"last": _next_index + lane_count - 1,
+		"zebra": group.crosswalk_col,
+		"group": group,
+		"scored": false,
+	}
 	for i in lane_count:
 		var lane_dir := 1 if i < lane_count / 2 else -1
 		var r := _new_row(_next_index, RowScript.Kind.HIGHWAY)
 		r.highway = group
+		r.street = street
 		r.add_ground("highway")
 		if i == 0:
 			r.add_edge_mark("highway_edge", 6.0, false)
@@ -325,6 +437,7 @@ func _make_highway(d: float) -> void:
 	if _warm_lanes:
 		for lane in group.lanes:
 			lane.prewarm_full()
+	_spawn_npcs(group, group.first_lane - 1, top.index, rng.randi_range(1, 2))
 
 
 ## La escuela: explanada libre, fila de entrada con la puerta (meta) y el
@@ -385,9 +498,13 @@ func _on_group_phase(group: Node, phase: int) -> void:
 
 ## Coloca un semáforo peatonal con su cuenta regresiva.
 ## Complejidad: O(1).
-func _add_light(r: RowScript, col: int, group: HighwayScript) -> void:
-	var s := r.add_obstacle(col, "ped_light_red")
-	s.position.y -= 2.0
+func _add_light(r: RowScript, col: int, group: HighwayScript, blocks: bool = true) -> void:
+	var s := r.add_obstacle(col, "ped_light_red", blocks)
+	if blocks:
+		r.fixed[col] = true
+		s.position.y -= 2.0
+	else:
+		s.position.y -= 62.0
 	group.lights.append(s)
 	# Cuenta regresiva sobre la cabeza del semáforo (coordenadas locales
 	# del sprite, que está escalado a 0.5; la etiqueta compensa con 2x).

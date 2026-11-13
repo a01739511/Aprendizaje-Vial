@@ -78,6 +78,7 @@ func start_game(start_message: Dictionary) -> bool:
 			"Invalid START message"
 		)
 		return false
+	_refresh_audio_enabled_from_platform()
 
 	_release_activity()
 	_active_session_id = str(start_message["session_id"])
@@ -393,8 +394,7 @@ func _connect_android_plugin() -> void:
 	_android_plugin.connect("cancel_game", Callable(self, "_on_android_cancel"))
 	if _android_plugin.has_signal("audio_enabled_changed"):
 		_android_plugin.connect("audio_enabled_changed", Callable(self, "_on_android_audio_enabled_changed"))
-	if _android_plugin.has_method("getAudioEnabled"):
-		_app_audio_enabled = _android_plugin.getAudioEnabled()
+	_app_audio_enabled = _android_plugin.getAudioEnabled()
 	_notify_android_host_ready_if_prepared()
 
 func _on_android_audio_enabled_changed(enabled: bool) -> void:
@@ -402,8 +402,12 @@ func _on_android_audio_enabled_changed(enabled: bool) -> void:
 	if is_instance_valid(_shared_shell) and _shared_shell.has_method("set_audio_enabled"):
 		_shared_shell.set_audio_enabled(enabled)
 
+func _refresh_audio_enabled_from_platform() -> void:
+	if _android_plugin != null:
+		_on_android_audio_enabled_changed(_android_plugin.getAudioEnabled())
+
 func _on_shared_audio_enabled_requested(enabled: bool) -> void:
-	if _android_plugin != null and _android_plugin.has_method("requestAudioEnabled"):
+	if _android_plugin != null:
 		_android_plugin.requestAudioEnabled(enabled)
 
 func _queue_catalog_scene_preloads() -> void:

@@ -590,6 +590,7 @@ func _deliver_round_context(connector: MinigameConnector) -> void:
 	context.active_player_ids = get_active_player_ids()
 	for player_id in context.active_player_ids:
 		context.player_display_names[player_id] = get_player_display_name(player_id)
+		context.player_seats[player_id] = get_player_seat(player_id)
 	var scores := _session.get_accumulated_scores()
 	if scores != null:
 		context.score_recipient_ids = scores.get_recipient_ids()

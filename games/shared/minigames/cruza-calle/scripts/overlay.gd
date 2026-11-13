@@ -12,11 +12,16 @@ extends CanvasLayer
 const CFG = preload("res://minigames/cruza-calle/scripts/config.gd")
 
 const C_DARK := Color("3A2450")
+const C_GOAL := Color("2FA35B")
 const C_PURPLE := Color("9A5CE6")
 const C_CREAM := Color("F7F1FF")
 
 var _progress_label: Label
 var _progress_bar: ProgressBar
+var _score_label: Label
+var _score_panel: PanelContainer
+var _score_tween: Tween
+var _goal := 0
 var _popup_label: Label
 var _popup_tween: Tween
 var _tip_panel: PanelContainer
@@ -77,11 +82,15 @@ func _label(text: String, size: int, color: Color = C_DARK, outline: int = 0) ->
 # ------------------------------------------------------------------ Progreso
 
 func _build_progress() -> void:
+	var bar := HBoxContainer.new()
+	bar.position = Vector2(20, 20)
+	bar.add_theme_constant_override("separation", 12)
+	bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_root.add_child(bar)
 	var panel := PanelContainer.new()
 	panel.add_theme_stylebox_override("panel", _box(Color(1, 1, 1, 0.9), Color(1, 1, 1, 0.0), 24, 0))
-	panel.position = Vector2(20, 20)
 	panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_root.add_child(panel)
+	bar.add_child(panel)
 	var h := HBoxContainer.new()
 	h.add_theme_constant_override("separation", 10)
 	h.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -116,6 +125,49 @@ func _build_progress() -> void:
 	_progress_bar.add_theme_stylebox_override("fill", fill)
 	_progress_bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	v.add_child(_progress_bar)
+	_build_score(bar)
+
+
+func _build_score(bar: HBoxContainer) -> void:
+	_score_panel = PanelContainer.new()
+	_score_panel.add_theme_stylebox_override("panel", _box(Color(1, 1, 1, 0.9), Color(1, 1, 1, 0.0), 24, 0))
+	_score_panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	bar.add_child(_score_panel)
+	var content := HBoxContainer.new()
+	content.add_theme_constant_override("separation", 8)
+	content.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_score_panel.add_child(content)
+	var star := TextureRect.new()
+	star.texture = CFG.tex("star")
+	star.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	star.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	star.custom_minimum_size = Vector2(40, 48)
+	star.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	content.add_child(star)
+	_score_label = _label("0", 30)
+	_score_label.autowrap_mode = TextServer.AUTOWRAP_OFF
+	_score_label.custom_minimum_size = Vector2(112, 0)
+	content.add_child(_score_label)
+
+
+func set_goal(goal: int) -> void:
+	_goal = maxi(goal, 0)
+
+
+func set_score(points: int, delta: int = 0) -> void:
+	_score_label.text = "%d/%d" % [points, _goal] if _goal > 0 else str(points)
+	var settled_color: Color = C_GOAL if _goal > 0 and points >= _goal else C_DARK
+	if delta == 0:
+		_score_label.add_theme_color_override("font_color", settled_color)
+		return
+	_score_label.add_theme_color_override("font_color", C_GOAL if delta > 0 else Color("E23D5A"))
+	if _score_tween != null and _score_tween.is_running():
+		_score_tween.kill()
+	_score_panel.pivot_offset = _score_panel.size * 0.5
+	_score_panel.scale = Vector2(1.18, 1.18)
+	_score_tween = create_tween()
+	_score_tween.tween_property(_score_panel, "scale", Vector2.ONE, 0.3).set_trans(Tween.TRANS_BACK)
+	_score_tween.tween_callback(func(): _score_label.add_theme_color_override("font_color", settled_color))
 
 
 ## Actualiza el avance hacia la escuela.

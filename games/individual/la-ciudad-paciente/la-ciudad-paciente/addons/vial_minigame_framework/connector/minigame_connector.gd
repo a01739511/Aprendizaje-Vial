@@ -78,6 +78,12 @@ func get_player_display_name(player_id: String) -> String:
 		return ""
 	return str(_round_context.player_display_names.get(player_id, ""))
 
+## Returns the framework seat used by this player's corner control.
+func get_player_seat(player_id: String) -> int:
+	if _round_context == null:
+		return -1
+	return int(_round_context.player_seats.get(player_id, -1))
+
 ## Returns the shared Home control's current edge.
 func get_home_edge() -> int:
 	return MinigameDefinitionType.HomeEdge.TOP if _round_context == null else _round_context.home_edge

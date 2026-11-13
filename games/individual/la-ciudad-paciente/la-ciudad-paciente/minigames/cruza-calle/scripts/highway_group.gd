@@ -22,6 +22,7 @@ var last_lane := 0                # Índice de fila del último carril
 var lanes: Array[RowScript] = []
 var lights: Array[Sprite2D] = []
 var labels: Array[Label] = []
+var walkers := 0                  # Peatones que siguen dentro de la calle
 var _time_left := CFG.LIGHT_CARS_GO
 var _blink := 0.0
 
@@ -36,7 +37,7 @@ func start(rng: RandomNumberGenerator) -> void:
 
 ## Los autos deben detenerse antes de la línea de alto.
 func cars_must_stop() -> bool:
-	return phase != Phase.CARS_GO
+	return phase != Phase.CARS_GO or walkers > 0
 
 
 ## El peatón tiene el paso (verde fijo o parpadeando).
