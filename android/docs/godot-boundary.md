@@ -15,15 +15,15 @@ GodotGameHost recibe un solo resultado terminal.
 El bridge se prepara durante la intro nativa, después de que ésta haya dibujado
 su primer fotograma. Una sola vista Godot permanece montada en un rectángulo de
 1 dp fuera del área visible y táctil mientras Android presenta sus pantallas;
-así el bucle del motor y la precarga de escenas pueden terminar antes de tocar
-Jugar. Al entrar a `GAMEPLAY`, esa misma vista ocupa la pantalla. La
+así el bucle del motor queda inicializado antes de tocar Jugar. Al entrar a
+`GAMEPLAY`, esa misma vista ocupa la pantalla. La
 inicialización también revierte los efectos de ventana que el SDK Godot aplica
 al crearla: no deja activada la pantalla y no conserva un callback global de
 animación del teclado en la ventana de Android. El splash de Godot está
 desactivado. Si se pulsa Jugar antes de `hostReady()`, Android conserva visible
 el selector nativo, muestra `PREPARANDO` y bloquea la selección para evitar que
-la sesión cambie mientras se prepara. Solo navega a `GAMEPLAY` cuando Godot está
-listo.
+la sesión cambie mientras se prepara. Solo navega a `GAMEPLAY` cuando Godot puede
+recibir `START`.
 
 Al cruzar el límite entre una pantalla Android y la superficie Godot, la app
 cubre ambos hosts con un fade negro antes de cambiar la ruta y lo retira cuando
@@ -36,15 +36,19 @@ en un worker de prioridad de fondo; la creación de la vista y el ciclo de vida
 del SDK siguen en el hilo principal. Así, el precalentamiento no bloquea la
 intro, la navegación ni los controles de Android. Si se solicita un juego
 antes de `hostReady()`, Android conserva la ruta pendiente sobre el selector
-nativo y navega a Gameplay en cuanto Godot puede recibir `START`; un fallo
-asíncrono se muestra como error de motor.
+nativo y navega a Gameplay en cuanto Godot puede recibir `START`. Godot carga
+bajo demanda las escenas seleccionadas y avisa con `gameplayReady(session_id)`
+cuando ActivityHost montó la sesión; Android mantiene «Preparando minijuego»
+hasta recibir ese aviso. Los fallos de carga y los inicios que exceden el límite
+de tiempo se muestran como error de motor.
 
-GameHost precarga las escenas del catálogo de forma asíncrona, una por una y
-sin subprocesos adicionales. Sólo llama `hostReady()` cuando termina esa cola;
-Android mantiene el selector nativo al frente mientras queda trabajo y luego
-envía `START` al navegar a `GAMEPLAY`. Godot limita su ciclo idle a 5 FPS y sube
-a 60 FPS al comenzar una sesión. Las rondas y los niveles reutilizan el mismo
-motor del proceso.
+GameHost carga el registro ligero del catálogo y llama `hostReady()` cuando el
+plugin queda conectado. No espera la carga de todas las escenas ni una pasada
+de render fuera de pantalla. Al recibir `START`, carga y conserva en caché solo
+las escenas seleccionadas, inicia ActivityHost y confirma
+`gameplayReady(session_id)`. Godot limita su ciclo idle a 5 FPS y sube a 60 FPS
+al comenzar una sesión. Las rondas y los niveles reutilizan el mismo motor del
+proceso.
 
 El plugin expone `getAudioEnabled()` para que GameHost consulte el estado nativo
 al conectar y antes de cada `START`; los cambios durante la partida llegan por
@@ -83,16 +87,13 @@ inesperados, podios incoherentes, duplicados, mensajes después de cancelación 
 callbacks tardíos. `CANCELLED` no lleva puntos; `ERROR` requiere mensaje.
 
 
-La compilación usa Godot 4.7.2. En dos arranques fríos del emulador Android
-x86_64 (2560×1600), la inicialización comenzó durante la intro nativa y
-`hostReady()` llegó a los 8.5 y 12.2 segundos de abrir la app. En las rutas
-rápidas a Memorama se pulsó Jugar a los 7.9 y 8.1 segundos; el selector nativo
-permaneció visible con `PREPARANDO` durante 0.6 y 4.2 segundos, respectivamente.
-Godot recibió `START` al quedar listo y el tablero apareció después, sin pantalla
-negra ni splash de Godot. La variación muestra que la espera queda oculta en
-parte, pero aún no es estable ni prácticamente cero. Es una medición del
-emulador, no de un dispositivo físico. No se completó una copa de principio a
-fin.
+La compilación usa Godot 4.7.2. La medición anterior al cambio de carga bajo
+demanda registró `hostReady()` a los 8.5 y 12.2 segundos en dos arranques fríos
+del emulador Android x86_64 (2560×1600); el selector mostró `PREPARANDO` durante
+0.6 y 4.2 segundos en dos rutas rápidas a Memorama. Ese resultado pertenece al
+precargado global anterior y no valida el handshake actual. La comprobación del
+arranque y de `gameplayReady(session_id)` con carga bajo demanda queda pendiente
+de la revisión de esta corrección.
 
 ## Lifecycle Android
 

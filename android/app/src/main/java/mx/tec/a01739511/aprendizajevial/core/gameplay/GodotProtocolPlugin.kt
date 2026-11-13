@@ -13,6 +13,7 @@ import org.godotengine.godot.plugin.UsedByGodot
 class GodotProtocolPlugin(
     godot: Godot,
     private val onReady: () -> Unit,
+    private val onGameplayReady: (String) -> Unit,
     private val onResult: (Map<String, Any?>) -> Unit,
     private val audioEnabledState: () -> Boolean,
     private val onAudioEnabledRequested: (Boolean) -> Unit,
@@ -23,6 +24,7 @@ class GodotProtocolPlugin(
         const val START_SIGNAL = "start_game"
         const val CANCEL_SIGNAL = "cancel_game"
         const val HOST_READY_METHOD = "hostReady"
+        const val GAMEPLAY_READY_METHOD = "gameplayReady"
         const val PUBLISH_RESULT_METHOD = "publishResult"
         const val GET_AUDIO_ENABLED_METHOD = "getAudioEnabled"
         const val REQUEST_AUDIO_ENABLED_METHOD = "requestAudioEnabled"
@@ -43,6 +45,7 @@ class GodotProtocolPlugin(
 
     override fun getPluginMethods(): List<String> = listOf(
         HOST_READY_METHOD,
+        GAMEPLAY_READY_METHOD,
         PUBLISH_RESULT_METHOD,
         GET_AUDIO_ENABLED_METHOD,
         REQUEST_AUDIO_ENABLED_METHOD,
@@ -64,6 +67,11 @@ class GodotProtocolPlugin(
     @UsedByGodot
     fun hostReady() {
         onReady()
+    }
+
+    @UsedByGodot
+    fun gameplayReady(sessionId: String) {
+        onGameplayReady(sessionId)
     }
 
     @UsedByGodot

@@ -14,7 +14,7 @@
 | Java source/target | 11 |
 | Godot Android dependency | 4.7.2.stable |
 | Application ID | `mx.tec.a01739511.aprendizajevial` |
-| Version | `versionCode=3`, `1.0.0` |
+| Version | `versionCode=4`, `1.0.1` |
 
 La variante `release` activa optimización R8. `benchmark` hereda la
 configuración de release, usa firma debug y queda no depurable en `:app`; el
@@ -109,7 +109,7 @@ del APK.
 `app/src/main/baseline-prof.txt`. En la validación de PS-16,
 `:app:assembleRelease :app:lintRelease --no-daemon` finalizó correctamente y
 ejecutó `minifyReleaseWithR8`. `assembleRelease` produce el intermedio
-`app-release-unsigned.apk`; el artefacto V1 `AprendizajeVial-v1.0.0-universal.apk`
+`app-release-unsigned.apk`; el artefacto V1 `AprendizajeVial-v1.0.1-universal.apk`
 se firma después con `apksigner` y la credencial local de distribución, que no se
 versiona. El APK universal incluye `arm64-v8a`, `armeabi-v7a`, `x86` y `x86_64`.
 La variante `benchmark` hereda R8, usa la clave debug local y no es distribuible.

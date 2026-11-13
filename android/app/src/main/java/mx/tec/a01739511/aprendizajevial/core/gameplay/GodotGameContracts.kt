@@ -269,15 +269,15 @@ data class GodotResultMessage(
 
 /** The only Android↔Godot engine seam. The engine implementation is replaceable. */
 interface GodotEngineBridge {
-    /** Emits whether the Godot root and its background resource warmup are ready. */
-    val readiness: Flow<Boolean>
+    /** Emits whether the active Godot minigame has mounted and can be played. */
+    val gameplayReadiness: Flow<Boolean>
         get() = flowOf(true)
 
     /** Reports asynchronous startup failures without blocking the native UI. */
     val initializationError: Flow<String?>
         get() = flowOf(null)
 
-    val isReady: Boolean
+    val isGameplayReady: Boolean
         get() = true
 
     /** Initializes the process-owned engine without starting a game session. */

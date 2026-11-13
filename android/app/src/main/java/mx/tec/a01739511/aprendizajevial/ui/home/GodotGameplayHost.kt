@@ -72,8 +72,8 @@ fun GodotGameplayHost(
             )
         }
     }
-    val readiness = remember(host) { host?.readiness ?: flowOf(false) }
-    val engineReady by readiness.collectAsState(initial = host?.isEngineReady ?: false)
+    val gameplayReadiness = remember(host) { host?.gameplayReadiness ?: flowOf(false) }
+    val gameplayReady by gameplayReadiness.collectAsState(initial = host?.isGameplayReady ?: false)
     val initializationError by remember(host) {
         host?.initializationError ?: flowOf(null)
     }.collectAsState(initial = null)
@@ -95,7 +95,7 @@ fun GodotGameplayHost(
     val state = if (route is AppRoute.Gameplay && initializationError != null) {
         "engine-unavailable"
     } else when (status) {
-        GodotLaunchStatus.STARTED -> if (engineReady) "started" else "preparing"
+        GodotLaunchStatus.STARTED -> if (gameplayReady) "started" else "preparing"
         GodotLaunchStatus.UNKNOWN_GAME -> "unknown-game"
         GodotLaunchStatus.UNSUPPORTED_CONFIGURATION -> "unsupported-configuration"
         GodotLaunchStatus.CONTRACT_MISMATCH -> "contract-mismatch"

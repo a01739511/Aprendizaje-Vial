@@ -29,8 +29,8 @@ android {
         // compatibility property used by this landscape-only game screen.
         targetSdk = 36
         // Keep the Android update code monotonic while the public alpha stays decimal.
-        versionCode = 3
-        versionName = "1.0.0"
+        versionCode = 4
+        versionName = "1.0.1"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }

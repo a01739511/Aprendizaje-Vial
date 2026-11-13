@@ -33,7 +33,8 @@ class GodotAndroidEngineBridge(
     companion object {
         const val CONTRACT_VERSION: Int = GODOT_CONTRACT_VERSION
         const val MAIN_PACK_PATH = "res://godot/la-ciudad-paciente.pck"
-        private const val GAMEPLAY_READINESS_TIMEOUT_MS = 30_000L
+        private const val HOST_READY_TIMEOUT_MS = 30_000L
+        private const val GAMEPLAY_START_TIMEOUT_MS = 30_000L
         private const val RENDER_FRAME_TIMEOUT_MS = 12_000L
 
         fun mainPackCommandLine(): List<String> = listOf(
@@ -69,6 +70,7 @@ class GodotAndroidEngineBridge(
     private var closed = false
     private var initializationFailure: String? = null
     private var pendingStart: GodotStartMessage? = null
+    private var activeGameplaySessionId: String? = null
     private var activeListener: ((GodotMessage) -> Boolean)? = null
     private var appAudioEnabled = true
     private var audioEnabledRequestListener: ((Boolean) -> Unit)? = null
@@ -93,21 +95,31 @@ class GodotAndroidEngineBridge(
             mainHandler.postDelayed(this, RENDER_FRAME_TIMEOUT_MS)
         }
     }
-    private val gameplayReadinessTimeout = Runnable {
+    private val hostReadinessTimeout = Runnable {
         if (!closed && pendingStart != null && !godotReady) {
             val message = "Godot no confirmó que el minijuego estuviera listo a tiempo."
             mutableInitializationError.value = message
             diagnose(message)
         }
     }
-    private val mutableReadiness = MutableStateFlow(false)
+    private val gameplayStartTimeout = Runnable {
+        if (!closed && activeGameplaySessionId != null && activeListener != null &&
+            !mutableGameplayReadiness.value
+        ) {
+            val message = "Godot no confirmó el inicio del minijuego a tiempo."
+            mutableInitializationError.value = message
+            diagnose(message)
+        }
+    }
+    private val mutableGameplayReadiness = MutableStateFlow(false)
     private val mutableInitializationError = MutableStateFlow<String?>(null)
 
-    override val readiness: StateFlow<Boolean> = mutableReadiness.asStateFlow()
+    override val gameplayReadiness: StateFlow<Boolean> =
+        mutableGameplayReadiness.asStateFlow()
     override val initializationError: StateFlow<String?> =
         mutableInitializationError.asStateFlow()
-    override val isReady: Boolean
-        get() = mutableReadiness.value
+    override val isGameplayReady: Boolean
+        get() = mutableGameplayReadiness.value
 
     override fun getActivity(): Activity? = activity
 
@@ -146,10 +158,13 @@ class GodotAndroidEngineBridge(
         )
         activeListener = onMessage
         pendingStart = start
+        activeGameplaySessionId = start.sessionId
+        mutableGameplayReadiness.value = false
+        mutableInitializationError.value = null
 
         return runCatching {
             ensureEngine()
-            scheduleGameplayReadinessTimeout()
+            scheduleHostReadyTimeout()
             dispatchPendingStartIfReady()
             scheduleRenderFrameWatchdog()
             true
@@ -181,8 +196,12 @@ class GodotAndroidEngineBridge(
         if (closed) return false
         if (pendingStart?.sessionId == sessionId) {
             pendingStart = null
+            activeGameplaySessionId = null
             activeListener = null
-            mainHandler.removeCallbacks(gameplayReadinessTimeout)
+            mutableGameplayReadiness.value = false
+            mutableInitializationError.value = null
+            mainHandler.removeCallbacks(hostReadinessTimeout)
+            mainHandler.removeCallbacks(gameplayStartTimeout)
             mainHandler.removeCallbacks(renderFrameWatchdog)
             return true
         }
@@ -194,18 +213,25 @@ class GodotAndroidEngineBridge(
     /** Keeps the render surface mounted while removing only the active game. */
     override fun releaseScene() {
         pendingStart = null
+        activeGameplaySessionId = null
         activeListener = null
-        mainHandler.removeCallbacks(gameplayReadinessTimeout)
+        mutableGameplayReadiness.value = false
+        mutableInitializationError.value = null
+        mainHandler.removeCallbacks(hostReadinessTimeout)
+        mainHandler.removeCallbacks(gameplayStartTimeout)
         mainHandler.removeCallbacks(renderFrameWatchdog)
     }
 
     override fun close() {
         checkMainThread()
         if (closed) return
-        mainHandler.removeCallbacks(gameplayReadinessTimeout)
+        mainHandler.removeCallbacks(hostReadinessTimeout)
+        mainHandler.removeCallbacks(gameplayStartTimeout)
         mainHandler.removeCallbacks(renderFrameWatchdog)
         pendingStart = null
+        activeGameplaySessionId = null
         activeListener = null
+        mutableGameplayReadiness.value = false
         onHostStop()
         godot?.onDestroy(this)
         (renderContainer.parent as? ViewGroup)?.removeView(renderContainer)
@@ -341,6 +367,7 @@ class GodotAndroidEngineBridge(
         val runtimePlugin = GodotProtocolPlugin(
             godot = instance,
             onReady = { onGodotReady() },
+            onGameplayReady = { sessionId -> onGodotGameplayReady(sessionId) },
             onResult = { payload -> onGodotPayload(payload) },
             audioEnabledState = { appAudioEnabled },
             onAudioEnabledRequested = { enabled ->
@@ -397,10 +424,13 @@ class GodotAndroidEngineBridge(
 
     private fun failEngineInitialization(error: Throwable) {
         checkMainThread()
-        mainHandler.removeCallbacks(gameplayReadinessTimeout)
+        mainHandler.removeCallbacks(hostReadinessTimeout)
+        mainHandler.removeCallbacks(gameplayStartTimeout)
         initializationFailure = error.message ?: error.javaClass.simpleName
         pendingStart = null
+        activeGameplaySessionId = null
         activeListener = null
+        mutableGameplayReadiness.value = false
         mutableInitializationError.value = initializationFailure
         diagnose("Godot engine initialization failed: $initializationFailure")
     }
@@ -408,13 +438,25 @@ class GodotAndroidEngineBridge(
     private fun onGodotReady() {
         runOnMain {
             if (closed) return@runOnMain
-            mainHandler.removeCallbacks(gameplayReadinessTimeout)
+            mainHandler.removeCallbacks(hostReadinessTimeout)
             godotReady = true
             mutableInitializationError.value = null
-            mutableReadiness.value = true
-            diagnose("Godot host ready after catalog preload and first-frame warmup.")
-            scheduleRenderFrameWatchdog()
+            diagnose("Godot host ready to receive START.")
             dispatchPendingStartIfReady()
+        }
+    }
+
+    private fun onGodotGameplayReady(sessionId: String) {
+        runOnMain {
+            if (closed || activeGameplaySessionId != sessionId || activeListener == null) {
+                diagnose("Ignored gameplay-ready callback for stale session $sessionId.")
+                return@runOnMain
+            }
+            mainHandler.removeCallbacks(gameplayStartTimeout)
+            mutableInitializationError.value = null
+            mutableGameplayReadiness.value = true
+            diagnose("Godot gameplay ready for session $sessionId.")
+            scheduleRenderFrameWatchdog()
         }
     }
 
@@ -455,6 +497,8 @@ class GodotAndroidEngineBridge(
         if (!godotReady) return
         pendingStart = null
         diagnose("Sending Godot START: session=${start.sessionId}, game=${start.gameId}.")
+        mainHandler.removeCallbacks(gameplayStartTimeout)
+        mainHandler.postDelayed(gameplayStartTimeout, GAMEPLAY_START_TIMEOUT_MS)
         runtimePlugin.sendAudioEnabled(appAudioEnabled)
         runtimePlugin.sendStart(start.toPayload())
     }
@@ -496,7 +540,8 @@ class GodotAndroidEngineBridge(
     }
 
     private fun shouldMonitorGameplayRendering(): Boolean =
-        !closed && hostResumed && godotReady && activeListener != null
+        !closed && hostResumed && godotReady &&
+            mutableGameplayReadiness.value && activeListener != null
 
     private fun requestProcessRecovery(reason: String) {
         if (!processRecoveryScheduled.compareAndSet(false, true)) return
@@ -527,12 +572,12 @@ class GodotAndroidEngineBridge(
         onDiagnostic(message)
     }
 
-    private fun scheduleGameplayReadinessTimeout() {
-        mainHandler.removeCallbacks(gameplayReadinessTimeout)
+    private fun scheduleHostReadyTimeout() {
+        mainHandler.removeCallbacks(hostReadinessTimeout)
         if (pendingStart != null && !godotReady) {
             mainHandler.postDelayed(
-                gameplayReadinessTimeout,
-                GAMEPLAY_READINESS_TIMEOUT_MS
+                hostReadinessTimeout,
+                HOST_READY_TIMEOUT_MS
             )
         }
     }

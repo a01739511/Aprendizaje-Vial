@@ -10,7 +10,6 @@ const MultiplayerShellScene = preload("res://addons/vial_minigame_framework/ui/m
 const MEMORAMA_DEFAULT_CHARACTER_TEXTURE: Texture2D = preload("res://minigames/memorama/assets/art/characters/policia.png")
 const TracerScenePath := "res://scenes/Tracer.tscn"
 const MINIGAME_CATALOG_PATH := "res://minigames/catalog.json"
-const STARTUP_WARMUP_VIEWPORT_SIZE := Vector2i(1280, 800)
 const BUILTIN_GAME_REGISTRY := {
 	"cruza-calle": {"scene_path": TracerScenePath, "cup_enabled": false, "individual_enabled": true, "min_players": 1, "max_players": 1, "team_mode_enabled": false, "shared_components": []},
 	"puntos-calma": {"scene_path": TracerScenePath, "cup_enabled": false, "individual_enabled": true, "min_players": 1, "max_players": 1, "team_mode_enabled": false, "shared_components": []},
@@ -34,20 +33,12 @@ var _android_plugin = null
 var _android_host_ready_sent := false
 var _app_audio_enabled := true
 var _last_rendered_frame_report_msec := 0
-var _scene_preload_queue: Array[String] = []
-var _pending_scene_preload := ""
-var _preloaded_scenes: Dictionary = {}
-var _scene_preload_errors: Dictionary = {}
-var _scene_preloads_complete := false
-var _scene_warmups_started := false
-var _scene_warmups_complete := false
-var _scene_warmups_cancelled := false
-var _active_warmup_surface: SubViewportContainer
+var _scene_cache: Dictionary = {}
 
 func _ready() -> void:
+	Engine.max_fps = 5
 	RenderingServer.frame_post_draw.connect(_on_render_frame_post_draw)
 	_game_scene_registry = _load_game_scene_registry()
-	_queue_catalog_scene_preloads()
 
 func _exit_tree() -> void:
 	if RenderingServer.frame_post_draw.is_connected(_on_render_frame_post_draw):
@@ -55,9 +46,6 @@ func _exit_tree() -> void:
 
 func _process(_delta: float) -> void:
 	_connect_android_plugin()
-	_poll_scene_preloads()
-	if _pending_scene_preload.is_empty() and not _scene_preloads_complete:
-		_start_next_scene_preload()
 
 func _on_render_frame_post_draw() -> void:
 	var now := Time.get_ticks_msec()
@@ -87,7 +75,6 @@ func start_game(start_message: Dictionary) -> bool:
 	_round_game_ids = _read_round_game_ids(start_message)
 	_team_mode = _active_flow == "MULTIPLAYER" and str(start_message.get("mode", "")) == "TEAMS"
 	_terminal_emitted = false
-	_cancel_scene_warmups()
 	Engine.max_fps = 60
 
 	var config := _build_activity_config(start_message)
@@ -120,6 +107,8 @@ func start_game(start_message: Dictionary) -> bool:
 	_shared_shell.bind_to_host(_activity_host)
 	_shared_shell.set_audio_enabled(_app_audio_enabled)
 	queue_redraw()
+	if _android_plugin != null:
+		_android_plugin.gameplayReady(_active_session_id)
 	return true
 
 ## Android cancellation enters the same ActivityHost boundary as the shared Home control.
@@ -144,7 +133,14 @@ func _build_activity_config(start_message: Dictionary) -> ActivityConfigType:
 		var scene_path := str(registration.get("scene_path", ""))
 		if scene_path.is_empty():
 			return null
-		var scene := _preloaded_scenes.get(scene_path) as PackedScene
+		var scene := _scene_cache.get(scene_path) as PackedScene
+		if scene == null:
+			var loaded_resource := ResourceLoader.load(scene_path, "PackedScene")
+			scene = loaded_resource as PackedScene
+			if scene == null:
+				push_error("Could not load minigame scene: %s" % scene_path)
+				return null
+			_scene_cache[scene_path] = scene
 		if scene == null:
 			return null
 		var definition := MinigameDefinitionType.new()
@@ -410,134 +406,8 @@ func _on_shared_audio_enabled_requested(enabled: bool) -> void:
 	if _android_plugin != null:
 		_android_plugin.requestAudioEnabled(enabled)
 
-func _queue_catalog_scene_preloads() -> void:
-	var unique_paths: Dictionary = {}
-	for registration_value in _game_scene_registry.values():
-		if not registration_value is Dictionary:
-			continue
-		var scene_path := str(registration_value.get("scene_path", ""))
-		if scene_path.is_empty() or unique_paths.has(scene_path):
-			continue
-		unique_paths[scene_path] = true
-		_scene_preload_queue.append(scene_path)
-	_scene_preloads_complete = _scene_preload_queue.is_empty()
-	if _scene_preloads_complete:
-		_start_catalog_scene_warmups()
-	else:
-		_start_next_scene_preload()
-
-func _start_next_scene_preload() -> void:
-	if _scene_preloads_complete or not _pending_scene_preload.is_empty():
-		return
-	if _scene_preload_queue.is_empty():
-		_scene_preloads_complete = true
-		_start_catalog_scene_warmups()
-		return
-	_pending_scene_preload = _scene_preload_queue.pop_front()
-	var request_error := ResourceLoader.load_threaded_request(
-		_pending_scene_preload,
-		"PackedScene",
-		false
-	)
-	if request_error != OK and request_error != ERR_BUSY:
-		_scene_preload_errors[_pending_scene_preload] = "request error %s" % request_error
-		push_error("Could not preload minigame scene %s (error %s)" % [
-			_pending_scene_preload,
-			request_error
-		])
-		_pending_scene_preload = ""
-
-func _poll_scene_preloads() -> void:
-	if _pending_scene_preload.is_empty():
-		return
-	var status := ResourceLoader.load_threaded_get_status(_pending_scene_preload)
-	if status == ResourceLoader.THREAD_LOAD_IN_PROGRESS:
-		return
-	if status == ResourceLoader.THREAD_LOAD_LOADED:
-		var loaded_resource := ResourceLoader.load_threaded_get(_pending_scene_preload)
-		if loaded_resource is PackedScene:
-			_preloaded_scenes[_pending_scene_preload] = loaded_resource
-		else:
-			_scene_preload_errors[_pending_scene_preload] = "resource is not a PackedScene"
-			push_error("Preloaded minigame resource is not a PackedScene: %s" % _pending_scene_preload)
-	else:
-		_scene_preload_errors[_pending_scene_preload] = "threaded load status %s" % status
-		push_error("Could not preload minigame scene %s (status %s)" % [
-			_pending_scene_preload,
-			status
-		])
-	_pending_scene_preload = ""
-
-## Renders each imported game's initial presentation off-screen before Android
-## receives hostReady. No ActivityHost or round context exists during this pass.
-func _start_catalog_scene_warmups() -> void:
-	if _scene_warmups_started:
-		return
-	_scene_warmups_started = true
-	call_deferred("_warm_catalog_scenes")
-
-func _warm_catalog_scenes() -> void:
-	var warmed_paths: Dictionary = {}
-	for registration_value in _game_scene_registry.values():
-		if _scene_warmups_cancelled:
-			break
-		if not registration_value is Dictionary:
-			continue
-		var scene_path := str(registration_value.get("scene_path", ""))
-		if scene_path.is_empty() or warmed_paths.has(scene_path):
-			continue
-		warmed_paths[scene_path] = true
-		var packed_scene := _preloaded_scenes.get(scene_path) as PackedScene
-		if packed_scene == null:
-			continue
-		await _warm_catalog_scene(scene_path, packed_scene)
-	_scene_warmups_complete = true
-	_notify_android_host_ready_if_prepared()
-
-func _warm_catalog_scene(scene_path: String, packed_scene: PackedScene) -> void:
-	var surface := SubViewportContainer.new()
-	surface.name = "StartupWarmupSurface"
-	surface.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	surface.stretch = true
-	surface.size = Vector2(STARTUP_WARMUP_VIEWPORT_SIZE)
-	var viewport := SubViewport.new()
-	viewport.name = "StartupWarmupViewport"
-	viewport.size = STARTUP_WARMUP_VIEWPORT_SIZE
-	viewport.gui_disable_input = true
-	viewport.render_target_update_mode = SubViewport.UPDATE_ALWAYS
-	surface.add_child(viewport)
-	add_child(surface)
-	_active_warmup_surface = surface
-
-	var instance := packed_scene.instantiate()
-	if instance == null:
-		push_warning("Could not instantiate minigame scene for warmup: %s" % scene_path)
-		surface.free()
-		_active_warmup_surface = null
-		return
-	instance.name = "StartupWarmup_" + scene_path.get_file().get_basename()
-	# Minigames use this to skip side effects such as music during off-screen warmup.
-	instance.set_meta("vial_startup_warmup", true)
-	viewport.add_child(instance)
-	if instance.has_method("warmup"):
-		instance.call("warmup")
-	await RenderingServer.frame_post_draw
-	if not _scene_warmups_cancelled:
-		await RenderingServer.frame_post_draw
-	if is_instance_valid(surface):
-		surface.free()
-	_active_warmup_surface = null
-
-func _cancel_scene_warmups() -> void:
-	_scene_warmups_cancelled = true
-	if is_instance_valid(_active_warmup_surface):
-		_active_warmup_surface.free()
-	_active_warmup_surface = null
-
 func _notify_android_host_ready_if_prepared() -> void:
 	if _android_plugin == null or _android_host_ready_sent:
-		return
-	if not _scene_preloads_complete or not _scene_warmups_complete:
 		return
 	_android_host_ready_sent = true
 	_android_plugin.hostReady()

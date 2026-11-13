@@ -53,14 +53,14 @@ class GodotGameHost(
     val renderView: android.view.View?
         get() = (engine as? GodotRenderSurface)?.renderView
 
-    val readiness: Flow<Boolean>
-        get() = engine.readiness
+    val gameplayReadiness: Flow<Boolean>
+        get() = engine.gameplayReadiness
 
     val initializationError: Flow<String?>
         get() = engine.initializationError
 
-    val isEngineReady: Boolean
-        get() = engine.isReady
+    val isGameplayReady: Boolean
+        get() = engine.isGameplayReady
 
     fun setAudioEnabled(enabled: Boolean) = engine.setAudioEnabled(enabled)
 
