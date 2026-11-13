@@ -46,6 +46,11 @@ envía `START` al navegar a `GAMEPLAY`. Godot limita su ciclo idle a 5 FPS y sub
 a 60 FPS al comenzar una sesión. Las rondas y los niveles reutilizan el mismo
 motor del proceso.
 
+El plugin expone `getAudioEnabled()` para que GameHost consulte el estado nativo
+al conectar y antes de cada `START`; los cambios durante la partida llegan por
+`audio_enabled_changed`. Así el control compartido refleja la última preferencia
+aunque la pantalla se haya alternado antes de iniciar Godot.
+
 La navegación Atrás pertenece a Android. `config/quit_on_go_back=false` evita
 que Godot cierre su bucle interno cuando la Activity recibe ese evento; de lo
 contrario, el engine persistente quedaría marcado como listo aunque ya no
@@ -185,8 +190,8 @@ El bridge declara `--main-pack res://godot/la-ciudad-paciente.pck` y
 interno. El script
 `games/shared/core/build_godot_pack.ps1` exporta en una ruta de preparación,
 valida la cabecera `GDPC` y después actualiza el asset consumido por Android.
-El paquete incluye GameHost, Tracer, Memorama, La Ciudad Paciente, Cruza La
-Calle, el add-on 1.4.0-alpha.35 y sus escenas compartidas; excluye los recursos
+El paquete incluye GameHost, Tracer, Memorama, Carrera de Reacciones,
+La Ciudad Paciente, Cruza La Calle, el add-on 1.4.0-alpha.35 y sus escenas compartidas; excluye los recursos
 bajo `tests/`.
 
 El asset fuente incluido en Android es:
@@ -196,9 +201,9 @@ app/src/main/assets/godot/la-ciudad-paciente.pck
 ```
 
 El renderer está configurado en modo Compatibility para evitar la pérdida de
-presentación Vulkan reproducida en el emulador. El PCK mide 38,552,536 bytes y
+presentación Vulkan reproducida en el emulador. El PCK mide 41,311,420 bytes y
 su SHA-256 es
-`39dc3cb7dcae668f62d7c227354d61b76cb24a9698cb36940040c529fd577c55`.
+`5bdcc0abafda54baf9a70ecdb2070e74875b86b1bbb8ff5c11ce06a544177df4`.
 El marco dibuja un contorno y una sombra oscura detrás de los íconos de casa y bocina, sin cambiar sus dimensiones ni sus tintes.
 El recap comparte el fondo estampado del podio, amplía los personajes y centra
 verticalmente los nombres en cada fila; el HUD de Puntos de calma muestra el

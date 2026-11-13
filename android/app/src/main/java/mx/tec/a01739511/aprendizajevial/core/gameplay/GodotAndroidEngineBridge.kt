@@ -78,7 +78,7 @@ class GodotAndroidEngineBridge(
     private val mainHandler = Handler(Looper.getMainLooper())
     private val renderFrameWatchdog = object : Runnable {
         override fun run() {
-            if (closed || !hostResumed || !godotReady) return
+            if (!shouldMonitorGameplayRendering()) return
             val now = SystemClock.elapsedRealtime()
             val lastFrame = lastRenderedFrameElapsedMs.get()
             val frameArrivedAfterResume = lastFrame > resumeFrameBaselineElapsedMs
@@ -151,6 +151,7 @@ class GodotAndroidEngineBridge(
             ensureEngine()
             scheduleGameplayReadinessTimeout()
             dispatchPendingStartIfReady()
+            scheduleRenderFrameWatchdog()
             true
         }.onFailure { error ->
             failEngineInitialization(error)
@@ -180,7 +181,9 @@ class GodotAndroidEngineBridge(
         if (closed) return false
         if (pendingStart?.sessionId == sessionId) {
             pendingStart = null
+            activeListener = null
             mainHandler.removeCallbacks(gameplayReadinessTimeout)
+            mainHandler.removeCallbacks(renderFrameWatchdog)
             return true
         }
         if (!initialized || activeListener == null) return false
@@ -193,6 +196,7 @@ class GodotAndroidEngineBridge(
         pendingStart = null
         activeListener = null
         mainHandler.removeCallbacks(gameplayReadinessTimeout)
+        mainHandler.removeCallbacks(renderFrameWatchdog)
     }
 
     override fun close() {
@@ -338,6 +342,7 @@ class GodotAndroidEngineBridge(
             godot = instance,
             onReady = { onGodotReady() },
             onResult = { payload -> onGodotPayload(payload) },
+            audioEnabledState = { appAudioEnabled },
             onAudioEnabledRequested = { enabled ->
                 runOnMain {
                     if (!closed) audioEnabledRequestListener?.invoke(enabled)
@@ -485,10 +490,13 @@ class GodotAndroidEngineBridge(
 
     private fun scheduleRenderFrameWatchdog() {
         mainHandler.removeCallbacks(renderFrameWatchdog)
-        if (!closed && hostResumed && godotReady) {
+        if (shouldMonitorGameplayRendering()) {
             mainHandler.postDelayed(renderFrameWatchdog, RENDER_FRAME_TIMEOUT_MS)
         }
     }
+
+    private fun shouldMonitorGameplayRendering(): Boolean =
+        !closed && hostResumed && godotReady && activeListener != null
 
     private fun requestProcessRecovery(reason: String) {
         if (!processRecoveryScheduled.compareAndSet(false, true)) return

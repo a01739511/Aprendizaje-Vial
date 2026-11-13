@@ -14,6 +14,7 @@ class GodotProtocolPlugin(
     godot: Godot,
     private val onReady: () -> Unit,
     private val onResult: (Map<String, Any?>) -> Unit,
+    private val audioEnabledState: () -> Boolean,
     private val onAudioEnabledRequested: (Boolean) -> Unit,
     private val onRenderedFrame: () -> Unit
 ) : GodotPlugin(godot) {
@@ -23,6 +24,7 @@ class GodotProtocolPlugin(
         const val CANCEL_SIGNAL = "cancel_game"
         const val HOST_READY_METHOD = "hostReady"
         const val PUBLISH_RESULT_METHOD = "publishResult"
+        const val GET_AUDIO_ENABLED_METHOD = "getAudioEnabled"
         const val REQUEST_AUDIO_ENABLED_METHOD = "requestAudioEnabled"
         const val REPORT_RENDERED_FRAME_METHOD = "reportRenderedFrame"
 
@@ -42,6 +44,7 @@ class GodotProtocolPlugin(
     override fun getPluginMethods(): List<String> = listOf(
         HOST_READY_METHOD,
         PUBLISH_RESULT_METHOD,
+        GET_AUDIO_ENABLED_METHOD,
         REQUEST_AUDIO_ENABLED_METHOD,
         REPORT_RENDERED_FRAME_METHOD
     )
@@ -67,6 +70,9 @@ class GodotProtocolPlugin(
     fun publishResult(message: Dictionary) {
         onResult(message.toAndroidMap())
     }
+
+    @UsedByGodot
+    fun getAudioEnabled(): Boolean = audioEnabledState()
 
     @UsedByGodot
     fun requestAudioEnabled(enabled: Boolean) {
