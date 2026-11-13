@@ -18,7 +18,7 @@ El arranque valida el package fuera del hilo principal; el inventario fija dimen
 
 ## Otros recursos
 
-- Los cuatro PNG de selector están descritos por `MiniGameAssets/minigame-artwork-integrity.json`; XCTest compara byte count, SHA-256 y 1254×1254. No existe en `ios/tools` un generador/copiador para ellos, así que no afirmamos que puedan regenerarse con el script del mapa. El manifest de ese recurso registra que la licencia no está documentada.
+- Los cinco PNG de selector están descritos por `MiniGameAssets/minigame-artwork-integrity.json`; XCTest compara byte count, SHA-256 y 1254×1254. No existe en `ios/tools` un generador/copiador para ellos, así que no afirmamos que puedan regenerarse con el script del mapa. El manifest de ese recurso registra que la licencia no está documentada.
 - Audio usa `stroll_through_the_grand_plaza.mp3` y `button_press.wav`; XCTest valida resolución de bundle, tamaños y hashes contra Android.
 - Assets vectoriales convertidos están en `ios/tools/convert_android_vectors.py`; el conversor es separado del paquete raster del mapa.
 

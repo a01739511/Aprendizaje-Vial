@@ -15,6 +15,7 @@ const AUDIO_REQUEST_PATH := "user://aprendizaje_vial_audio_request.json"
 var _poll_timer: Timer
 var _did_report_ready := false
 var _audio_enabled := true
+var _audio_state_timestamp := 0.0
 
 
 func _enter_tree() -> void:
@@ -62,7 +63,8 @@ func requestAudioEnabled(enabled: bool) -> void:
 	_write_json(AUDIO_REQUEST_PATH, {
 		"protocol_version": CONTRACT_VERSION,
 		"type": "AUDIO_ENABLED_REQUEST",
-		"enabled": enabled
+		"enabled": enabled,
+		"timestamp": Time.get_unix_time_from_system() * 1000000.0
 	})
 
 
@@ -104,14 +106,17 @@ func _poll_audio_state() -> void:
 		return
 	var state_text := file.get_as_text()
 	file.close()
-	DirAccess.remove_absolute(ProjectSettings.globalize_path(AUDIO_STATE_PATH))
 	var state: Variant = JSON.parse_string(state_text)
 	if not state is Dictionary or int(state.get("protocol_version", 0)) != CONTRACT_VERSION:
 		return
 	if str(state.get("type", "")) != "AUDIO_STATE":
 		return
 	var enabled: Variant = state.get("enabled")
-	if not enabled is bool or _audio_enabled == enabled:
+	var timestamp := float(state.get("timestamp", 0.0))
+	if not enabled is bool or timestamp < _audio_state_timestamp:
+		return
+	_audio_state_timestamp = timestamp
+	if _audio_enabled == enabled:
 		return
 	_audio_enabled = enabled
 	audio_enabled_changed.emit(_audio_enabled)

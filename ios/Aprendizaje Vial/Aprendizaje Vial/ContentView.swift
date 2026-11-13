@@ -3187,7 +3187,7 @@ private struct MiniGameArtworkImage: View {
 private extension MiniGameDefinition {
     var artworkResourceName: String {
         switch artworkKey {
-        case "minigame_carrera_reacciones": "minigame_frena_tiempo"
+        case "minigame_carrera_reacciones": "minigame_carrera_reacciones"
         default: artworkKey
         }
     }

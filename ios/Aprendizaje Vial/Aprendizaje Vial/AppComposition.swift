@@ -583,8 +583,11 @@ final class AppComposition: ObservableObject {
             resolvedAudioSession.setMusicEnabled(false, animationProfile: .off)
         }
         let handleGodotAudioRequest: (Bool) -> Void = { [weak self] enabled in
-            DispatchQueue.main.async {
-                self?.setMusicEnabled(enabled)
+            guard let self else { return }
+            if Thread.isMainThread {
+                self.setMusicEnabled(enabled)
+            } else {
+                DispatchQueue.main.async { self.setMusicEnabled(enabled) }
             }
         }
         (gameplayHost as? GodotAudioSynchronizing)?.setAudioEnabledRequestHandler(handleGodotAudioRequest)

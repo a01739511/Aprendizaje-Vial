@@ -12,6 +12,14 @@
       "pixelHeight": 1254
     },
     {
+      "key": "minigame_carrera_reacciones",
+      "file": "minigame_carrera_reacciones.png",
+      "bytes": 1936008,
+      "sha256": "f4b64fec3b6eaa0b40f5413034f03c4d69b2f01177cd9507162c7674eb55d7ce",
+      "pixelWidth": 1254,
+      "pixelHeight": 1254
+    },
+    {
       "key": "minigame_cruza_calle",
       "file": "minigame_cruza_calle.png",
       "bytes": 1710788,

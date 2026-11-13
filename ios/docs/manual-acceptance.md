@@ -15,8 +15,10 @@ Android, pruebas iOS, dueño de implementación y guía correspondiente.
 - [ ] Probar selector en iPhone y iPad: tamaño de tarjetas, marcador animado de orden, desplazamiento/fades/indicador cuando haya más juegos, ayuda contextual al tocar Jugar desactivado y estados durante la transición.
 - [ ] Probar setup con 2/3/4 jugadores, equipos activados/desactivados, nombres personalizados, selección de rondas disponibles y orden/nombre del roster.
 - [ ] Iniciar niveles individuales de G2 y G9, y jugar Memorama y Carrera de Reacciones en copa; comprobar que Godot presenta el contenido seleccionado, que iOS no añade un botón nativo «Volver» y que conserva la casita propia del juego para salir.
+- [ ] En Carrera de Reacciones, completar las cinco subrondas, confirmar el avance consecutivo del indicador, la reducción del tiempo de reacción y de espera, los coches con el color de cada esquina, los nombres legibles y la animación de puntos en cada frenado correcto; confirmar que se oye la música junto a los efectos.
 - [ ] Completar y cancelar partidas individuales: sólo un COMPLETED válido acredita nivel; un resultado fallido/cancelado no cambia el progreso.
 - [ ] Completar y reprobar un nivel individual: el minijuego debe quedarse congelado bajo el popup, sin parpadeo o fondo blanco; casita, bocina y HUD deben desaparecer con su transición. Cambiar la bocina en Godot y en la app, y confirmar que ambos estados y el audio coinciden.
+- [ ] Cambiar la bocina repetidas veces en ambas direcciones antes de entrar y al salir de Godot; confirmar que el estado final, el icono y el audio coinciden al volver a cada pantalla.
 - [ ] Ejecutar una copa completa: contenido y controles Godot, recap de cada ronda, podio, botón de salida y datos terminales aceptados por iOS; confirmar regreso a HOME sin Tienda ni Guardar/Login.
 - [ ] Verificar música detenida en gameplay, pausa de app y recuperación de interrupción con el track/posición correctos.
 - [ ] Terminar la app desde el sistema y relanzarla: una composición nueva debe mostrar valores iniciales; no debe asumirse que el sistema fuerza callbacks de cleanup en force-quit.

@@ -58,6 +58,8 @@ private final class GodotProtocolMailbox {
     private var didReportReady = false
     private var readinessTimeoutTimer: Timer?
     private var appAudioEnabled = true
+    private var latestAudioStateTimestamp: Double = 0
+    private var handlingAudioRequestTimestamp: Double?
     private var audioEnabledRequestHandler: ((Bool) -> Void)?
 
     private init() {
@@ -72,7 +74,6 @@ private final class GodotProtocolMailbox {
         clearReadinessTimeout()
         remove(.request)
         remove(.result)
-        remove(.audioRequest)
         resultHandlerGeneration &+= 1
         resultHandler = onResult
         GodotGameplayRuntimeStatus.shared.update(didReportReady ? .ready : .connecting)
@@ -194,24 +195,45 @@ private final class GodotProtocolMailbox {
 
     private func pollAudioEnabledRequest() {
         let requestURL = url(for: .audioRequest)
-        guard fileManager.fileExists(atPath: requestURL.path),
-              let data = try? Data(contentsOf: requestURL) else { return }
-        remove(.audioRequest)
+        guard fileManager.fileExists(atPath: requestURL.path) else { return }
+        let claimedURL = directory.appendingPathComponent(
+            "\(requestURL.lastPathComponent).\(UUID().uuidString).processing"
+        )
+        do {
+            try fileManager.moveItem(at: requestURL, to: claimedURL)
+        } catch {
+            return
+        }
+        defer { try? fileManager.removeItem(at: claimedURL) }
+        guard let data = try? Data(contentsOf: claimedURL) else { return }
         guard let request = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
               integer(request["protocol_version"]) == 1,
               request["type"] as? String == "AUDIO_ENABLED_REQUEST",
-              let enabled = request["enabled"] as? Bool else {
+              let enabled = request["enabled"] as? Bool,
+              let timestamp = (request["timestamp"] as? NSNumber)?.doubleValue,
+              timestamp.isFinite else {
             print("[Godot] Ignored an invalid audio-state request.")
             return
         }
+        guard timestamp >= latestAudioStateTimestamp else {
+            print("[Godot] Ignored a stale audio-state request.")
+            return
+        }
+        handlingAudioRequestTimestamp = timestamp
         audioEnabledRequestHandler?(enabled)
+        handlingAudioRequestTimestamp = nil
     }
 
     private func writeAudioState() -> Bool {
+        latestAudioStateTimestamp = max(
+            handlingAudioRequestTimestamp ?? Date().timeIntervalSince1970 * 1_000_000,
+            latestAudioStateTimestamp + 1
+        )
         write([
             "protocol_version": 1,
             "type": "AUDIO_STATE",
-            "enabled": appAudioEnabled
+            "enabled": appAudioEnabled,
+            "timestamp": latestAudioStateTimestamp
         ], to: .audioState)
     }
 
