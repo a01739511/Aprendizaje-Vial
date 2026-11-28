@@ -1,4 +1,5 @@
 import Foundation
+import UIKit
 import CoreFoundation
 import Combine
 
@@ -490,6 +491,7 @@ private extension CupGameLaunchContext {
     var startPayload: [String: Any] {
         [
             "protocol_version": contractVersion,
+            "phone_layout": UIDevice.current.userInterfaceIdiom == .phone,
             "type": "START",
             "session_id": sessionID,
             "game_id": gameID,
@@ -518,6 +520,7 @@ private extension IndividualGameLaunchContext {
     var startPayload: [String: Any] {
         [
             "protocol_version": contractVersion,
+            "phone_layout": UIDevice.current.userInterfaceIdiom == .phone,
             "type": "START",
             "session_id": sessionID,
             "game_id": gameID,

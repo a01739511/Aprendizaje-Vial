@@ -500,7 +500,8 @@ class GodotAndroidEngineBridge(
         mainHandler.removeCallbacks(gameplayStartTimeout)
         mainHandler.postDelayed(gameplayStartTimeout, GAMEPLAY_START_TIMEOUT_MS)
         runtimePlugin.sendAudioEnabled(appAudioEnabled)
-        runtimePlugin.sendStart(start.toPayload())
+        val isPhone = (activity?.resources?.configuration?.smallestScreenWidthDp ?: 600) < 600
+        runtimePlugin.sendStart(start.toPayload() + ("phone_layout" to isPhone))
     }
 
     private fun onGodotPayload(payload: Map<String, Any?>) {

@@ -33,7 +33,8 @@ var _android_plugin = null
 var _android_host_ready_sent := false
 var _app_audio_enabled := true
 var _last_rendered_frame_report_msec := 0
-var _scene_cache: Dictionary = {}
+var _load_generation := 0
+var _pending_ready_session := ""
 
 func _ready() -> void:
 	Engine.max_fps = 5
@@ -48,11 +49,16 @@ func _process(_delta: float) -> void:
 	_connect_android_plugin()
 
 func _on_render_frame_post_draw() -> void:
+	if not _pending_ready_session.is_empty() and _pending_ready_session == _active_session_id:
+		var ready_session := _pending_ready_session
+		_pending_ready_session = ""
+		if _android_plugin != null and OS.get_name() == "Android":
+			_android_plugin.gameplayReady(ready_session)
 	var now := Time.get_ticks_msec()
 	if now - _last_rendered_frame_report_msec < 1000:
 		return
 	_last_rendered_frame_report_msec = now
-	if _android_plugin != null:
+	if _android_plugin != null and OS.get_name() == "Android":
 		_android_plugin.reportRenderedFrame()
 
 ## Receives the complete platform selection once, then delegates every round to ActivityHost.
@@ -77,10 +83,20 @@ func start_game(start_message: Dictionary) -> bool:
 	_terminal_emitted = false
 	Engine.max_fps = 60
 
+	var generation := _load_generation
 	var config := _build_activity_config(start_message)
 	if config == null:
 		_emit_error(_active_session_id, _active_game_id, "START contains an unsupported roster or game selection")
 		return false
+
+	var first_definition = config.get_round_definition(0)
+	var scene = await _load_first_scene(first_definition.scene_path)
+	if generation != _load_generation:
+		return false
+	if scene == null:
+		_emit_error(_active_session_id, _active_game_id, "Could not load minigame scene")
+		return false
+	first_definition.scene = scene
 
 	_activity_host = ActivityHostType.new()
 	_activity_host.name = "ActivityHost"
@@ -91,6 +107,7 @@ func start_game(start_message: Dictionary) -> bool:
 	add_child(_visual_layer)
 	_shared_shell = MultiplayerShellScene.instantiate() as Control
 	_shared_shell.name = "SharedMinigameShell"
+	_shared_shell.set_phone_layout(bool(start_message.get("phone_layout", false)))
 	_visual_layer.add_child(_shared_shell)
 	_activity_host.set_shared_shell(_shared_shell)
 	if _shared_shell.has_signal("audio_enabled_requested"):
@@ -99,6 +116,7 @@ func start_game(start_message: Dictionary) -> bool:
 	_activity_host.individual_level_completed.connect(_on_individual_level_completed)
 	_activity_host.activity_cancelled.connect(_on_activity_cancelled)
 	_activity_host.home_requested.connect(_on_home_requested)
+	_activity_host.scene_load_failed.connect(_on_scene_load_failed)
 	var start_result = _activity_host.start_activity(config)
 	if not start_result.success:
 		var diagnostic := str(start_result.message)
@@ -107,14 +125,16 @@ func start_game(start_message: Dictionary) -> bool:
 	_shared_shell.bind_to_host(_activity_host)
 	_shared_shell.set_audio_enabled(_app_audio_enabled)
 	queue_redraw()
-	if _android_plugin != null:
-		_android_plugin.gameplayReady(_active_session_id)
+	_pending_ready_session = _active_session_id
 	return true
 
 ## Android cancellation enters the same ActivityHost boundary as the shared Home control.
 func cancel_game(session_id: String) -> bool:
-	if _terminal_emitted or session_id != _active_session_id or _activity_host == null:
+	if _terminal_emitted or session_id != _active_session_id:
 		return false
+	if _activity_host == null:
+		_emit_terminal(GameProtocol.CANCELLED, {"points": {}})
+		return true
 	if _activity_host.is_activity_complete():
 		_release_activity()
 		return true
@@ -133,19 +153,9 @@ func _build_activity_config(start_message: Dictionary) -> ActivityConfigType:
 		var scene_path := str(registration.get("scene_path", ""))
 		if scene_path.is_empty():
 			return null
-		var scene := _scene_cache.get(scene_path) as PackedScene
-		if scene == null:
-			var loaded_resource := ResourceLoader.load(scene_path, "PackedScene")
-			scene = loaded_resource as PackedScene
-			if scene == null:
-				push_error("Could not load minigame scene: %s" % scene_path)
-				return null
-			_scene_cache[scene_path] = scene
-		if scene == null:
-			return null
 		var definition := MinigameDefinitionType.new()
 		definition.game_id = selected_game_id
-		definition.scene = scene
+		definition.scene_path = scene_path
 		definition.uses_turns = bool(registration.get("uses_turns", false))
 		definition.home_edge = int(registration.get("home_edge", MinigameDefinitionType.HomeEdge.TOP))
 		definition.audio_toggle_edge = int(registration.get("audio_toggle_edge", MinigameDefinitionType.HomeEdge.RIGHT))
@@ -209,6 +219,22 @@ func _build_activity_config(start_message: Dictionary) -> ActivityConfigType:
 			return null
 		config.mode = ActivityConfigType.Mode.INDIVIDUAL
 	return config
+
+func _load_first_scene(path: String) -> PackedScene:
+	var error := ResourceLoader.load_threaded_request(path, "PackedScene", false)
+	if error != OK:
+		return null
+	while true:
+		var status := ResourceLoader.load_threaded_get_status(path)
+		if status == ResourceLoader.THREAD_LOAD_LOADED:
+			return ResourceLoader.load_threaded_get(path) as PackedScene
+		if status == ResourceLoader.THREAD_LOAD_FAILED or status == ResourceLoader.THREAD_LOAD_INVALID_RESOURCE:
+			return null
+		await get_tree().process_frame
+	return null
+
+func _on_scene_load_failed(message: String) -> void:
+	_emit_error(_active_session_id, _active_game_id, message)
 
 func _framework_seat(corner: String) -> int:
 	match corner:
@@ -360,6 +386,8 @@ func _emit_error(session_id: String, game_id: String, message: String) -> void:
 	_release_activity()
 
 func _release_activity() -> void:
+	_load_generation += 1
+	_pending_ready_session = ""
 	if is_instance_valid(_activity_host):
 		_activity_host.queue_free()
 	if is_instance_valid(_visual_layer):

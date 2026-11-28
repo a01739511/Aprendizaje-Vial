@@ -46,6 +46,7 @@ fun GodotGameplayHost(
     registry: GodotGameRegistry = GodotGameRegistry.default(),
     prepareForGameplay: Boolean = false,
     onFinish: () -> Unit = {},
+    onLaunchFailure: () -> Unit = {},
     modifier: Modifier = Modifier
 ) {
     val activity = LocalContext.current as? Activity
@@ -83,9 +84,13 @@ fun GodotGameplayHost(
 
     LaunchedEffect(route, host) {
         status = if (route is AppRoute.Gameplay && host != null) {
-            host.start(route.context).status
+            host.start(route.context).status.also { launchStatus ->
+                if (launchStatus != GodotLaunchStatus.STARTED &&
+                    launchStatus != GodotLaunchStatus.ACTIVE_SESSION
+                ) onLaunchFailure()
+            }
         } else if (route is AppRoute.Gameplay) {
-            GodotLaunchStatus.ENGINE_UNAVAILABLE
+            GodotLaunchStatus.ENGINE_UNAVAILABLE.also { onLaunchFailure() }
         } else {
             host?.releaseActiveSession()
             null
@@ -149,15 +154,13 @@ fun GodotGameplaySurface(
                     .testTag("gameplay-godot-surface")
             )
         }
-        if (renderView == null || state != "started") {
+        if (state in setOf("unknown-game", "unsupported-configuration", "contract-mismatch", "engine-unavailable")) {
             val message = when (state) {
                 "unknown-game" -> "Este minijuego no está disponible."
                 "unsupported-configuration" -> "Este minijuego no admite esta configuración."
                 "contract-mismatch" -> "La versión del minijuego no es compatible."
                 "engine-unavailable" -> "No se pudo iniciar Godot."
-                "active-session" -> "Reanudando minijuego…"
-                "preparing" -> "Preparando minijuego…"
-                else -> "Conectando con Godot…"
+                else -> "No se pudo iniciar el minijuego."
             }
             Text(
                 text = message,

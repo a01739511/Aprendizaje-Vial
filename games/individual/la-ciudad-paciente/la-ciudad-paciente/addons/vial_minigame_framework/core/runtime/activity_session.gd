@@ -441,7 +441,7 @@ func validate_config(config: ActivityConfig) -> ActivityStartResult:
 		return _failure(ActivityStartResult.Code.INVALID_CONFIG, "Individual activities require exactly one round.")
 	for round_index in round_count:
 		var round_definition := config.get_round_definition(round_index)
-		if round_definition == null or round_definition.game_id.strip_edges().is_empty() or round_definition.scene == null:
+		if round_definition == null or round_definition.game_id.strip_edges().is_empty() or (round_definition.scene == null and (round_definition.scene_path.is_empty() or not ResourceLoader.exists(round_definition.scene_path, "PackedScene"))):
 			return _failure(ActivityStartResult.Code.INVALID_CONFIG, "Every round requires a complete MinigameDefinition.")
 		if round_definition.uses_lives and round_definition.starting_lives <= 0:
 			return _failure(ActivityStartResult.Code.INVALID_CONFIG, "A round that uses lives requires at least one starting life.")

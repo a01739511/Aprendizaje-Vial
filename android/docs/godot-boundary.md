@@ -3,6 +3,28 @@
 Esta página registra el contrato Android actual, el SDK Godot 4.7.2 y el
 adaptador del Framework Godot que se empaqueta en Android.
 
+## Carga y transición actual
+
+La intro nativa termina antes de ampliar la superficie Godot. La portada final
+permanece visible hasta que la escena de la sesión confirma un fotograma;
+los errores y resultados terminales también liberan la transición. No se muestra
+una pantalla de estado mientras se prepara el juego. Godot solicita en segundo
+plano únicamente la escena de la primera ronda. Al terminar una ronda libera
+su escena y carga la siguiente durante la transición desde la recapitulación.
+El host no conserva una caché de escenas entre partidas.
+
+El PCK compartido actual tiene SHA-256
+`c3d79519cfd448fe15ba841c431bd48140136a7d171de23654aee23b67ae6078`.
+
+## Tamaños por dispositivo
+
+Android identifica teléfonos por `smallestScreenWidthDp < 600` y envía esa
+clasificación al host. En teléfonos, casa y bocina crecen un 55 %, el indicador
+de vidas o tiempo hasta un 80 % y las tarjetas y sus nombres hasta un 55 %.
+El tamaño del indicador se limita cuando necesita compartir un borde con otros
+controles. En tabletas se conservan las medidas existentes. iOS utiliza la
+clasificación de teléfono o iPad del sistema para el mismo contrato.
+
 ## Responsabilidades
 
 Android conserva navegación, selección del orden de copa, jugadores, contexto,
@@ -20,35 +42,20 @@ así el bucle del motor queda inicializado antes de tocar Jugar. Al entrar a
 inicialización también revierte los efectos de ventana que el SDK Godot aplica
 al crearla: no deja activada la pantalla y no conserva un callback global de
 animación del teclado en la ventana de Android. El splash de Godot está
-desactivado. Si se pulsa Jugar antes de `hostReady()`, Android conserva visible
-el selector nativo, muestra `PREPARANDO` y bloquea la selección para evitar que
-la sesión cambie mientras se prepara. Solo navega a `GAMEPLAY` cuando Godot puede
-recibir `START`.
+desactivado. Al pulsar Jugar, la intro nativa se reproduce antes de ampliar la
+superficie de Godot. Su último fotograma permanece como cubierta hasta que
+`gameplayReady(session_id)` confirma que la primera escena se ha montado y
+renderizado. La cubierta también se retira ante un error o resultado terminal.
+Los perfiles de animación reducida o desactivada conservan la misma espera de
+preparación, sin mostrar una pantalla de carga.
 
-Al cruzar el límite entre una pantalla Android y la superficie Godot, la app
-cubre ambos hosts con un fade negro antes de cambiar la ruta y lo retira cuando
-el nuevo host ya está montado. El perfil `FULL` usa 220 ms de entrada, 80 ms en
-negro y 220 ms de salida; `REDUCED` usa 110/40/110 ms y `OFF` cambia sin
-animación. La navegación entre pantallas Android conserva su transición actual.
-
-`Godot.initEngine()` ejecuta inicialización nativa síncrona. El bridge la corre
-en un worker de prioridad de fondo; la creación de la vista y el ciclo de vida
-del SDK siguen en el hilo principal. Así, el precalentamiento no bloquea la
-intro, la navegación ni los controles de Android. Si se solicita un juego
-antes de `hostReady()`, Android conserva la ruta pendiente sobre el selector
-nativo y navega a Gameplay en cuanto Godot puede recibir `START`. Godot carga
-bajo demanda las escenas seleccionadas y avisa con `gameplayReady(session_id)`
-cuando ActivityHost montó la sesión; Android mantiene «Preparando minijuego»
-hasta recibir ese aviso. Los fallos de carga y los inicios que exceden el límite
-de tiempo se muestran como error de motor.
-
-GameHost carga el registro ligero del catálogo y llama `hostReady()` cuando el
-plugin queda conectado. No espera la carga de todas las escenas ni una pasada
-de render fuera de pantalla. Al recibir `START`, carga y conserva en caché solo
-las escenas seleccionadas, inicia ActivityHost y confirma
-`gameplayReady(session_id)`. Godot limita su ciclo idle a 5 FPS y sube a 60 FPS
-al comenzar una sesión. Las rondas y los niveles reutilizan el mismo motor del
-proceso.
+`Godot.initEngine()` ejecuta inicialización nativa síncrona en un worker de
+prioridad de fondo. El registro de escenas se carga al conectar el plugin,
+y las escenas de minijuegos se solicitan mediante el cargador de recursos en
+segundo plano. Solo se solicita la primera escena al iniciar la sesión; durante
+una copa, la escena anterior se libera y se solicita la siguiente después de
+la recapitulación. El mismo motor se reutiliza entre partidas. Los errores de
+carga y los inicios que exceden el límite de tiempo siguen la ruta de error.
 
 El plugin expone `getAudioEnabled()` para que GameHost consulte el estado nativo
 al conectar y antes de cada `START`; los cambios durante la partida llegan por
@@ -202,9 +209,9 @@ app/src/main/assets/godot/la-ciudad-paciente.pck
 ```
 
 El renderer está configurado en modo Compatibility para evitar la pérdida de
-presentación Vulkan reproducida en el emulador. El PCK mide 41,311,420 bytes y
+presentación Vulkan reproducida en el emulador. El PCK mide 41,310,860 bytes y
 su SHA-256 es
-`5bdcc0abafda54baf9a70ecdb2070e74875b86b1bbb8ff5c11ce06a544177df4`.
+`c3d79519cfd448fe15ba841c431bd48140136a7d171de23654aee23b67ae6078`.
 El marco dibuja un contorno y una sombra oscura detrás de los íconos de casa y bocina, sin cambiar sus dimensiones ni sus tintes.
 El recap comparte el fondo estampado del podio, amplía los personajes y centra
 verticalmente los nombres en cada fila; el HUD de Puntos de calma muestra el

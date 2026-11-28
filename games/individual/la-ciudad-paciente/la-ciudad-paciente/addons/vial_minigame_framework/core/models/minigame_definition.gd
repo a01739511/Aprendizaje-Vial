@@ -35,6 +35,8 @@ const ALL_SHARED_COMPONENTS := 15
 @export var game_id: String = ""
 @export var display_name: String = ""
 @export var scene: PackedScene
+## Optional deferred scene path; only the active round is held in memory.
+@export var scene_path: String = ""
 @export var uses_turns: bool = false
 @export var home_edge: HomeEdge = HomeEdge.TOP
 @export var audio_toggle_edge: HomeEdge = HomeEdge.RIGHT

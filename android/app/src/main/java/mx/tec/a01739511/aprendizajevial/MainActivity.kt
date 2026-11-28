@@ -54,6 +54,9 @@ import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.collect
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.sync.Mutex
@@ -320,6 +323,7 @@ class MainActivity : ComponentActivity() {
                         snapshotFlow { platformTransitionAudioProgress.value }
                             .collect(audioController::setPlatformTransitionProgress)
                     }
+                    val gameplayLaunchEnded = remember { MutableStateFlow(false) }
                     val platformTransitionMutex = remember { Mutex() }
                     val platformTransitionScope = rememberCoroutineScope()
                     var platformTransitionActive by remember { mutableStateOf(false) }
@@ -335,7 +339,7 @@ class MainActivity : ComponentActivity() {
                                     action()
                                     return@withLock
                                 }
-                                if (platformTransitionPlan.isImmediate) {
+                                if (platformTransitionPlan.isImmediate && destination != AppDestination.GAMEPLAY) {
                                     action()
                                     return@withLock
                                 }
@@ -351,7 +355,7 @@ class MainActivity : ComponentActivity() {
                                     platformTransitionAudioProgress.snapTo(
                                         platformTransitionAlpha.value
                                     )
-                                    if (enteringGodot) {
+                                    if (enteringGodot && !platformTransitionPlan.isImmediate) {
                                         val introRun = GameplayEntryIntroRun(
                                             key = UUID.randomUUID().toString(),
                                             completion = CompletableDeferred()
@@ -397,14 +401,23 @@ class MainActivity : ComponentActivity() {
                                         )
                                         audioFade.join()
                                     }
+                                    if (enteringGodot) gameplayLaunchEnded.value = false
                                     action()
                                     withFrameNanos { }
                                     withFrameNanos { }
                                     if (enteringGodot) {
-                                        // Let the full-size Godot surface submit frames
-                                        // behind the held intro mark before revealing it.
+                                        // Keep the cover visible until this session has mounted.
+                                        // A failure or navigation away must also release the cover.
+                                        combine(
+                                            godotGameHost.gameplayReadiness,
+                                            godotGameHost.initializationError,
+                                            navigator.currentDestination,
+                                            gameplayLaunchEnded
+                                        ) { ready, error, current, ended ->
+                                            ready || error != null || ended || current != AppDestination.GAMEPLAY
+                                        }.first { it }
                                         withFrameNanos { }
-                                        delay(50L)
+                                        withFrameNanos { }
                                     }
                                     if (!enteringGodot && platformTransitionPlan.coverHoldMillis > 0L) {
                                         delay(platformTransitionPlan.coverHoldMillis)
@@ -656,6 +669,7 @@ class MainActivity : ComponentActivity() {
                             gameplayContext.sessionId == result.sessionId &&
                             gameplayContext.gameId == result.gameId
                         ) {
+                            gameplayLaunchEnded.value = true
                             val returnDestination = when (gameplayContext.flow) {
                                 GameFlow.INDIVIDUAL ->
                                     GameplayReturnPolicy.destinationFor(GameFlow.INDIVIDUAL)
@@ -917,7 +931,7 @@ class MainActivity : ComponentActivity() {
                                 route = appRoute,
                                 onResult = requestGameplayResult,
                                 registry = godotRegistry,
-                                prepareForGameplay = gameplayEntryIntro != null
+                                onLaunchFailure = { gameplayLaunchEnded.value = true }
                     )
                     if (platformTransitionActive) {
                         Box(

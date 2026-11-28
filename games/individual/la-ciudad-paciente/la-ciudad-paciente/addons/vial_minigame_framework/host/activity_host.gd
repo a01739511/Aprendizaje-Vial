@@ -45,6 +45,7 @@ signal lives_depleted
 signal timer_changed(remaining_seconds: float, duration_seconds: float)
 signal timer_expired
 signal development_notification_shown(message: String)
+signal scene_load_failed(message: String)
 
 var _session := ActivitySessionType.new()
 var _active_scene: Node
@@ -697,6 +698,12 @@ func _on_round_recap_sequence_completed() -> void:
 	if _session.is_activity_cancelled():
 		_round_recap_advancing = false
 		return
+	if not await _prepare_next_round_scene():
+		_round_recap_advancing = false
+		return
+	if _session.is_activity_cancelled():
+		_round_recap_advancing = false
+		return
 	var recap_result := complete_round_recap()
 	if not recap_result.success:
 		_round_recap_advancing = false
@@ -708,6 +715,42 @@ func _on_round_recap_sequence_completed() -> void:
 	await get_tree().process_frame
 	await _transition_shared_shell("reveal_gameplay_transition")
 	_round_recap_advancing = false
+
+## Load only the upcoming round after its predecessor has finished.
+func _prepare_next_round_scene() -> bool:
+	var next_definition := _session.config.get_round_definition(_session.round_index + 1)
+	if next_definition == null:
+		scene_load_failed.emit("The next round is missing")
+		return false
+	if next_definition.scene != null:
+		return true
+	_close_round_connection()
+	if is_instance_valid(_active_scene):
+		_active_scene.free()
+	_active_scene = null
+	_active_connector = null
+	if _session.definition != null and not _session.definition.scene_path.is_empty():
+		_session.definition.scene = null
+	var path := next_definition.scene_path
+	if path.is_empty() or ResourceLoader.load_threaded_request(path, "PackedScene", false) != OK:
+		scene_load_failed.emit("Could not request the next minigame")
+		return false
+	while true:
+		var status := ResourceLoader.load_threaded_get_status(path)
+		if status == ResourceLoader.THREAD_LOAD_LOADED:
+			var loaded_scene := ResourceLoader.load_threaded_get(path) as PackedScene
+			if _session.is_activity_cancelled():
+				return false
+			if loaded_scene == null:
+				scene_load_failed.emit("Could not load the next minigame")
+				return false
+			next_definition.scene = loaded_scene
+			return true
+		if status == ResourceLoader.THREAD_LOAD_FAILED or status == ResourceLoader.THREAD_LOAD_INVALID_RESOURCE:
+			scene_load_failed.emit("Could not load the next minigame")
+			return false
+		await get_tree().process_frame
+	return false
 
 func _transition_shared_shell(method_name: String) -> void:
 	if not is_instance_valid(_shared_shell) or not _shared_shell.has_method(method_name):

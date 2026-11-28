@@ -98,6 +98,7 @@ var _last_emitted_game_region: Rect2
 var _has_emitted_game_region := false
 var _active_card_size: Vector2
 var _layout_frame
+var _phone_layout := false
 var _layout_enabled := false
 var _safe_insets := Rect2()
 var _layout := Layout2DType.new()
@@ -154,6 +155,7 @@ func bind_to_host(host: ActivityHostType) -> void:
 		card.set_anchors_preset(Control.PRESET_TOP_LEFT)
 		card.player_id = player_id
 		card.set_display_name(_host.get_player_display_name(player_id))
+		card.set_text_scale(1.55 if _phone_layout else 1.0)
 		var seat := _host.get_player_seat(player_id)
 		card.set_accent_color(
 			Color("#DB191B")
@@ -173,6 +175,13 @@ func bind_to_host(host: ActivityHostType) -> void:
 	_apply_layout_to_children()
 	_apply_initial_shared_component_visibility()
 	queue_redraw()
+
+## Applies phone-specific sizing without changing the tablet layout.
+func set_phone_layout(enabled: bool) -> void:
+	_phone_layout = enabled
+	if _layout_enabled and _layout_frame != null:
+		_active_card_size = _responsive_card_size(_layout_frame.safe_rect.size)
+		_apply_layout_to_children()
 
 ## Resolves the shared layout helper for a viewport and safe-area insets.
 func refresh_layout(viewport_size: Vector2, safe_insets: Rect2 = Rect2()):
@@ -996,6 +1005,7 @@ func _apply_layout_to_children() -> void:
 		var card = get_player_card(player_id)
 		if card == null:
 			continue
+		card.set_text_scale(1.55 if _phone_layout else 1.0)
 		card.set_profile_size(_active_card_size)
 		var target_position := _position_for_seat(_host.get_player_seat(player_id))
 		var position_tween: Tween = _player_card_tweens.get(player_id) as Tween
@@ -1100,8 +1110,9 @@ func _layout_edge_group(safe_rect: Rect2, edge: int, controls: Array) -> void:
 		var total_gaps := gap * maxf(float(controls.size() - 1), 0.0)
 		var maximum_hud_width := maxf(safe_rect.size.x - margin * 2.0 - button_width - total_gaps, 1.0)
 		var scale_by_width := maximum_hud_width / maxf(_status_hud.size.x, 1.0)
-		var scale_by_density := clampf(safe_rect.size.y / 800.0, 0.88, 1.0)
-		_status_hud.scale = Vector2.ONE * minf(1.0, minf(scale_by_width, scale_by_density))
+		var desired_scale := 1.8 if _phone_layout else 1.0
+		var scale_by_density := desired_scale if _phone_layout else clampf(safe_rect.size.y / 800.0, 0.88, 1.0)
+		_status_hud.scale = Vector2.ONE * minf(desired_scale, minf(scale_by_width, scale_by_density))
 	var visual_sizes: Array[Vector2] = []
 	var total_axis := 0.0
 	var cross_axis := 0.0
@@ -1153,6 +1164,8 @@ func _layout_home_control() -> void:
 	home.set_anchors_preset(Control.PRESET_TOP_LEFT)
 	var safe_rect: Rect2 = _layout_frame.safe_rect
 	var home_diameter := clampf(minf(safe_rect.size.x, safe_rect.size.y) * 0.10, 60.0, 72.0)
+	if _phone_layout:
+		home_diameter = minf(home_diameter * 1.55, minf(safe_rect.size.x, safe_rect.size.y) * 0.18)
 	var home_size := Vector2.ONE * home_diameter
 	home.custom_minimum_size = home_size
 	home.size = home_size
@@ -1254,6 +1267,12 @@ func _restore_result_home_priority() -> void:
 	_result_home_priority_active = false
 
 func _responsive_card_size(safe_size: Vector2) -> Vector2:
+	if _phone_layout:
+		var phone_height := minf(player_card_size.y * 1.55, safe_size.y * 0.16)
+		var phone_width := minf(player_card_size.x * 1.55, safe_size.x * 0.27)
+		var extent_limit := maxf(1.0, (safe_size.y - 2.0 * screen_margin - 12.0) * 0.5)
+		phone_width = minf(phone_width, maxf(1.0, extent_limit * 1.41421356 - phone_height))
+		return Vector2(phone_width, phone_height)
 	# Compact profiles leave room for top and bottom players on short landscape screens.
 	if safe_size.y < 680.0:
 		var profile_height := minf(player_card_size.y, clampf(safe_size.y * 0.103, 36.0, 48.0))

@@ -22,6 +22,7 @@ var _visual_text_color := Color("#FFFBFC")
 var _background_style: StyleBoxFlat
 var _display_name := ""
 var _text_rotation := 0.0
+var _text_scale := 1.0
 var _profile_size := Vector2(220.0, 64.0)
 
 func _ready() -> void:
@@ -55,6 +56,10 @@ func set_profile_size(profile_size: Vector2) -> void:
 	_apply_profile_geometry()
 	_apply_typography()
 	_apply_text_rotation()
+
+func set_text_scale(value: float) -> void:
+	_text_scale = maxf(1.0, value)
+	_apply_typography()
 
 func set_text_rotation(rotation_radians: float) -> void:
 	_text_rotation = rotation_radians
@@ -121,7 +126,7 @@ func _apply_text_color(color: Color) -> void:
 		_display_label.add_theme_color_override("font_color", color)
 
 func _apply_typography() -> void:
-	var name_font_size := int(round(clampf(minf(_profile_size.x * 0.09, _profile_size.y * 0.31), 12.0, 20.0)))
+	var name_font_size := int(round(clampf(minf(_profile_size.x * 0.09, _profile_size.y * 0.31), 12.0 * _text_scale, 20.0 * _text_scale)))
 	if _display_label != null:
 		_display_label.add_theme_font_size_override("font_size", name_font_size)
 		_display_label.autowrap_mode = TextServer.AUTOWRAP_OFF

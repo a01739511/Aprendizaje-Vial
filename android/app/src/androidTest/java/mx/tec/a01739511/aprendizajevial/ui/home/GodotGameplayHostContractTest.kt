@@ -38,4 +38,18 @@ class GodotGameplayHostContractTest {
             .onAllNodesWithTag("gameplay-placeholder-overlay", useUnmergedTree = true)
             .assertCountEquals(0)
     }
+    @Test
+    fun preparingAndConnectingNeverShowAStatusScreen() {
+        val godotSurface = FrameLayout(composeTestRule.activity)
+        val state = androidx.compose.runtime.mutableStateOf("idle")
+        composeTestRule.setContent {
+            GodotGameplaySurface(renderView = godotSurface, state = state.value)
+        }
+        for (next in listOf("idle", "preparing", "active-session")) {
+            composeTestRule.runOnIdle { state.value = next }
+            composeTestRule.onAllNodesWithTag("gameplay-status", useUnmergedTree = true)
+                .assertCountEquals(0)
+        }
+    }
+
 }
