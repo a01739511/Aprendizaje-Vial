@@ -324,8 +324,8 @@ def check_minigame_inventory(ios_root: Path) -> list[str]:
     except (OSError, json.JSONDecodeError) as error:
         return [f"cannot read mini-game artwork inventory {inventory_path}: {error}"]
     artworks = manifest.get("artworks")
-    if not isinstance(artworks, list) or len(artworks) != 4:
-        return [f"{inventory_path}: expected four artwork records"]
+    if not isinstance(artworks, list) or len(artworks) != 5:
+        return [f"{inventory_path}: expected five artwork records"]
     records = [
         {
             "path": artwork.get("file"),

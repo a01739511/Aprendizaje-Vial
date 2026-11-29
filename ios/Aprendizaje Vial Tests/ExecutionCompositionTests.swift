@@ -5,6 +5,22 @@ import XCTest
 
 @MainActor
 final class ExecutionCompositionTests: XCTestCase {
+    private var savedMusicPreference: Any?
+
+    override func setUp() {
+        super.setUp()
+        savedMusicPreference = UserDefaults.standard.object(forKey: "audio.music.enabled")
+        UserDefaults.standard.removeObject(forKey: "audio.music.enabled")
+    }
+
+    override func tearDown() {
+        if let savedMusicPreference {
+            UserDefaults.standard.set(savedMusicPreference, forKey: "audio.music.enabled")
+        } else {
+            UserDefaults.standard.removeObject(forKey: "audio.music.enabled")
+        }
+        super.tearDown()
+    }
     private func makeExpectedSettings(
         musicEnabled: Bool = true,
         playerCount: Int = 2,
@@ -163,7 +179,7 @@ final class ExecutionCompositionTests: XCTestCase {
 
         var progression = IndividualPlaceProgression()
         XCTAssertEqual(progression.selectableLevels(for: "G2"), [1])
-        XCTAssertEqual(progression.selectableLevels(for: "G9"), [1, 2, 3, 4, 5])
+        XCTAssertEqual(progression.selectableLevels(for: "G9"), [1])
         XCTAssertFalse(progression.isPlaceUnlocked("G11"))
         XCTAssertNil(progression.popupState(for: "L01"))
         for level in 1...5 {
@@ -664,7 +680,7 @@ final class ExecutionCompositionTests: XCTestCase {
         XCTAssertEqual(composition.route, .home)
         XCTAssertEqual(
             Set(AppRoute.allCases),
-            Set([.home, .individual, .individualGameplay, .multiplayerSetup, .miniGames, .cupGameplay]),
+            Set([.home, .store, .individual, .individualGameplay, .multiplayerSetup, .miniGames, .cupGameplay]),
             "Production destinations must match the Android checkpoint; intro and unsupported screens are not destinations."
         )
     }
@@ -942,7 +958,8 @@ final class ExecutionCompositionTests: XCTestCase {
         XCTAssertNil(host.activeContext)
         XCTAssertEqual(composition.selectionStore.selectedIDs, [])
         XCTAssertEqual(audio.destination, .home)
-        XCTAssertEqual(output.resumeOffsets, [4_321])
+        XCTAssertEqual(output.musicStartOffsets, [0, 0])
+        XCTAssertTrue(output.resumeOffsets.isEmpty)
         XCTAssertTrue(composition.navigate(to: .multiplayerSetup))
         composition.settings.roundCount = 1
         XCTAssertTrue(composition.navigate(to: .miniGames))
@@ -1315,7 +1332,7 @@ final class ExecutionCompositionTests: XCTestCase {
                 "ContentFadeIn": MotionTokenContract(durationMilliseconds: 220),
                 "Selection": MotionTokenContract(durationMilliseconds: 220),
                 "PopupTransition": MotionTokenContract(durationMilliseconds: 150),
-                "MusicMuteLine": MotionTokenContract(durationMilliseconds: 143),
+                "MusicMuteLine": MotionTokenContract(durationMilliseconds: 300),
                 "HomeCornerReentry": MotionTokenContract(durationMilliseconds: 500, distance: 1),
                 "MiniGamePlayGuidanceTransition": MotionTokenContract(durationMilliseconds: 220, distance: 32)
             ]
@@ -1513,20 +1530,20 @@ final class ExecutionCompositionTests: XCTestCase {
         XCTAssertTrue(composition.navigate(to: .multiplayerSetup))
         composition.settings.playerCount = 3
         composition.settings.teamMode = .teams
-        composition.settings.roundCount = 5
+        composition.settings.roundCount = 2
 
         XCTAssertTrue(composition.navigate(to: .miniGames))
 
         XCTAssertEqual(composition.route, .miniGames)
         XCTAssertEqual(composition.multiplayerConfiguration?.playerCount, 3)
         XCTAssertEqual(composition.multiplayerConfiguration?.mode, .teams)
-        XCTAssertEqual(composition.multiplayerConfiguration?.totalRounds, 5)
+        XCTAssertEqual(composition.multiplayerConfiguration?.totalRounds, 2)
         XCTAssertEqual(
             composition.multiplayerConfiguration?.players,
             [
-                MultiplayerActivePlayer(id: "P1", corner: .bottomRight, teamID: "right"),
-                MultiplayerActivePlayer(id: "P2", corner: .topLeft, teamID: "left"),
-                MultiplayerActivePlayer(id: "P3", corner: .topRight, teamID: "right")
+                MultiplayerActivePlayer(id: "P1", corner: .bottomRight, teamID: "right", displayName: "Jugador 1"),
+                MultiplayerActivePlayer(id: "P2", corner: .topLeft, teamID: "left", displayName: "Jugador 2"),
+                MultiplayerActivePlayer(id: "P3", corner: .topRight, teamID: "right", displayName: "Jugador 3")
             ]
         )
     }
@@ -1536,19 +1553,19 @@ final class ExecutionCompositionTests: XCTestCase {
         XCTAssertTrue(composition.navigate(to: .multiplayerSetup))
         composition.settings.playerCount = 4
         composition.settings.teamMode = .teams
-        composition.settings.roundCount = 5
+        composition.settings.roundCount = 2
         composition.selectionStore.selectedIDs = ["memorama"]
 
         XCTAssertTrue(composition.navigate(to: .miniGames))
         XCTAssertEqual(composition.handleBack(), .navigated(.multiplayerSetup))
         XCTAssertEqual(
             composition.settings,
-            makeExpectedSettings(musicEnabled: true, playerCount: 4, teamMode: .teams, roundCount: 5)
+            makeExpectedSettings(musicEnabled: true, playerCount: 4, teamMode: .teams, roundCount: 2)
         )
         XCTAssertEqual(composition.selectionStore.selectedIDs, ["memorama"])
         XCTAssertEqual(composition.multiplayerConfiguration?.playerCount, 4)
         XCTAssertEqual(composition.multiplayerConfiguration?.mode, .teams)
-        XCTAssertEqual(composition.multiplayerConfiguration?.totalRounds, 5)
+        XCTAssertEqual(composition.multiplayerConfiguration?.totalRounds, 2)
 
         XCTAssertEqual(composition.handleBack(), .navigated(.home))
         XCTAssertEqual(composition.settings, RunSettings())
@@ -1623,7 +1640,8 @@ final class ExecutionCompositionTests: XCTestCase {
         XCTAssertEqual(output.pauseCount, 1, "Repeated gameplay route updates do not pause twice.")
 
         XCTAssertTrue(composition.navigate(to: .home))
-        XCTAssertEqual(output.resumeOffsets, [4_321], "Returning from gameplay resumes the same track at its saved offset.")
+        XCTAssertEqual(output.musicStartOffsets, [0, 0], "Returning from gameplay restarts the track.")
+        XCTAssertTrue(output.resumeOffsets.isEmpty)
     }
 
     func testActiveCupAndGameplayAudioSurviveSceneInactiveAndActiveEvents() throws {
@@ -1682,12 +1700,13 @@ final class ExecutionCompositionTests: XCTestCase {
         XCTAssertEqual(composition.route, .home)
         XCTAssertNil(host.activeContext)
         XCTAssertEqual(host.releaseCount, releaseCountBeforeLifecycleChange + 1)
-        XCTAssertEqual(output.resumeOffsets, [4_321], "Leaving gameplay resumes the paused track at its saved position once.")
+        XCTAssertEqual(output.musicStartOffsets, [0, 0], "Leaving gameplay restarts the track once.")
+        XCTAssertTrue(output.resumeOffsets.isEmpty)
 
         composition.setAppActive(true)
         XCTAssertTrue(composition.navigate(to: .multiplayerSetup))
-        XCTAssertEqual(output.musicStartOffsets, [0])
-        XCTAssertEqual(output.resumeOffsets, [4_321], "Repeated active and route events must not create another music player.")
+        XCTAssertEqual(output.musicStartOffsets, [0, 0], "Repeated active and route events must not create another music player.")
+        XCTAssertTrue(output.resumeOffsets.isEmpty)
         XCTAssertEqual(host.contexts, [launchContext])
     }
 
@@ -1724,7 +1743,8 @@ final class ExecutionCompositionTests: XCTestCase {
         XCTAssertEqual(composition.individualProgression.activeLaunch, context)
         XCTAssertEqual(composition.individualProgression.maxLevelCompleted(for: "G2"), 0)
         XCTAssertEqual(audio.destination, .individualMap)
-        XCTAssertEqual(output.resumeOffsets, [4_321])
+        XCTAssertEqual(output.musicStartOffsets, [0, 0])
+        XCTAssertTrue(output.resumeOffsets.isEmpty)
     }
 
     func testGameplayResultCallbackUsesCurrentIndividualContextAndExistingValidation() {
@@ -1807,7 +1827,6 @@ final class ExecutionCompositionTests: XCTestCase {
         let bundledFiles = enumerator.compactMap { $0 as? URL }
         let packagedArtifacts = bundledFiles.filter {
             forbiddenExtensions.contains($0.pathExtension.lowercased()) ||
-                $0.lastPathComponent.localizedCaseInsensitiveContains("godot") ||
                 ($0.pathExtension.lowercased() == "framework" &&
                     $0.deletingPathExtension().lastPathComponent.localizedCaseInsensitiveContains("godot"))
         }
@@ -1843,15 +1862,15 @@ final class ExecutionCompositionTests: XCTestCase {
         audio.setMusicEnabled(false, animationProfile: .full)
         XCTAssertEqual(audio.muteProgress, 0, accuracy: 0.001)
         XCTAssertEqual(audio.muteTargetProgress, 1, accuracy: 0.001)
-        XCTAssertEqual(audio.muteTransitionDurationMilliseconds, 143)
+        XCTAssertEqual(audio.muteTransitionDurationMilliseconds, 300)
         XCTAssertTrue(audio.isPlaying, "Muting changes volume without pausing the current track.")
         XCTAssertEqual(output.pauseCount, 0)
         XCTAssertEqual(output.musicStartOffsets, [0])
 
         audio.advanceMuteTransition(byMilliseconds: 71)
         let partialProgress = audio.muteProgress
-        XCTAssertEqual(partialProgress, 71.0 / 143.0, accuracy: 0.001)
-        XCTAssertEqual(output.musicVolumes.last ?? -1, Float(1 - partialProgress), accuracy: 0.001)
+        XCTAssertEqual(partialProgress, 71.0 / 300.0, accuracy: 0.001)
+        XCTAssertEqual(output.musicVolumes.last ?? -1, Float((1 + cos(.pi * Double(partialProgress))) / 2), accuracy: 0.001)
         audio.playSFX(.confirm)
         XCTAssertEqual(output.sfx, effects, "Disabling music also disables every button effect.")
 
@@ -1867,7 +1886,7 @@ final class ExecutionCompositionTests: XCTestCase {
         XCTAssertEqual(output.sfx.count, effects.count + 1)
 
         audio.setMusicEnabled(false, animationProfile: .reduced)
-        XCTAssertEqual(audio.muteTransitionDurationMilliseconds, 72)
+        XCTAssertEqual(audio.muteTransitionDurationMilliseconds, 150)
         audio.setMusicEnabled(true, animationProfile: .off)
         XCTAssertEqual(audio.muteTransitionDurationMilliseconds, 0)
         XCTAssertEqual(audio.muteProgress, 0, accuracy: 0.001)

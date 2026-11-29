@@ -273,7 +273,7 @@ struct ContentView: View {
 
             let godotGameplayVisible = composition.route == .individualGameplay ||
                 composition.route == .cupGameplay
-            if (godotGameplayVisible || preparingGodotEntry) && !dependencies.usesPlaceholderGameplayHost {
+            if godotGameplayVisible && !dependencies.usesPlaceholderGameplayHost {
                 GodotEmbeddedViewController()
                     .ignoresSafeArea()
                     .opacity(godotGameplayVisible ? 1 : 0)
@@ -282,7 +282,7 @@ struct ContentView: View {
             }
 
             if godotGameplayVisible && !dependencies.usesPlaceholderGameplayHost {
-                GodotGameplayOverlay()
+                GodotGameplayOverlay(onBack: navigateBack)
                 .zIndex(3)
             }
 
@@ -293,7 +293,8 @@ struct ContentView: View {
                         ? MotionAnimationPolicy.godotEntryIntroPlaybackSpeed
                         : 1,
                     holdsForUITests: dependencies.holdsIntroForUITests,
-                    holdFinalArtwork: preparingGodotEntry
+                    holdFinalArtwork: preparingGodotEntry,
+                    staticFinalArtwork: preparingGodotEntry && motionProfile == .off
                 ) {
                     if composition.introVisible {
                         withAnimation(.linear(duration: MotionAnimationPolicy.introHomeFadeDuration)) {
@@ -324,6 +325,7 @@ struct ContentView: View {
                     .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
                     .allowsHitTesting(false)
                     .zIndex(10)
+                GodotRuntimeStateProbe().zIndex(10).allowsHitTesting(false)
             }
 #endif
         }
@@ -400,13 +402,13 @@ struct ContentView: View {
         guard !platformTransitionActive, !pendingPlatformTransitions.isEmpty else { return }
         let request = pendingPlatformTransitions.removeFirst()
         let plan = GameplayPlatformTransitionPolicy.plan(for: motionProfile)
-        guard !plan.isImmediate else {
+        let isEnteringGodot = request.destination == .individualGameplay || request.destination == .cupGameplay
+        guard !plan.isImmediate || isEnteringGodot else {
             request.commit()
             startNextPlatformTransitionIfNeeded()
             return
         }
 
-        let isEnteringGodot = request.destination == .individualGameplay || request.destination == .cupGameplay
         let entryIntroMilliseconds = isEnteringGodot ? platformTransitionIntroDurationMilliseconds : 0
         let fadeInMilliseconds = plan.fadeInMilliseconds
         let fadeOutMilliseconds = isEnteringGodot
@@ -447,8 +449,12 @@ struct ContentView: View {
                 }
 
                 request.commit()
-                try? await Task.sleep(nanoseconds: 50_000_000)
-                guard platformTransitionActive else { return }
+                while !dependencies.usesPlaceholderGameplayHost,
+                      GodotGameplayRuntimeStatus.shared.state == .connecting {
+                    try? await Task.sleep(nanoseconds: 50_000_000)
+                    guard platformTransitionActive, !Task.isCancelled else { return }
+                }
+                guard platformTransitionActive, !Task.isCancelled else { return }
 
                 var coverTransaction = Transaction()
                 coverTransaction.disablesAnimations = true
@@ -1052,6 +1058,7 @@ private struct AdoIntroView: View {
     let playbackSpeed: Double
     let holdsForUITests: Bool
     let holdFinalArtwork: Bool
+    let staticFinalArtwork: Bool
     let onFinished: () -> Void
     @StateObject private var playback: IntroPlayback
 
@@ -1060,12 +1067,14 @@ private struct AdoIntroView: View {
         playbackSpeed: Double = 1,
         holdsForUITests: Bool,
         holdFinalArtwork: Bool = false,
+        staticFinalArtwork: Bool = false,
         onFinished: @escaping () -> Void
     ) {
         self.completionDelay = completionDelay
         self.playbackSpeed = playbackSpeed
         self.holdsForUITests = holdsForUITests
         self.holdFinalArtwork = holdFinalArtwork
+        self.staticFinalArtwork = staticFinalArtwork
         self.onFinished = onFinished
         let clock: IntroFrameClock = holdsForUITests ? HeldIntroFrameClock() : DisplayLinkIntroFrameClock()
         _playback = StateObject(wrappedValue: IntroPlayback(
@@ -1082,7 +1091,7 @@ private struct AdoIntroView: View {
             var canvas = context
             canvas.translateBy(x: fit.offsetX, y: fit.offsetY)
             canvas.scaleBy(x: fit.scale, y: fit.scale)
-            drawAnimation(in: canvas, elapsed: playback.elapsedTime, holdFinalArtwork: holdFinalArtwork)
+            drawAnimation(in: canvas, elapsed: staticFinalArtwork ? MotionAnimationPolicy.introDuration : playback.elapsedTime, holdFinalArtwork: holdFinalArtwork)
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .background(Color.white.ignoresSafeArea())
@@ -1091,7 +1100,10 @@ private struct AdoIntroView: View {
         .accessibilityElement(children: .ignore)
         .accessibilityLabel("Fundación ADO introduction")
         .accessibilityIdentifier("ado.intro.overlay")
-        .onAppear { playback.start(onFinished: onFinished) }
+        .onAppear {
+            if staticFinalArtwork { onFinished() }
+            else { playback.start(onFinished: onFinished) }
+        }
     }
 
     private func drawAnimation(

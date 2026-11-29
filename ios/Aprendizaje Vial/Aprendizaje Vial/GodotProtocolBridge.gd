@@ -9,11 +9,14 @@ const CONTRACT_VERSION := 1
 const REQUEST_PATH := "user://aprendizaje_vial_request.json"
 const RESULT_PATH := "user://aprendizaje_vial_result.json"
 const READY_PATH := "user://aprendizaje_vial_ready.json"
+const GAMEPLAY_READY_PATH := "user://aprendizaje_vial_gameplay_ready.json"
 const AUDIO_STATE_PATH := "user://aprendizaje_vial_audio_state.json"
 const AUDIO_REQUEST_PATH := "user://aprendizaje_vial_audio_request.json"
 
 var _poll_timer: Timer
 var _did_report_ready := false
+var _active_session_id := ""
+var _frame_reported := false
 var _audio_enabled := true
 var _audio_state_timestamp := 0.0
 
@@ -24,6 +27,7 @@ func _enter_tree() -> void:
 
 
 func _ready() -> void:
+	RenderingServer.frame_post_draw.connect(_on_frame_post_draw)
 	_poll_timer = Timer.new()
 	_poll_timer.wait_time = 0.08
 	_poll_timer.timeout.connect(_poll_request)
@@ -32,6 +36,8 @@ func _ready() -> void:
 
 
 func _exit_tree() -> void:
+	if RenderingServer.frame_post_draw.is_connected(_on_frame_post_draw):
+		RenderingServer.frame_post_draw.disconnect(_on_frame_post_draw)
 	if Engine.has_singleton(SINGLETON_NAME) and Engine.get_singleton(SINGLETON_NAME) == self:
 		Engine.unregister_singleton(SINGLETON_NAME)
 
@@ -46,12 +52,30 @@ func hostReady() -> void:
 	})
 
 
+func _on_frame_post_draw() -> void:
+	if _frame_reported or _active_session_id.is_empty():
+		return
+	# The autoload connects before GameHost, which clears this marker in its own
+	# frame_post_draw callback. It is set only after the selected scene is mounted.
+	var host := get_tree().current_scene
+	if host == null or str(host.get("_pending_ready_session")) != _active_session_id:
+		return
+	_frame_reported = true
+	_write_json(GAMEPLAY_READY_PATH, {
+		"protocol_version": CONTRACT_VERSION,
+		"type": "GAMEPLAY_READY",
+		"session_id": _active_session_id
+	})
+
+
 func publishResult(message: Dictionary) -> void:
 	if int(message.get("protocol_version", 0)) != CONTRACT_VERSION:
 		return
 	if str(message.get("type", "")) not in ["COMPLETED", "CANCELLED", "ERROR"]:
 		return
 	_write_json(RESULT_PATH, message)
+	if str(message.get("session_id", "")) == _active_session_id:
+		_active_session_id = ""
 
 
 func getAudioEnabled() -> bool:
@@ -91,10 +115,14 @@ func _poll_request() -> void:
 		"START":
 			var payload: Variant = request.get("payload", {})
 			if payload is Dictionary and int(payload.get("protocol_version", 0)) == CONTRACT_VERSION:
+				_active_session_id = str(payload.get("session_id", ""))
+				_frame_reported = false
 				start_game.emit(payload)
 		"CANCEL":
 			var session_id := str(request.get("session_id", ""))
 			if not session_id.is_empty():
+				if session_id == _active_session_id:
+					_active_session_id = ""
 				cancel_game.emit(session_id)
 
 

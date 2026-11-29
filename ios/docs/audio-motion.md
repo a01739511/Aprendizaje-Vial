@@ -2,7 +2,7 @@
 
 ## Audio
 
-`AudioSessionController` inicia música sólo después de la intro, respeta el toggle, el destino actual y el ciclo de vida de la escena. En HOME, mapa, setup y selector se permite música; intro y gameplay individual/de copa la mantienen detenida. Al pausar guarda posición y al reanudar retoma la misma pista. Interrupciones del sistema pasan por la misma política. El test confirma que eventos repetidos no duplican salida y que música deshabilitada suprime SFX.
+`AudioSessionController` inicia música sólo después de la intro, respeta el toggle, el destino actual y el ciclo de vida de la escena. En HOME, mapa, setup y selector se permite música; intro y gameplay individual/de copa la mantienen detenida. Las pausas de ciclo de vida e interrupciones conservan la posición; al salir de gameplay la pista vuelve a empezar. El test confirma que eventos repetidos no duplican salida y que música deshabilitada suprime SFX.
 
 Recursos fijados: `stroll_through_the_grand_plaza.mp3` SHA-256 `158574374945851E811A83529530BA74E131B19B6DA270B56AC0B12675D1BFDC`; `button_press.wav` SHA-256 `9686CEA1F6574842217A7433CB08AFD9E46D8F7FEC7D0E87595D6FEE4A8C6A12`. La salida se abstrae con `SessionAudioOutput`; los tests usan una salida silenciosa o registradora y no reproducen sonido perceptible.
 

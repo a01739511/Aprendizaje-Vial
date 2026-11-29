@@ -47,9 +47,22 @@
 		A70000000000000000000003 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
+/* Begin PBXFileSystemSynchronizedBuildFileExceptionSet section */
+		A80000000000000000000001 /* Exclude bridge source from resources */ = {
+			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
+			membershipExceptions = (
+				GodotProtocolBridge.gd,
+			);
+			target = 46F258653049E7C10055CF9C /* Aprendizaje Vial */;
+		};
+/* End PBXFileSystemSynchronizedBuildFileExceptionSet section */
+
 /* Begin PBXFileSystemSynchronizedRootGroup section */
 		46F258683049E7C10055CF9C /* Aprendizaje Vial */ = {
 			isa = PBXFileSystemSynchronizedRootGroup;
+			exceptions = (
+				A80000000000000000000001 /* Exclude bridge source from resources */,
+			);
 			explicitFolders = (
 				IndividualMapAssets,
 				MiniGameAssets,

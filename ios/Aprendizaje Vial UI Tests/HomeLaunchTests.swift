@@ -947,6 +947,13 @@ final class HomeLaunchTests: XCTestCase {
             .firstMatch
         XCTAssertTrue(godotCup.waitForExistence(timeout: 20), "The production route must mount embedded Godot.")
         waitForLabel(rootPolicy, containing: "mounted=true", timeout: 10)
+        let runtimeState = app.staticTexts["gameplay.godot.runtime-state"]
+        XCTAssertTrue(runtimeState.waitForExistence(timeout: 5))
+        waitForLabel(runtimeState, toEqual: "ready", timeout: 35)
+        let screenshot = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
+        screenshot.name = "Godot gameplay after readiness"
+        screenshot.lifetime = .keepAlways
+        add(screenshot)
         let playDismissed = XCTNSPredicateExpectation(
             predicate: NSPredicate(format: "exists == false"),
             object: play

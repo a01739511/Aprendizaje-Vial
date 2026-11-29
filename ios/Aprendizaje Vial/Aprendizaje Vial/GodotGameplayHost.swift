@@ -7,6 +7,7 @@ private enum GodotMailboxFile: String {
     case request = "aprendizaje_vial_request.json"
     case result = "aprendizaje_vial_result.json"
     case ready = "aprendizaje_vial_ready.json"
+    case gameplayReady = "aprendizaje_vial_gameplay_ready.json"
     case audioState = "aprendizaje_vial_audio_state.json"
     case audioRequest = "aprendizaje_vial_audio_request.json"
 }
@@ -20,7 +21,7 @@ enum GodotGameplayRuntimeState: Equatable {
     var message: String? {
         switch self {
         case .idle, .ready: nil
-        case .connecting: "Conectando con Godot…"
+        case .connecting: nil
         case .unavailable: "No se pudo iniciar Godot."
         }
     }
@@ -57,6 +58,7 @@ private final class GodotProtocolMailbox {
     private var resultHandler: (([String: Any]) -> Bool)?
     private var resultHandlerGeneration: UInt64 = 0
     private var didReportReady = false
+    private var activeSessionID: String?
     private var readinessTimeoutTimer: Timer?
     private var appAudioEnabled = true
     private var latestAudioStateTimestamp: Double = 0
@@ -71,13 +73,19 @@ private final class GodotProtocolMailbox {
         payload: [String: Any],
         onResult: @escaping ([String: Any]) -> Bool
     ) -> Bool {
+        guard let sessionID = payload["session_id"] as? String, !sessionID.isEmpty else {
+            GodotGameplayRuntimeStatus.shared.update(.unavailable)
+            return false
+        }
         ensurePolling()
         clearReadinessTimeout()
         remove(.request)
         remove(.result)
+        remove(.gameplayReady)
         resultHandlerGeneration &+= 1
         resultHandler = onResult
-        GodotGameplayRuntimeStatus.shared.update(didReportReady ? .ready : .connecting)
+        activeSessionID = sessionID
+        GodotGameplayRuntimeStatus.shared.update(.connecting)
         if !writeAudioState() {
             print("[Godot] Could not write the initial audio state.")
         }
@@ -90,6 +98,8 @@ private final class GodotProtocolMailbox {
             scheduleReadinessTimeoutIfNeeded()
         } else {
             resultHandler = nil
+            activeSessionID = nil
+            stopPolling()
             GodotGameplayRuntimeStatus.shared.update(.unavailable)
         }
         return didWrite
@@ -110,6 +120,7 @@ private final class GodotProtocolMailbox {
         clearReadinessTimeout()
         resultHandlerGeneration &+= 1
         resultHandler = nil
+        activeSessionID = nil
         GodotGameplayRuntimeStatus.shared.update(.idle)
         stopPolling()
         _ = write([
@@ -123,6 +134,7 @@ private final class GodotProtocolMailbox {
         clearReadinessTimeout()
         resultHandlerGeneration &+= 1
         resultHandler = nil
+        activeSessionID = nil
         GodotGameplayRuntimeStatus.shared.update(.idle)
         stopPolling()
     }
@@ -133,14 +145,14 @@ private final class GodotProtocolMailbox {
     }
 
     private func scheduleReadinessTimeoutIfNeeded() {
-        guard !didReportReady else { return }
         readinessTimeoutTimer?.invalidate()
         readinessTimeoutTimer = Timer.scheduledTimer(withTimeInterval: 30, repeats: false) { [weak self] _ in
-            guard let self, !self.didReportReady else { return }
-            print("[Godot] iOS protocol host did not report ready within 30 seconds.")
+            guard let self, self.activeSessionID != nil else { return }
+            print("[Godot] iOS gameplay did not report a rendered frame within 30 seconds.")
             self.readinessTimeoutTimer = nil
             self.resultHandlerGeneration &+= 1
             self.resultHandler = nil
+            self.activeSessionID = nil
             GodotGameplayRuntimeStatus.shared.update(.unavailable)
             self.stopPolling()
         }
@@ -165,11 +177,20 @@ private final class GodotProtocolMailbox {
             remove(.ready)
             if !didReportReady {
                 didReportReady = true
-                clearReadinessTimeout()
                 print("[Godot] iOS protocol host is ready.")
-                if resultHandler != nil {
-                    GodotGameplayRuntimeStatus.shared.update(.ready)
-                }
+            }
+        }
+
+        let gameplayURL = url(for: .gameplayReady)
+        if let data = try? Data(contentsOf: gameplayURL) {
+            remove(.gameplayReady)
+            if let message = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
+               integer(message["protocol_version"]) == 1,
+               message["type"] as? String == "GAMEPLAY_READY",
+               let sessionID = activeSessionID,
+               message["session_id"] as? String == sessionID {
+                clearReadinessTimeout()
+                GodotGameplayRuntimeStatus.shared.update(.ready)
             }
         }
 
@@ -188,9 +209,12 @@ private final class GodotProtocolMailbox {
         }
         let generation = resultHandlerGeneration
         if handler(message), generation == resultHandlerGeneration {
+            let wasConnecting = GodotGameplayRuntimeStatus.shared.state == .connecting
             resultHandler = nil
+            activeSessionID = nil
             clearReadinessTimeout()
             stopPolling()
+            GodotGameplayRuntimeStatus.shared.update(wasConnecting ? .unavailable : .idle)
         }
     }
 
@@ -230,7 +254,7 @@ private final class GodotProtocolMailbox {
             handlingAudioRequestTimestamp ?? Date().timeIntervalSince1970 * 1_000_000,
             latestAudioStateTimestamp + 1
         )
-        write([
+        return write([
             "protocol_version": 1,
             "type": "AUDIO_STATE",
             "enabled": appAudioEnabled,
