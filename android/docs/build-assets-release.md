@@ -109,10 +109,15 @@ del APK.
 `app/src/main/baseline-prof.txt`. En la validación de PS-16,
 `:app:assembleRelease :app:lintRelease --no-daemon` finalizó correctamente y
 ejecutó `minifyReleaseWithR8`. `assembleRelease` produce el intermedio
-`app-release-unsigned.apk`; el artefacto V1 `AprendizajeVial-v1.0.1-universal.apk`
-se firma después con `apksigner` y la credencial local de distribución, que no se
-versiona. El APK universal incluye `arm64-v8a`, `armeabi-v7a`, `x86` y `x86_64`.
-La variante `benchmark` hereda R8, usa la clave debug local y no es distribuible.
+`app-release-unsigned.apk`; el APK universal se firma después con `apksigner` y
+la credencial local de distribución, que no se versiona. El release publicado
+en GitHub bajo la etiqueta `v1.0.0` conserva el nombre
+`AprendizajeVial-v1.0.0-universal.apk`, aunque sus notas identifican el payload
+como Android `1.0.1` (`versionCode=4`). El asset publicado tiene SHA-256
+`463bb3a9bf61fd3ceac84b202ce9c11a54da45c8faa677efdae4299740dc8ebe` y el
+release incluye `AprendizajeVial-v1.0.0-universal.apk.sha256`. El APK universal
+incluye `arm64-v8a`, `armeabi-v7a`, `x86` y `x86_64`. La variante `benchmark`
+hereda R8, usa la clave debug local y no es distribuible.
 
 El manifest compilado declara `targetSdk=36`, `allowBackup=false`, las reglas
 de backup/extracción, y `MainActivity` exportada para `MAIN`/`LAUNCHER` con
