@@ -8,14 +8,16 @@ sin enlaces al árbol editable. Los selectores son nombres existentes; el
 validador los busca en los archivos enumerados y comprueba los paths de ambos
 árboles.
 
-La columna de resultado separa cobertura automatizada mapeada, verificación de
-esta ronda y aceptación física. Esta corrección compiló el target iOS Debug,
-ejecutó 72 arrastres secuenciales en la prueba de Godot y pasó el smoke test
-XCUITest de montaje del runtime en un iPad simulado. La aceptación táctil en un
-iPad físico sigue pendiente; ninguna fila la declara completada.
+La columna de resultado separa cobertura automatizada mapeada, verificación
+registrada y aceptación física. La última verificación reportada compiló el
+target iOS Debug, ejecutó 72 arrastres secuenciales en la prueba de Godot y pasó
+el smoke test XCUITest de montaje del runtime en un iPad simulado. La aceptación
+táctil en un iPad físico sigue pendiente; ninguna fila la declara completada.
 
-El baseline Android actual y su correspondencia por área están en el
-[inventario de `origin/main`](android-main-inventory-cf1a1de.md).
+Las referencias Android de esta matriz se comprobaron contra el código de
+`origin/main` en `b4125b7e2f0e201a784f639328b95680a3a8ddbd` antes de esta
+actualización documental. El [inventario `cf1a1de`](android-main-inventory-cf1a1de.md)
+es una instantánea histórica de octubre de 2026, no el baseline Android actual.
 
 | ID | Contrato/plan | Android fuente/prueba | Comportamiento esperado/observado | Prueba iOS (archivo/selector) | Dueño iOS (archivo/símbolo) | Documentación local | Resultado/pendiente |
 | --- | --- | --- | --- | --- | --- | --- | --- |

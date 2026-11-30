@@ -23,7 +23,7 @@ El puente Swift–Godot conserva el contrato versión 1. El PCK de Android se pr
 - [Desviaciones conocidas](docs/known-deviations.md)
 - [Trazabilidad Android–iOS](docs/traceability.md)
 - [Matriz de aceptación](docs/acceptance-matrix.md)
-- [Inventario de `origin/main`](docs/android-main-inventory-cf1a1de.md)
+- [Inventario histórico de Android `main` (`cf1a1de`)](docs/android-main-inventory-cf1a1de.md)
 - [Referencia DocC](<Aprendizaje Vial/Aprendizaje Vial/AprendizajeVial.docc/AprendizajeVial.md>)
 
 ## Desarrollo

@@ -1,4 +1,8 @@
-# Inventario de Android `main` para el port iOS
+# Inventario histórico de Android `main` para el port iOS
+
+> Esta instantánea describe Android en `cf1a1de` (26 de octubre de 2026); no
+> representa el estado actual de `main`. Las referencias vigentes están en la
+> [matriz de aceptación](acceptance-matrix.md) y la [trazabilidad](traceability.md).
 
 ## Fuente y revisión
 
